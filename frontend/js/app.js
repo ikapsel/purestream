@@ -411,21 +411,6 @@ function handlePlayerState(data) {
     zen.updateState(data, covUrl, state.albumMeta, state.artistMeta);
   }
 
-  // Sync Media Session API for lock-screen / keyboard media keys
-  if ('mediaSession' in navigator && track && !isRadio) {
-    try {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: track.title || '',
-        artist: track.artist || '',
-        album: track.album || '',
-        artwork: covUrl ? [{ src: covUrl, sizes: '512x512' }] : [],
-      });
-      navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
-    } catch {
-      // ignore unsupported MediaMetadata environments
-    }
-  }
-
   if (state.view === 'now-playing') {
     renderNowPlaying(false);
   } else if (state.view === 'radio') {
@@ -3764,21 +3749,6 @@ function bindKeyboardShortcuts() {
   });
 }
 
-function bindMediaSessionHandlers() {
-  if (!('mediaSession' in navigator)) return;
-  try {
-    navigator.mediaSession.setActionHandler('play', () => api.playerAction('play').catch(() => {}));
-    navigator.mediaSession.setActionHandler('pause', () => api.playerAction('pause', { paused: true }).catch(() => {}));
-    navigator.mediaSession.setActionHandler('previoustrack', () => api.playerAction('previous').catch(() => {}));
-    navigator.mediaSession.setActionHandler('nexttrack', () => api.playerAction('next').catch(() => {}));
-    navigator.mediaSession.setActionHandler('seekto', (details) => {
-      if (details?.seekTime != null) api.playerAction('seek', { position: details.seekTime }).catch(() => {});
-    });
-  } catch {
-    // ignore unsupported handlers
-  }
-}
-
 // --- Bootstrap ---
 function init() {
   applyStaticI18n(document);
@@ -4350,7 +4320,6 @@ function init() {
   });
 
   bindKeyboardShortcuts();
-  bindMediaSessionHandlers();
 
   // Sliding sidepanel tab indicator
   requestAnimationFrame(positionSideTabIndicator);
