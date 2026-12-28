@@ -3085,3 +3085,21 @@ body.zen-open {
   width: 44px;
   height: 44px;
 }
+
+/* Defer off-screen rendering for long library grids and lists */
+.album-grid > .album-card:nth-child(n + 19) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px auto 245px;
+}
+
+.list-stack > .list-row:nth-child(n + 25) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 58px;
+}
+
+@supports not (content-visibility: auto) {
+  .album-grid > .album-card:nth-child(n + 19),
+  .list-stack > .list-row:nth-child(n + 25) {
+    contain: layout style paint;
+  }
+}

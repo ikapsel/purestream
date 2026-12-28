@@ -24,7 +24,7 @@ export function bumpCoverVersion() {
   return coverVersion;
 }
 
-export function coverUrl(trackOrAlbum, isAirPlay = false) {
+export function coverUrl(trackOrAlbum, isAirPlay = false, remote = false) {
   if (isAirPlay) {
     return `/api/cover?source=airplay&current=1&t=${Math.floor(Date.now() / 4000)}`;
   }
@@ -36,12 +36,14 @@ export function coverUrl(trackOrAlbum, isAirPlay = false) {
   if (trackOrAlbum.album) params.set('album', trackOrAlbum.album);
   const f = trackOrAlbum.cover_file || trackOrAlbum.file;
   if (f) params.set('file', f);
+  if (remote) params.set('remote', '1');
   if (coverVersion > 0) params.set('v', String(coverVersion));
   return `/api/cover?${params.toString()}`;
 }
 
-export function artistImageUrl(name) {
-  return `/api/artist-image?artist=${encodeURIComponent(name || '')}`;
+export function artistImageUrl(name, remote = false) {
+  const qs = `artist=${encodeURIComponent(name || '')}${remote ? '&remote=1' : ''}`;
+  return `/api/artist-image?${qs}`;
 }
 
 export const RADIO_FALLBACK_IMG =

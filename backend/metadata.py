@@ -568,6 +568,13 @@ class MetadataService:
         self._artist_locks: dict[str, asyncio.Lock] = {}
         self._album_locks: dict[str, asyncio.Lock] = {}
         self._track_locks: dict[str, asyncio.Lock] = {}
+        self._bg_img_sem = asyncio.Semaphore(2)
+        self._bg_cover_inflight: set[str] = set()
+        self._bg_artist_inflight: set[str] = set()
+        self._cover_miss_at: dict[str, float] = {}
+        self._artist_miss_at: dict[str, float] = {}
+        self._local_cover_miss_at: dict[str, float] = {}
+        self._bg_tasks: set[asyncio.Task[Any]] = set()
         self._http = httpx.AsyncClient(
             timeout=httpx.Timeout(12.0, connect=5.0),
             follow_redirects=True,
@@ -614,7 +621,92 @@ class MetadataService:
                 await self._cover_task
             except (asyncio.CancelledError, Exception):
                 pass
+        for t in list(self._bg_tasks):
+            t.cancel()
+        if self._bg_tasks:
+            await asyncio.gather(*self._bg_tasks, return_exceptions=True)
+            self._bg_tasks.clear()
         await self._http.aclose()
+
+    def _track_bg_task(self, coro: Awaitable[Any], name: str) -> None:
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        task = loop.create_task(coro, name=name)  # type: ignore[arg-type]
+        self._bg_tasks.add(task)
+        task.add_done_callback(self._bg_tasks.discard)
+
+    def _schedule_bg_cover_fetch(self, album_key: str, artist: str, album: str) -> None:
+        if not artist or not album or artist == "Ismeretlen előadó":
+            return
+        if album_key in self._bg_cover_inflight:
+            return
+        last_miss = self._cover_miss_at.get(album_key, 0.0)
+        if last_miss and (time.monotonic() - last_miss) < 600.0:
+            return
+        self._bg_cover_inflight.add(album_key)
+
+        async def _worker() -> None:
+            try:
+                async with self._bg_img_sem:
+                    lock = self._album_locks.setdefault(album_key, asyncio.Lock())
+                    async with lock:
+                        cached_file = self.covers_dir / f"{album_key}.jpg"
+                        if cached_file.exists() and cached_file.stat().st_size > 500:
+                            return
+                        fname = await self._fetch_deezer_cover(album_key, artist, album)
+                        if not fname:
+                            fname = await self._fetch_itunes_cover(album_key, artist, album)
+                        if fname:
+                            await self._update_db_cover_path(artist, album, album_key, fname)
+                            self._cover_miss_at.pop(album_key, None)
+                        else:
+                            self._cover_miss_at[album_key] = time.monotonic()
+            except asyncio.CancelledError:
+                pass
+            except Exception as exc:
+                log.debug("Background cover fetch failed (%s - %s): %s", artist, album, exc)
+                self._cover_miss_at[album_key] = time.monotonic()
+            finally:
+                self._bg_cover_inflight.discard(album_key)
+
+        self._track_bg_task(_worker(), f"bg-cover-{album_key[:8]}")
+
+    def _schedule_bg_artist_fetch(self, artist_key: str, artist: str) -> None:
+        if not artist or artist == "Ismeretlen előadó":
+            return
+        if artist_key in self._bg_artist_inflight:
+            return
+        last_miss = self._artist_miss_at.get(artist_key, 0.0)
+        if last_miss and (time.monotonic() - last_miss) < 600.0:
+            return
+        self._bg_artist_inflight.add(artist_key)
+
+        async def _worker() -> None:
+            try:
+                async with self._bg_img_sem:
+                    lock = self._artist_locks.setdefault(artist_key, asyncio.Lock())
+                    async with lock:
+                        cached_file = self.artists_dir / f"{artist_key}.jpg"
+                        if cached_file.exists() and cached_file.stat().st_size > 500:
+                            return
+                        fname = await self._fetch_deezer_artist_image(artist_key, artist)
+                        if not fname:
+                            fname = await self._fetch_wikipedia_artist_image(artist_key, artist)
+                        if fname:
+                            self._artist_miss_at.pop(artist_key, None)
+                        else:
+                            self._artist_miss_at[artist_key] = time.monotonic()
+            except asyncio.CancelledError:
+                pass
+            except Exception as exc:
+                log.debug("Background artist image fetch failed (%s): %s", artist, exc)
+                self._artist_miss_at[artist_key] = time.monotonic()
+            finally:
+                self._bg_artist_inflight.discard(artist_key)
+
+        self._track_bg_task(_worker(), f"bg-artist-{artist_key[:8]}")
 
     async def _mb_get(self, url: str, params: dict[str, Any]) -> dict[str, Any] | None:
         """Rate-limited MusicBrainz GET (>=1.05s between requests) with 1 retry."""
@@ -1204,6 +1296,7 @@ class MetadataService:
         album: str,
         file_uri: str = "",
         player_cover_fn: Any = None,
+        allow_remote: bool = False,
     ) -> tuple[bytes, str]:
         album_key = _slug_key("album", artist, album)
 
@@ -1215,51 +1308,57 @@ class MetadataService:
             return data, mime
 
         # 2. Player-provided cover art (MPD readpicture/albumart or embedded FLAC)
-        if file_uri and player_cover_fn is not None:
+        local_miss = self._local_cover_miss_at.get(album_key, 0.0)
+        skip_local = (not allow_remote) and local_miss and (time.monotonic() - local_miss) < 600.0
+        if file_uri and player_cover_fn is not None and not skip_local:
             try:
                 found = await player_cover_fn(file_uri)
                 if found:
                     data, mime = found
                     if len(data) > 500:
                         cached_file.write_bytes(data)
+                        self._local_cover_miss_at.pop(album_key, None)
                     return data, mime
             except Exception:
                 pass
+            self._local_cover_miss_at[album_key] = time.monotonic()
 
-        # 3. Check DB for known MBID / cover_path or fetch via CAA -> Deezer -> iTunes (strict)
+        # 3. Fast DB lookup for an existing cached cover_path (never trigger MB/Wikipedia here)
         if artist and album and artist != "Ismeretlen előadó":
+            cached_meta = await self.db.get_album_metadata(album_key)
+            if cached_meta and cached_meta.get("cover_path"):
+                p = self.covers_dir / cached_meta["cover_path"]
+                if p.exists() and p.stat().st_size > 500:
+                    data = p.read_bytes()
+                    mime = "image/png" if data.startswith(b"\x89PNG") else "image/jpeg"
+                    return data, mime
+
+            # 4. Remote lookup: non-blocking background fetch for grids; fast Deezer->iTunes for hero views
+            if not allow_remote:
+                self._schedule_bg_cover_fetch(album_key, artist, album)
+                return _placeholder_svg(artist, album), "image/svg+xml"
+
             lock = self._album_locks.setdefault(album_key, asyncio.Lock())
             async with lock:
                 if cached_file.exists() and cached_file.stat().st_size > 500:
                     data = cached_file.read_bytes()
                     mime = "image/png" if data.startswith(b"\x89PNG") else "image/jpeg"
                     return data, mime
-                cached_meta = await self.db.get_album_metadata(album_key)
-                if cached_meta and cached_meta.get("cover_path"):
-                    p = self.covers_dir / cached_meta["cover_path"]
-                    if p.exists():
-                        data = p.read_bytes()
-                        mime = "image/png" if data.startswith(b"\x89PNG") else "image/jpeg"
-                        return data, mime
-                if cached_meta is None:
-                    meta = await self.get_album_metadata(artist, album)
-                    if meta.get("cover_path"):
-                        p = self.covers_dir / meta["cover_path"]
-                        if p.exists():
-                            data = p.read_bytes()
-                            mime = "image/png" if data.startswith(b"\x89PNG") else "image/jpeg"
-                            return data, mime
-                # Strict Deezer fallback before iTunes
+                last_miss = self._cover_miss_at.get(album_key, 0.0)
+                if last_miss and (time.monotonic() - last_miss) < 600.0:
+                    return _placeholder_svg(artist, album), "image/svg+xml"
                 fname = await self._fetch_deezer_cover(album_key, artist, album)
                 if not fname:
                     fname = await self._fetch_itunes_cover(album_key, artist, album)
                 if fname:
                     await self._update_db_cover_path(artist, album, album_key, fname)
+                    self._cover_miss_at.pop(album_key, None)
                     p = self.covers_dir / fname
                     if p.exists():
                         data = p.read_bytes()
                         mime = "image/png" if data.startswith(b"\x89PNG") else "image/jpeg"
                         return data, mime
+                self._cover_miss_at[album_key] = time.monotonic()
 
         return _placeholder_svg(artist, album), "image/svg+xml"
 
@@ -1342,7 +1441,9 @@ class MetadataService:
                     log.debug("Wikipedia artist image error (%s/%s): %s", lang, artist, exc)
         return ""
 
-    async def get_artist_image_bytes(self, artist: str) -> tuple[bytes, str]:
+    async def get_artist_image_bytes(
+        self, artist: str, allow_remote: bool = False
+    ) -> tuple[bytes, str]:
         clean = (artist or "").strip()
         if not clean or clean == "Ismeretlen előadó":
             return _artist_placeholder_svg(clean), "image/svg+xml"
@@ -1354,21 +1455,30 @@ class MetadataService:
             mime = "image/png" if data.startswith(b"\x89PNG") else "image/jpeg"
             return data, mime
 
+        if not allow_remote:
+            self._schedule_bg_artist_fetch(artist_key, clean)
+            return _artist_placeholder_svg(clean), "image/svg+xml"
+
         lock = self._artist_locks.setdefault(artist_key, asyncio.Lock())
         async with lock:
             if cached.exists() and cached.stat().st_size > 500:
                 data = cached.read_bytes()
                 mime = "image/png" if data.startswith(b"\x89PNG") else "image/jpeg"
                 return data, mime
+            last_miss = self._artist_miss_at.get(artist_key, 0.0)
+            if last_miss and (time.monotonic() - last_miss) < 600.0:
+                return _artist_placeholder_svg(clean), "image/svg+xml"
             fname = await self._fetch_deezer_artist_image(artist_key, clean)
             if not fname:
                 fname = await self._fetch_wikipedia_artist_image(artist_key, clean)
             if fname:
+                self._artist_miss_at.pop(artist_key, None)
                 p = self.artists_dir / fname
                 if p.exists() and p.stat().st_size > 500:
                     data = p.read_bytes()
                     mime = "image/png" if data.startswith(b"\x89PNG") else "image/jpeg"
                     return data, mime
+            self._artist_miss_at[artist_key] = time.monotonic()
 
         return _artist_placeholder_svg(clean), "image/svg+xml"
 

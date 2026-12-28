@@ -18,6 +18,12 @@ export class VUMeter {
     this.lastRealAt = 0;
     this.phase = 0;
     this.settleFrames = 0;
+    this._onVisibilityChange = () => {
+      if (!document.hidden && this.playing && this.canvas?.isConnected && !this.rafId) {
+        this._tick();
+      }
+    };
+    document.addEventListener('visibilitychange', this._onVisibilityChange);
   }
 
   setRealLevels(l, r, pl, pr) {
@@ -40,6 +46,9 @@ export class VUMeter {
     this.canvas = canvas;
     this.ctx = canvas?.getContext('2d') || null;
     this._draw();
+    if (this.playing && canvas?.isConnected && !this.rafId) {
+      this._tick();
+    }
   }
 
   setPlaying(isPlaying) {
@@ -60,10 +69,7 @@ export class VUMeter {
 
   _tick() {
     this.rafId = null;
-    if (!this.canvas || !this.ctx || !this.canvas.offsetParent || document.hidden) {
-      if (this.playing) {
-        this.rafId = requestAnimationFrame(() => this._tick());
-      }
+    if (!this.canvas || !this.ctx || !this.canvas.isConnected || !this.canvas.offsetParent || document.hidden) {
       return;
     }
 

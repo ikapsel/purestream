@@ -534,6 +534,9 @@ class DemoMPDClient:
             raise ValueError(f"Unsupported option: {name}")
         await self._emit(["options"])
 
+    def invalidate_library_cache(self, hard: bool = False) -> None:
+        return None
+
     async def update_db(self, path: str = "") -> str:
         self._updating_db = True
         await self._emit(["database"])

@@ -6,7 +6,7 @@ import {
   coverUrl,
   formatTime,
   radioLogoUrl,
-} from './api.js';
+} from './api.js?v=25';
 import {
   LANGUAGE_OPTIONS,
   applyStaticI18n,
@@ -27,8 +27,8 @@ import {
   normalizeThemeId,
   syncSliderVars,
 } from './themes.js';
-import { VUMeter } from './vu.js?v=24';
-import { PrecisionSyncClient } from './ws.js?v=24';
+import { VUMeter } from './vu.js?v=25';
+import { PrecisionSyncClient } from './ws.js?v=25';
 import { ZenModeController } from './zen.js?v=23';
 
 const COMPILATIONS_KEY = '__compilations__';
@@ -39,7 +39,17 @@ const state = {
   player: null,
   queue: [],
   albums: [],
+  albumsCache: null,
+  albumsCacheAt: 0,
   artists: [],
+  artistsCache: null,
+  artistsCacheAt: 0,
+  albumRenderToken: 0,
+  npRenderSig: '',
+  queueRenderSig: '',
+  lastSeekText: '',
+  lastDurText: '',
+  lastSeekSliderAt: 0,
   genres: [],
   selectedAlbum: null,
   selectedArtist: null,
@@ -215,31 +225,46 @@ function updateSeekDisplays(elapsed, duration) {
   const elap = isLive ? Math.max(0, Number(elapsed) || 0) : Math.max(0, Math.min(Number(elapsed) || 0, dur || Number(elapsed) || 0));
   const txtElapsed = formatTime(elap);
   const txtDur = isLive ? t('pb.live') : formatTime(dur);
+  const textChanged = txtElapsed !== state.lastSeekText;
+  const durChanged = txtDur !== state.lastDurText;
 
-  const pbElapsed = el('pb-elapsed');
-  const pbDuration = el('pb-duration');
-  const pbSeek = el('pb-seek');
-  if (pbElapsed) pbElapsed.textContent = txtElapsed;
-  if (pbDuration) pbDuration.textContent = txtDur;
-  if (pbSeek && !sync.isScrubbing) {
-    pbSeek.disabled = isLive;
-    pbSeek.max = String(isLive ? 100 : dur > 0 ? dur : 100);
-    pbSeek.value = String(isLive ? 100 : dur > 0 ? elap : 0);
-    pbSeek.setAttribute('aria-valuetext', isLive ? `${txtElapsed} • ${t('pb.live')}` : `${txtElapsed} / ${txtDur}`);
-    syncSliderVars(pbSeek);
+  if (textChanged) {
+    state.lastSeekText = txtElapsed;
+    const pbElapsed = el('pb-elapsed');
+    if (pbElapsed) pbElapsed.textContent = txtElapsed;
+    const mobElapsed = document.getElementById('np-mob-elapsed');
+    if (mobElapsed) mobElapsed.textContent = txtElapsed;
+  }
+  if (durChanged) {
+    state.lastDurText = txtDur;
+    const pbDuration = el('pb-duration');
+    if (pbDuration) pbDuration.textContent = txtDur;
+    const mobDur = document.getElementById('np-mob-duration');
+    if (mobDur) mobDur.textContent = txtDur;
   }
 
-  // Mobile inline seek inside Now Playing view
-  const mobElapsed = document.getElementById('np-mob-elapsed');
-  const mobDur = document.getElementById('np-mob-duration');
-  const mobSeek = document.getElementById('np-mob-seek');
-  if (mobElapsed) mobElapsed.textContent = txtElapsed;
-  if (mobDur) mobDur.textContent = txtDur;
-  if (mobSeek && !sync.isScrubbing) {
-    mobSeek.disabled = isLive;
-    mobSeek.max = String(isLive ? 100 : dur > 0 ? dur : 100);
-    mobSeek.value = String(isLive ? 100 : dur > 0 ? elap : 0);
-    syncSliderVars(mobSeek);
+  const now = performance.now();
+  if (!sync.isScrubbing && (textChanged || durChanged || now - state.lastSeekSliderAt >= 250)) {
+    state.lastSeekSliderAt = now;
+    const pbSeek = el('pb-seek');
+    if (pbSeek) {
+      pbSeek.disabled = isLive;
+      pbSeek.max = String(isLive ? 100 : dur > 0 ? dur : 100);
+      pbSeek.value = String(isLive ? 100 : dur > 0 ? elap : 0);
+      if (textChanged || durChanged) {
+        pbSeek.setAttribute('aria-valuetext', isLive ? `${txtElapsed} • ${t('pb.live')}` : `${txtElapsed} / ${txtDur}`);
+      }
+      syncSliderVars(pbSeek);
+    }
+
+    // Mobile inline seek inside Now Playing view
+    const mobSeek = document.getElementById('np-mob-seek');
+    if (mobSeek) {
+      mobSeek.disabled = isLive;
+      mobSeek.max = String(isLive ? 100 : dur > 0 ? dur : 100);
+      mobSeek.value = String(isLive ? 100 : dur > 0 ? elap : 0);
+      syncSliderVars(mobSeek);
+    }
   }
 }
 
@@ -318,7 +343,7 @@ function handlePlayerState(data) {
   syncSliderVars(volSlider);
 
   // Update cover art & ambient backdrop
-  const covUrl = isRadio ? radioLogoUrl(data.radio_station) : coverUrl(track, isAirPlay);
+  const covUrl = isRadio ? radioLogoUrl(data.radio_station) : coverUrl(track, isAirPlay, true);
   const pbCover = el('pb-cover');
   pbCover.onerror = isRadio
     ? () => {
@@ -402,7 +427,7 @@ function handlePlayerState(data) {
   }
 
   if (state.view === 'now-playing') {
-    renderNowPlaying();
+    renderNowPlaying(false);
   } else if (state.view === 'radio') {
     refreshRadioActiveIndicators();
   }
@@ -426,7 +451,7 @@ async function fetchAlbumAndArtistMeta(artist, album) {
     if (state.view === 'now-playing') renderNowPlaying();
     if (state.sideTab === 'info') renderSidePanel();
     if (state.player) {
-      zen.updateState(state.player, coverUrl(state.player.track, state.player.source === 'airplay'), alb, art);
+      zen.updateState(state.player, coverUrl(state.player.track, state.player.source === 'airplay', true), alb, art);
     }
   } catch {
     // offline safe
@@ -518,6 +543,7 @@ async function fetchLyricsForTrack(track) {
 // --- Views ---
 function setView(viewName, titleOverride = null) {
   state.view = viewName;
+  state.npRenderSig = '';
   document.querySelectorAll('[data-view]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.view === viewName);
   });
@@ -540,8 +566,7 @@ function setView(viewName, titleOverride = null) {
   const root = el('view-root');
   if (root) {
     root.classList.remove('view-enter');
-    void root.offsetWidth;
-    root.classList.add('view-enter');
+    requestAnimationFrame(() => root.classList.add('view-enter'));
   }
   renderView();
 }
@@ -617,7 +642,7 @@ function buildVacuumTubesHtml() {
   return `<div class="tube-chamber">${singleTube('L')}${singleTube('R')}</div>`;
 }
 
-function renderNowPlaying() {
+function renderNowPlaying(force = true) {
   const root = el('view-root');
   const d = state.player;
   const track = d?.track;
@@ -628,6 +653,31 @@ function renderNowPlaying() {
   const dur = Number(d?.duration || track?.duration || 0);
   const activeTheme = normalizeThemeId(state.theme.theme);
   const isPlaying = d?.state === 'play';
+
+  const npSig = JSON.stringify([
+    isRadio ? 'radio' : 'track',
+    isAirPlay ? 1 : 0,
+    activeTheme,
+    isRadio ? d?.radio_station?.url : (track?.file || ''),
+    track?.title || '',
+    track?.artist || '',
+    track?.album || '',
+    Boolean(d?.is_favorite),
+    Boolean(d?.dsp?.enabled),
+    d?.dr?.dr_score || 0,
+    d?.signal_path?.summary || '',
+    Boolean(d?.volume_leveling_active),
+    state.trackMetaLoading ? 1 : 0,
+    hasTrackFacts(state.trackMeta) ? (state.trackMeta?.summary_source || '1') : '',
+    state.albumMeta?.bio ? (state.albumMeta.bio_source || '1') : '',
+    state.artistMeta?.bio ? (state.artistMeta.bio_source || '1') : '',
+  ]);
+  if (!force && npSig === state.npRenderSig && root.querySelector('.np-hero')) {
+    root.querySelector('.np-hero').classList.toggle('is-playing', isPlaying);
+    vu.setPlaying(isPlaying);
+    return;
+  }
+  state.npRenderSig = npSig;
 
   if (isRadio) {
     const rs = d.radio_station;
@@ -707,7 +757,7 @@ function renderNowPlaying() {
     return;
   }
 
-  const cov = coverUrl(track, isAirPlay);
+  const cov = coverUrl(track, isAirPlay, true);
   const meta = state.albumMeta;
   const tm = state.trackMeta;
   const tmReady = hasTrackFacts(tm);
@@ -867,16 +917,112 @@ function renderNowPlaying() {
   });
 }
 
+function _filterAndSortAlbumsLocal(allAlbums, f) {
+  const ql = String(f.q || '').trim().toLowerCase();
+  const gLow = String(f.genre || '').trim().toLowerCase();
+  const decadesSet = new Set();
+  const out = [];
+  for (const a of allAlbums) {
+    const yrStr = String(a.year || '').slice(0, 4);
+    const decStr = /^\d{4}$/.test(yrStr) ? `${yrStr.slice(0, 3)}0` : '';
+    if (decStr) decadesSet.add(decStr);
+    if (ql && !String(a.album || '').toLowerCase().includes(ql) && !String(a.artist || '').toLowerCase().includes(ql)) {
+      continue;
+    }
+    if (f.hires && !a.is_hires) continue;
+    if (gLow && !String(a.genre || '').toLowerCase().includes(gLow)) continue;
+    if (f.decade && decStr !== f.decade) continue;
+    if (f.dr_min > 0 && (!a.dr_score || a.dr_score < f.dr_min)) continue;
+    out.push(a);
+  }
+  if (f.sort === 'artist') {
+    out.sort((a, b) =>
+      String(a.artist || '').toLowerCase().localeCompare(String(b.artist || '').toLowerCase()) ||
+      String(a.year || '').localeCompare(String(b.year || '')) ||
+      String(a.album || '').toLowerCase().localeCompare(String(b.album || '').toLowerCase())
+    );
+  } else if (f.sort === 'year') {
+    out.sort((a, b) =>
+      String(b.year || '0000').localeCompare(String(a.year || '0000')) ||
+      String(b.album || '').toLowerCase().localeCompare(String(a.album || '').toLowerCase())
+    );
+  } else {
+    out.sort((a, b) =>
+      String(a.album || '').toLowerCase().localeCompare(String(b.album || '').toLowerCase()) ||
+      String(a.artist || '').toLowerCase().localeCompare(String(b.artist || '').toLowerCase())
+    );
+  }
+  return {
+    albums: out,
+    available_decades: [...decadesSet].sort().reverse(),
+  };
+}
+
+function _albumCardHtml(a, idx) {
+  const drCls = a.dr_score >= 10 ? 'dr-high' : (a.dr_score >= 7 ? 'dr-medium' : 'dr-low');
+  return `
+    <button type="button" class="album-card" data-alb-idx="${idx}">
+      <div class="album-cover-box">
+        <img loading="lazy" decoding="async" src="${esc(coverUrl(a))}" alt="${esc(a.album)}">
+        ${a.is_hires ? `<span class="album-cover-badge">HI-RES</span>` : ''}
+        ${a.dr_score ? `<span class="album-cover-dr ${drCls}">DR${esc(a.dr_score)}</span>` : ''}
+      </div>
+      <div class="album-title">${esc(a.album)}</div>
+      <div class="album-artist">${esc(a.artist)}</div>
+      <div class="album-sub">${esc(a.year || '—')} • ${esc(a.format?.badge || 'FLAC')}</div>
+    </button>`;
+}
+
+function _renderAlbumsChunked(grid, albums, token) {
+  const FIRST_BATCH = 60;
+  const NEXT_BATCH = 80;
+  grid.innerHTML = albums.slice(0, FIRST_BATCH).map((a, i) => _albumCardHtml(a, i)).join('');
+  let offset = FIRST_BATCH;
+  if (offset >= albums.length) return;
+  const step = () => {
+    if (token !== state.albumRenderToken || !grid.isConnected) return;
+    const end = Math.min(offset + NEXT_BATCH, albums.length);
+    let html = '';
+    for (let i = offset; i < end; i++) {
+      html += _albumCardHtml(albums[i], i);
+    }
+    grid.insertAdjacentHTML('beforeend', html);
+    offset = end;
+    if (offset < albums.length) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 async function renderAlbumsView() {
   const root = el('view-root');
   if (!state.genres.length) {
     api.getGenres().then((r) => { state.genres = r.genres || []; }).catch(() => {});
   }
   const f = state.albumFilter;
-  const data = await api.getAlbums(f).catch(() => ({ albums: [], available_decades: [] }));
+  const canUseLocal = Boolean(state.albumsCache && !f.unplayed && !f.favorites_only);
+  let data;
+  if (canUseLocal) {
+    data = _filterAndSortAlbumsLocal(state.albumsCache, f);
+    if (Date.now() - state.albumsCacheAt > 60000) {
+      api.getAlbums({ sort: 'album' }).then((fresh) => {
+        if (fresh?.albums) {
+          state.albumsCache = fresh.albums;
+          state.albumsCacheAt = Date.now();
+        }
+      }).catch(() => {});
+    }
+  } else {
+    data = await api.getAlbums(f).catch(() => ({ albums: [], available_decades: [] }));
+    const isUnfiltered = !f.q && !f.hires && !f.genre && !f.decade && !f.unplayed && !f.dr_min && !f.favorites_only;
+    if (isUnfiltered && data.albums) {
+      state.albumsCache = data.albums;
+      state.albumsCacheAt = Date.now();
+    }
+  }
   state.albums = data.albums || [];
   state.availableDecades = data.available_decades || [];
   const noSmart = !f.hires && !f.unplayed && !f.dr_min && !f.favorites_only;
+  const token = ++state.albumRenderToken;
 
   root.innerHTML = `
     <div class="toolbar">
@@ -903,31 +1049,28 @@ async function renderAlbumsView() {
       <button type="button" class="chip-btn ${f.dr_min >= 10 ? 'active' : ''}" id="alb-dr10">${esc(t('alb.filter_dr10'))}</button>
       <button type="button" class="chip-btn ${f.favorites_only ? 'active' : ''}" id="alb-favonly">${esc(t('alb.filter_fav'))}</button>
     </div>
-    ${state.albums.length ? `
-      <div class="album-grid">
-        ${state.albums.map((a, idx) => {
-          const drCls = a.dr_score >= 10 ? 'dr-high' : (a.dr_score >= 7 ? 'dr-medium' : 'dr-low');
-          return `
-          <button type="button" class="album-card" data-alb-idx="${idx}">
-            <div class="album-cover-box">
-              <img loading="lazy" src="${esc(coverUrl(a))}" alt="${esc(a.album)}">
-              ${a.is_hires ? `<span class="album-cover-badge">HI-RES</span>` : ''}
-              ${a.dr_score ? `<span class="album-cover-dr ${drCls}">DR${esc(a.dr_score)}</span>` : ''}
-            </div>
-            <div class="album-title">${esc(a.album)}</div>
-            <div class="album-artist">${esc(a.artist)}</div>
-            <div class="album-sub">${esc(a.year || '—')} • ${esc(a.format?.badge || 'FLAC')}</div>
-          </button>`;
-        }).join('')}
-      </div>
-    ` : `<div class="empty-state">${esc(t('alb.no_results'))}</div>`}
+    ${state.albums.length ? `<div class="album-grid" id="alb-grid"></div>` : `<div class="empty-state">${esc(t('alb.no_results'))}</div>`}
   `;
+
+  const grid = document.getElementById('alb-grid');
+  if (grid) {
+    _renderAlbumsChunked(grid, state.albums, token);
+    grid.addEventListener('click', (ev) => {
+      const card = ev.target.closest('[data-alb-idx]');
+      if (!card) return;
+      const a = state.albums[Number(card.dataset.albIdx)];
+      if (a) {
+        state.selectedAlbum = a;
+        setView('album-detail', a.album);
+      }
+    });
+  }
 
   let debounce;
   document.getElementById('alb-search')?.addEventListener('input', (ev) => {
     clearTimeout(debounce);
     state.albumFilter.q = ev.target.value;
-    debounce = setTimeout(() => renderAlbumsView(), 220);
+    debounce = setTimeout(() => renderAlbumsView(), 180);
   });
   document.getElementById('alb-flt-all')?.addEventListener('click', () => {
     Object.assign(state.albumFilter, { hires: false, unplayed: false, dr_min: 0, favorites_only: false, decade: '' });
@@ -962,23 +1105,11 @@ async function renderAlbumsView() {
     renderAlbumsView();
   });
   document.getElementById('alb-fetch-covers')?.addEventListener('click', () => openCoversDialog());
-  root.querySelectorAll('[data-alb-idx]').forEach((card) => {
-    card.addEventListener('click', () => {
-      const a = state.albums[Number(card.dataset.albIdx)];
-      if (a) {
-        state.selectedAlbum = a;
-        setView('album-detail', a.album);
-      }
-    });
-  });
 }
 
 async function renderAlbumDetailView(artist, album) {
   const root = el('view-root');
-  const [trRes, meta] = await Promise.all([
-    api.getAlbumTracks(artist, album).catch(() => ({ tracks: [] })),
-    api.getAlbumMeta(artist, album).catch(() => null),
-  ]);
+  const trRes = await api.getAlbumTracks(artist, album).catch(() => ({ tracks: [] }));
   const tracks = trRes.tracks || [];
   const first = tracks[0] || state.selectedAlbum;
 
@@ -987,15 +1118,15 @@ async function renderAlbumDetailView(artist, album) {
       <button type="button" class="btn" id="back-to-albums">${esc(t('alb.back'))}</button>
     </div>
     <div class="detail-head">
-      <img class="detail-cover" src="${esc(coverUrl(first))}" alt="${esc(album)}">
+      <img class="detail-cover" src="${esc(coverUrl(first, false, true))}" alt="${esc(album)}">
       <div>
         <div class="np-eyebrow">
           ${first?.format?.badge ? `<span class="tech-badge ${first.format.is_hires ? 'hires' : ''}">${esc(first.format.badge)}</span>` : ''}
           ${trRes.dr_score ? `<span class="dr-badge ${trRes.dr_score >= 10 ? 'dr-high' : (trRes.dr_score >= 7 ? 'dr-medium' : 'dr-low')}">DR${esc(trRes.dr_score)}</span>` : ''}
-          ${meta?.label ? `<span class="tech-badge">${esc(meta.label)}</span>` : ''}
+          <span id="album-label-badge-slot"></span>
         </div>
         <h2 style="margin:0.4rem 0 0.25rem;font-size:1.85rem">${esc(album)}</h2>
-        <div style="color:var(--accent);font-weight:600;margin-bottom:0.65rem">${esc(artist)}${meta?.year || first?.date ? ` • ${esc((meta?.year || first?.date || '').slice(0, 4))}` : ''}</div>
+        <div style="color:var(--accent);font-weight:600;margin-bottom:0.65rem">${esc(artist)}<span id="album-year-slot">${first?.date ? ` • ${esc(first.date.slice(0, 4))}` : ''}</span></div>
         <div style="display:flex;flex-wrap:wrap;gap:0.55rem">
           <button type="button" class="btn btn-primary" id="play-full-album">${uiIcon('play')}<span>${esc(t('alb.play'))}</span></button>
           <button type="button" class="btn" id="album-zen-btn">${esc(t('pb.zen'))}</button>
@@ -1005,7 +1136,7 @@ async function renderAlbumDetailView(artist, album) {
         </div>
       </div>
     </div>
-    ${meta?.bio ? `<article class="info-card" style="margin-bottom:1.15rem"><h3><span>${esc(t('alb.desc'))}</span><span class="chip">${esc(meta.bio_source)}</span></h3><p>${esc(meta.bio)}</p></article>` : ''}
+    <div id="album-meta-slot"></div>
     <div class="list-stack">
       ${tracks.map((tItem, i) => `
         <div class="list-row">
@@ -1023,6 +1154,25 @@ async function renderAlbumDetailView(artist, album) {
       `).join('')}
     </div>
   `;
+
+  api.getAlbumMeta(artist, album).then((meta) => {
+    if (!meta || state.view !== 'album-detail') return;
+    if (state.selectedAlbum?.artist !== artist || state.selectedAlbum?.album !== album) return;
+    if (meta.label) {
+      const slot = document.getElementById('album-label-badge-slot');
+      if (slot) slot.innerHTML = `<span class="tech-badge">${esc(meta.label)}</span>`;
+    }
+    if (meta.year) {
+      const yrSlot = document.getElementById('album-year-slot');
+      if (yrSlot) yrSlot.textContent = ` • ${String(meta.year).slice(0, 4)}`;
+    }
+    if (meta.bio) {
+      const metaSlot = document.getElementById('album-meta-slot');
+      if (metaSlot) {
+        metaSlot.innerHTML = `<article class="info-card" style="margin-bottom:1.15rem"><h3><span>${esc(t('alb.desc'))}</span><span class="chip">${esc(meta.bio_source)}</span></h3><p>${esc(meta.bio)}</p></article>`;
+      }
+    }
+  }).catch(() => {});
 
   document.getElementById('back-to-albums')?.addEventListener('click', () => setView('albums'));
   document.getElementById('play-full-album')?.addEventListener('click', async () => {
@@ -1077,10 +1227,24 @@ async function renderAlbumDetailView(artist, album) {
 
 async function renderArtistsView() {
   const root = el('view-root');
-  const data = await api.getArtists().catch(() => ({ artists: [] }));
-  state.artists = data.artists || [];
+  if (state.artistsCache) {
+    state.artists = state.artistsCache;
+    if (Date.now() - state.artistsCacheAt > 60000) {
+      api.getArtists().then((fresh) => {
+        if (fresh?.artists) {
+          state.artistsCache = fresh.artists;
+          state.artistsCacheAt = Date.now();
+        }
+      }).catch(() => {});
+    }
+  } else {
+    const data = await api.getArtists().catch(() => ({ artists: [] }));
+    state.artists = data.artists || [];
+    state.artistsCache = state.artists;
+    state.artistsCacheAt = Date.now();
+  }
   root.innerHTML = state.artists.length ? `
-    <div class="list-stack">
+    <div class="list-stack" id="artists-list">
       ${state.artists.map((a) => {
         const isComp = Boolean(a.is_compilation || a.name === COMPILATIONS_KEY);
         if (isComp) {
@@ -1097,7 +1261,7 @@ async function renderArtistsView() {
         }
         return `
           <button type="button" class="list-row" style="text-align:left" data-artist="${esc(a.name)}">
-            <img class="row-thumb artist-avatar" loading="lazy" src="${esc(artistImageUrl(a.name))}" alt="${esc(a.name)}">
+            <img class="row-thumb artist-avatar" loading="lazy" decoding="async" src="${esc(artistImageUrl(a.name))}" alt="${esc(a.name)}">
             <div class="row-main">
               <div class="row-title">${esc(a.name)}</div>
               <div class="row-sub">${a.track_count ? esc(t('art.count', { count: a.track_count })) : esc(t('art.artist'))}</div>
@@ -1109,11 +1273,11 @@ async function renderArtistsView() {
     </div>
   ` : `<div class="empty-state">${esc(t('art.empty'))}</div>`;
 
-  root.querySelectorAll('[data-artist]').forEach((b) => {
-    b.addEventListener('click', () => {
-      state.selectedArtist = b.dataset.artist;
-      setView('artist-detail', b.dataset.artist === COMPILATIONS_KEY ? t('art.compilations') : b.dataset.artist);
-    });
+  document.getElementById('artists-list')?.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-artist]');
+    if (!b) return;
+    state.selectedArtist = b.dataset.artist;
+    setView('artist-detail', b.dataset.artist === COMPILATIONS_KEY ? t('art.compilations') : b.dataset.artist);
   });
 }
 
@@ -1137,7 +1301,7 @@ async function renderArtistDetailView(name) {
       <div class="album-grid">
         ${albums.map((a, idx) => `
           <button type="button" class="album-card" data-art-alb="${idx}">
-            <div class="album-cover-box"><img src="${esc(coverUrl(a))}" alt="${esc(a.album)}"></div>
+            <div class="album-cover-box"><img loading="lazy" decoding="async" src="${esc(coverUrl(a))}" alt="${esc(a.album)}"></div>
             <div class="album-title">${esc(a.album)}</div>
             <div class="album-artist">${esc(a.artist)}</div>
             <div class="album-sub">${esc(a.year || '—')} • ${esc(a.format?.badge || '')}</div>
@@ -1146,39 +1310,36 @@ async function renderArtistDetailView(name) {
       </div>
     `;
     document.getElementById('back-to-artists')?.addEventListener('click', () => setView('artists'));
-    root.querySelectorAll('[data-art-alb]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const a = albums[Number(b.dataset.artAlb)];
-        if (a) {
-          state.selectedAlbum = a;
-          setView('album-detail', a.album);
-        }
-      });
+    root.querySelector('.album-grid')?.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-art-alb]');
+      if (!b) return;
+      const a = albums[Number(b.dataset.artAlb)];
+      if (a) {
+        state.selectedAlbum = a;
+        setView('album-detail', a.album);
+      }
     });
     return;
   }
 
-  const [albsRes, meta] = await Promise.all([
-    api.getArtistAlbums(name).catch(() => ({ albums: [] })),
-    api.getArtistMeta(name).catch(() => null),
-  ]);
+  const albsRes = await api.getArtistAlbums(name).catch(() => ({ albums: [] }));
   const albums = albsRes.albums || [];
   root.innerHTML = `
     <div style="margin-bottom:0.85rem">
       <button type="button" class="btn" id="back-to-artists">${esc(t('art.back'))}</button>
     </div>
     <div class="artist-detail-head">
-      <img class="artist-hero-avatar" src="${esc(artistImageUrl(name))}" alt="${esc(name)}">
+      <img class="artist-hero-avatar" src="${esc(artistImageUrl(name, true))}" alt="${esc(name)}">
       <div>
         <h2 style="margin:0 0 0.3rem;font-size:1.85rem">${esc(name)}</h2>
-        <div style="color:var(--text-muted)">${esc(meta?.country || '')}${meta?.active_years ? ` • ${esc(meta.active_years)}` : ''}</div>
+        <div id="artist-sub-slot" style="color:var(--text-muted)"></div>
       </div>
     </div>
-    ${meta?.bio ? `<article class="info-card" style="margin-bottom:1.25rem"><h3><span>${esc(t('art.bio'))}</span><span class="chip">${esc(meta.bio_source)}</span></h3><p>${esc(meta.bio)}</p></article>` : ''}
+    <div id="artist-meta-slot"></div>
     <div class="album-grid">
       ${albums.map((a, idx) => `
         <button type="button" class="album-card" data-art-alb="${idx}">
-          <div class="album-cover-box"><img src="${esc(coverUrl(a))}" alt="${esc(a.album)}"></div>
+          <div class="album-cover-box"><img loading="lazy" decoding="async" src="${esc(coverUrl(a))}" alt="${esc(a.album)}"></div>
           <div class="album-title">${esc(a.album)}</div>
           <div class="album-sub">${esc(a.year || '—')} • ${esc(a.format?.badge || '')}</div>
         </button>
@@ -1186,15 +1347,28 @@ async function renderArtistDetailView(name) {
     </div>
   `;
   document.getElementById('back-to-artists')?.addEventListener('click', () => setView('artists'));
-  root.querySelectorAll('[data-art-alb]').forEach((b) => {
-    b.addEventListener('click', () => {
-      const a = albums[Number(b.dataset.artAlb)];
-      if (a) {
-        state.selectedAlbum = a;
-        setView('album-detail', a.album);
-      }
-    });
+  root.querySelector('.album-grid')?.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-art-alb]');
+    if (!b) return;
+    const a = albums[Number(b.dataset.artAlb)];
+    if (a) {
+      state.selectedAlbum = a;
+      setView('album-detail', a.album);
+    }
   });
+  api.getArtistMeta(name).then((meta) => {
+    if (!meta || state.view !== 'artist-detail' || state.selectedArtist !== name) return;
+    const subSlot = document.getElementById('artist-sub-slot');
+    if (subSlot) {
+      subSlot.textContent = `${meta.country || ''}${meta.active_years ? ` • ${meta.active_years}` : ''}`;
+    }
+    if (meta.bio) {
+      const metaSlot = document.getElementById('artist-meta-slot');
+      if (metaSlot) {
+        metaSlot.innerHTML = `<article class="info-card" style="margin-bottom:1.25rem"><h3><span>${esc(t('art.bio'))}</span><span class="chip">${esc(meta.bio_source)}</span></h3><p>${esc(meta.bio)}</p></article>`;
+      }
+    }
+  }).catch(() => {});
 }
 
 async function renderFoldersView(path) {
@@ -2346,6 +2520,7 @@ function bindQueueActions(container) {
 
 function switchSideTab(tab) {
   state.sideTab = tab;
+  state.queueRenderSig = '';
   document.querySelectorAll('[data-side-tab]').forEach((btn) => {
     const active = btn.dataset.sideTab === tab;
     btn.classList.toggle('active', active);
@@ -2359,6 +2534,9 @@ function renderSidePanel() {
   const body = el('sidepanel-body');
   if (!body) return;
   if (state.sideTab === 'queue') {
+    const qSig = `${state.player?.song_id ?? ''}|${state.player?.state === 'play' ? 1 : 0}|${state.queue.map((x) => x.id).join(',')}`;
+    if (qSig === state.queueRenderSig) return;
+    state.queueRenderSig = qSig;
     body.innerHTML = buildQueueHtml(state.queue, false);
     bindQueueActions(body);
   } else if (state.sideTab === 'lyrics') {
@@ -2740,6 +2918,8 @@ function renderNasList(mounts) {
     b.addEventListener('click', async () => {
       try {
         const res = await api.mountNas(b.dataset.nasMount);
+        state.albumsCache = null;
+        state.artistsCache = null;
         toast(res.message || 'Sikeres csatolás');
         openSettingsDialog();
       } catch (err) {
@@ -2751,6 +2931,8 @@ function renderNasList(mounts) {
     b.addEventListener('click', async () => {
       if (state.editingNasId === b.dataset.nasDel) resetNasForm();
       await api.deleteNas(b.dataset.nasDel);
+      state.albumsCache = null;
+      state.artistsCache = null;
       openSettingsDialog();
     });
   });
@@ -3618,21 +3800,50 @@ function init() {
     btn.addEventListener('click', () => switchSideTab(btn.dataset.sideTab));
   });
 
-  // Transport controls
-  el('btn-toggle').addEventListener('click', () => api.playerAction('toggle').catch((e) => toast(e.message)));
+  // Transport controls (optimistic UI feedback)
+  el('btn-toggle').addEventListener('click', () => {
+    const willPlay = state.player?.state !== 'play';
+    el('icon-play')?.toggleAttribute('hidden', willPlay);
+    el('icon-pause')?.toggleAttribute('hidden', !willPlay);
+    document.querySelector('.np-hero')?.classList.toggle('is-playing', willPlay);
+    api.playerAction('toggle').catch((e) => toast(e.message));
+  });
   el('btn-prev').addEventListener('click', () => api.playerAction('previous').catch((e) => toast(e.message)));
   el('btn-next').addEventListener('click', () => api.playerAction('next').catch((e) => toast(e.message)));
-  el('btn-random').addEventListener('click', () => api.playerAction('random').catch((e) => toast(e.message)));
-  el('btn-repeat').addEventListener('click', () => api.playerAction('repeat').catch((e) => toast(e.message)));
+  el('btn-random').addEventListener('click', () => {
+    el('btn-random').classList.toggle('active');
+    api.playerAction('random').catch((e) => toast(e.message));
+  });
+  el('btn-repeat').addEventListener('click', () => {
+    el('btn-repeat').classList.toggle('active');
+    api.playerAction('repeat').catch((e) => toast(e.message));
+  });
   el('btn-fav').addEventListener('click', () => toggleCurrentFav());
 
-  // Sliders
+  // Sliders (throttled volume updates)
   bindSeekSlider(el('pb-seek'));
   const volSlider = el('pb-volume');
   syncSliderVars(volSlider);
+  let volTimer = null;
+  let lastVolSentAt = 0;
+  const sendVol = () => {
+    lastVolSentAt = performance.now();
+    api.playerAction('volume', { volume: Number(volSlider.value) }).catch(() => {});
+  };
   volSlider.addEventListener('input', () => {
     syncSliderVars(volSlider);
-    api.playerAction('volume', { volume: Number(volSlider.value) }).catch(() => {});
+    const wait = 90 - (performance.now() - lastVolSentAt);
+    if (wait <= 0) {
+      clearTimeout(volTimer);
+      sendVol();
+    } else {
+      clearTimeout(volTimer);
+      volTimer = setTimeout(sendVol, wait);
+    }
+  });
+  volSlider.addEventListener('change', () => {
+    clearTimeout(volTimer);
+    sendVol();
   });
 
   // Theme dialog wiring
@@ -3720,6 +3931,8 @@ function init() {
     api.saveSettings({ airplay_mode: e.target.value }).then(() => toast(t('toast.airplay_saved')))
   );
   el('btn-rescan').addEventListener('click', async () => {
+    state.albumsCache = null;
+    state.artistsCache = null;
     await api.rescan();
     toast(t('toast.rescan_started'));
   });

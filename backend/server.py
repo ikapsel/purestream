@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import re
@@ -12,6 +13,8 @@ from pathlib import Path
 from typing import Any
 
 from starlette.applications import Starlette
+from starlette.middleware import Middleware
+from starlette.middleware.gzip import GZipMiddleware
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Mount, Route, WebSocketRoute
@@ -102,6 +105,7 @@ class PureStreamHub:
         self.ws_clients: set[WebSocket] = set()
         self._sync_task: asyncio.Task[None] | None = None
         self._boot_mount_task: asyncio.Task[None] | None = None
+        self._booklet_cache: dict[tuple[str, str, str], tuple[float, dict[str, Any]]] = {}
         self._stopping = False
 
         if config.demo_mode:
@@ -465,7 +469,11 @@ class PureStreamHub:
             if not self.ws_clients:
                 continue
             try:
-                st = await self.get_full_state()
+                if self.shairport.is_active():
+                    st = self.shairport.get_state()
+                else:
+                    st = await self.player.get_player_state()
+                st["playback_context"] = self.playback_context
                 if st.get("state") == "play":
                     await self._maybe_record_play(st)
                     await self.broadcast(
@@ -702,7 +710,19 @@ def create_app(config: AppConfig) -> Starlette:
             t["is_favorite"] = t["file"] in favs
         sample_file = tracks[0]["file"] if tracks else ""
         dr_score = hub.analysis.get_album_dr_estimate(album, dr_by_uri, sample_file=sample_file)
-        extras = hub.booklets.get_album_extras(artist, album, sample_file=sample_file)
+        bk_key = (artist, album, sample_file)
+        now = time.monotonic()
+        bk_cached = hub._booklet_cache.get(bk_key)
+        if bk_cached and (now - bk_cached[0]) < 60.0:
+            extras = bk_cached[1]
+        else:
+            extras = await asyncio.to_thread(
+                hub.booklets.get_album_extras, artist, album, sample_file
+            )
+            hub._booklet_cache[bk_key] = (now, extras)
+            if len(hub._booklet_cache) > 500:
+                oldest = next(iter(hub._booklet_cache))
+                del hub._booklet_cache[oldest]
         return JSONResponse(
             {
                 "artist": artist,
@@ -987,24 +1007,54 @@ def create_app(config: AppConfig) -> Starlette:
         artist = req.query_params.get("artist", "")
         album = req.query_params.get("album", "")
         file_uri = req.query_params.get("file", "")
+        allow_remote = req.query_params.get("remote", "") in ("1", "true")
         data, mime = await hub.metadata.get_cover_bytes(
-            artist, album, file_uri=file_uri, player_cover_fn=hub.player.get_cover_art
+            artist,
+            album,
+            file_uri=file_uri,
+            player_cover_fn=hub.player.get_cover_art,
+            allow_remote=allow_remote,
         )
-        cache_hdr = "no-store" if mime == "image/svg+xml" else "public, max-age=86400"
+        if mime == "image/svg+xml":
+            return Response(
+                content=data,
+                media_type=mime,
+                headers={"Cache-Control": "no-store"},
+            )
+        etag = f'"{len(data)}-{hashlib.md5(data[:2048]).hexdigest()[:12]}"'
+        if req.headers.get("if-none-match") == etag:
+            return Response(
+                status_code=304,
+                headers={"ETag": etag, "Cache-Control": "public, max-age=86400"},
+            )
         return Response(
             content=data,
             media_type=mime,
-            headers={"Cache-Control": cache_hdr},
+            headers={"Cache-Control": "public, max-age=86400", "ETag": etag},
         )
 
     async def api_artist_image(req: Request) -> Response:
         artist = req.query_params.get("artist") or req.query_params.get("name") or ""
-        data, mime = await hub.metadata.get_artist_image_bytes(artist)
-        cache_hdr = "no-store" if mime == "image/svg+xml" else "public, max-age=86400"
+        allow_remote = req.query_params.get("remote", "") in ("1", "true")
+        data, mime = await hub.metadata.get_artist_image_bytes(
+            artist, allow_remote=allow_remote
+        )
+        if mime == "image/svg+xml":
+            return Response(
+                content=data,
+                media_type=mime,
+                headers={"Cache-Control": "no-store"},
+            )
+        etag = f'"{len(data)}-{hashlib.md5(data[:2048]).hexdigest()[:12]}"'
+        if req.headers.get("if-none-match") == etag:
+            return Response(
+                status_code=304,
+                headers={"ETag": etag, "Cache-Control": "public, max-age=86400"},
+            )
         return Response(
             content=data,
             media_type=mime,
-            headers={"Cache-Control": cache_hdr},
+            headers={"Cache-Control": "public, max-age=86400", "ETag": etag},
         )
 
     async def api_covers_missing(_req: Request) -> JSONResponse:
@@ -1492,8 +1542,20 @@ def create_app(config: AppConfig) -> Starlette:
 
     async def api_nas_delete(req: Request) -> JSONResponse:
         mount_id = req.path_params["mount_id"]
+        existing = await hub.db.get_nas_mount(mount_id)
+        if existing:
+            await unmount_nas_share(
+                existing, demo_mode=hub.config.demo_mode, remove_dir=True
+            )
         await hub.db.delete_nas_mount(mount_id)
-        return JSONResponse({"ok": True})
+        inv = getattr(hub.player, "invalidate_library_cache", None)
+        if callable(inv):
+            inv(hard=True)
+        try:
+            await hub.player.update_db()
+        except Exception as exc:
+            log.debug("MPD update_db after NAS delete failed: %s", exc)
+        return JSONResponse({"ok": True, "unmounted": bool(existing)})
 
     async def api_nas_mount(req: Request) -> JSONResponse:
         mount_id = req.path_params["mount_id"]
@@ -1514,7 +1576,15 @@ def create_app(config: AppConfig) -> Starlette:
         if not item:
             return JSONResponse({"error": "Megosztás nem található"}, status_code=404)
         res = await unmount_nas_share(item, demo_mode=hub.config.demo_mode)
-        if not res.get("ok"):
+        if res.get("ok"):
+            inv = getattr(hub.player, "invalidate_library_cache", None)
+            if callable(inv):
+                inv(hard=True)
+            try:
+                await hub.player.update_db()
+            except Exception as exc:
+                log.debug("MPD update_db after NAS unmount failed: %s", exc)
+        else:
             res["error"] = res.get("message", "Leválasztási hiba")
         return JSONResponse(res, status_code=200 if res.get("ok") else 500)
 
@@ -1766,4 +1836,9 @@ def create_app(config: AppConfig) -> Starlette:
         Mount("/", _RevalidatingStaticFiles(directory=str(frontend_dir), html=True), name="static"),
     ]
 
-    return Starlette(debug=False, routes=routes, lifespan=lifespan)
+    return Starlette(
+        debug=False,
+        routes=routes,
+        middleware=[Middleware(GZipMiddleware, minimum_size=500)],
+        lifespan=lifespan,
+    )

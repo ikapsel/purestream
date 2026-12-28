@@ -58,7 +58,11 @@ def get_uptime_sec() -> int:
     return 0
 
 
+_ALSA_CACHE: tuple[float, dict[str, Any]] | None = None
+
+
 def detect_alsa_info(demo_mode: bool = False) -> dict[str, Any]:
+    global _ALSA_CACHE
     if demo_mode or platform.system() != "Linux":
         return {
             "driver": "allo-digione (TransportPi Digi — Szimuláció)",
@@ -68,6 +72,10 @@ def detect_alsa_info(demo_mode: bool = False) -> dict[str, Any]:
             "active_rate": "96000 Hz",
             "active_format": "S24_LE",
         }
+
+    now = time.monotonic()
+    if _ALSA_CACHE is not None and (now - _ALSA_CACHE[0]) < 3.0:
+        return dict(_ALSA_CACHE[1])
 
     cards_raw = _read_text("/proc/asound/cards")
     cards = [line.strip() for line in cards_raw.splitlines() if line.strip()]
@@ -92,7 +100,7 @@ def detect_alsa_info(demo_mode: bool = False) -> dict[str, Any]:
                 active_format = mf.group(1)
             break
 
-    return {
+    info = {
         "driver": driver,
         "cards": cards,
         "hw_params": hw_params or "closed",
@@ -100,6 +108,8 @@ def detect_alsa_info(demo_mode: bool = False) -> dict[str, Any]:
         "active_rate": active_rate,
         "active_format": active_format,
     }
+    _ALSA_CACHE = (now, info)
+    return dict(info)
 
 
 def detect_network_audio_mode(demo_mode: bool = False) -> dict[str, Any]:
@@ -387,23 +397,64 @@ async def mount_nas_share(mount: dict[str, Any], demo_mode: bool = False) -> dic
         return {"ok": False, "message": str(exc) or "Csatolási hiba"}
 
 
-async def unmount_nas_share(mount: dict[str, Any], demo_mode: bool = False) -> dict[str, Any]:
+async def unmount_nas_share(
+    mount: dict[str, Any], demo_mode: bool = False, remove_dir: bool = False
+) -> dict[str, Any]:
+    mp_str = str(mount.get("mount_point") or "").strip()
     if demo_mode or platform.system() != "Linux":
         return {
             "ok": True,
             "simulated": True,
-            "message": f"[Demo mód] A megosztás leválasztása szimulálva: {mount['mount_point']}.",
+            "message": f"[Demo mód] A megosztás leválasztása szimulálva: {mp_str}.",
         }
     try:
-        cmd = ["sudo", "umount", mount["mount_point"]]
-        proc = await asyncio.to_thread(
-            subprocess.run, cmd, capture_output=True, text=True, timeout=15
-        )
-        if proc.returncode == 0:
-            return {"ok": True, "message": f"Sikeresen leválasztva: {mount['mount_point']}"}
-        return {"ok": False, "message": proc.stderr.strip() or "Leválasztási hiba"}
+        if mp_str and is_mounted(mp_str):
+            proc = await asyncio.to_thread(
+                subprocess.run,
+                ["sudo", "umount", mp_str],
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            if proc.returncode != 0:
+                lazy = await asyncio.to_thread(
+                    subprocess.run,
+                    ["sudo", "umount", "-l", mp_str],
+                    capture_output=True,
+                    text=True,
+                    timeout=15,
+                )
+                if lazy.returncode != 0:
+                    return {
+                        "ok": False,
+                        "message": lazy.stderr.strip()
+                        or proc.stderr.strip()
+                        or "Leválasztási hiba",
+                    }
+
+        if remove_dir and mp_str and not is_mounted(mp_str):
+            mp_path = Path(mp_str)
+            if mp_path.parent == Path("/mnt/nas") and mp_path.exists() and mp_path.is_dir():
+                try:
+                    mp_path.rmdir()
+                except PermissionError:
+                    try:
+                        await asyncio.to_thread(
+                            subprocess.run,
+                            ["sudo", "rmdir", mp_str],
+                            capture_output=True,
+                            text=True,
+                            timeout=10,
+                        )
+                    except Exception:
+                        pass
+                except OSError:
+                    # Directory not empty or busy — leave it safely alone
+                    pass
+
+        return {"ok": True, "message": f"Sikeresen leválasztva: {mp_str}"}
     except Exception as exc:
-        log.exception("NAS unmount error for %s", mount.get("mount_point"))
+        log.exception("NAS unmount error for %s", mp_str)
         return {"ok": False, "message": str(exc) or "Leválasztási hiba"}
 
 

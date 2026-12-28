@@ -147,6 +147,9 @@ class MPDClient:
         self._cmd_lock = asyncio.Lock()
         self._reader: asyncio.StreamReader | None = None
         self._writer: asyncio.StreamWriter | None = None
+        self._art_lock = asyncio.Lock()
+        self._art_reader: asyncio.StreamReader | None = None
+        self._art_writer: asyncio.StreamWriter | None = None
         self._idle_task: asyncio.Task[None] | None = None
         self._stopping = False
         self._connected = False
@@ -154,11 +157,37 @@ class MPDClient:
         self._lib_cache: dict[str, Any] | None = None
         self._lib_cache_at: float = 0.0
         self._lib_cache_lock = asyncio.Lock()
+        self._lib_dirty: bool = False
+        self._lib_refresh_task: asyncio.Task[None] | None = None
         self._db_updating: bool = False
 
-    def invalidate_library_cache(self) -> None:
-        self._lib_cache = None
-        self._lib_cache_at = 0.0
+    def invalidate_library_cache(self, hard: bool = False) -> None:
+        if hard:
+            self._lib_cache = None
+            self._lib_cache_at = 0.0
+            self._lib_dirty = False
+            return
+        self._lib_dirty = True
+        if self._lib_cache is not None:
+            self._schedule_lib_refresh()
+
+    def _schedule_lib_refresh(self) -> None:
+        if self._stopping:
+            return
+        if self._lib_refresh_task and not self._lib_refresh_task.done():
+            return
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return
+
+        async def _bg() -> None:
+            try:
+                await self._rebuild_library_cache()
+            except Exception as exc:
+                log.debug("Background library cache refresh failed: %s", exc)
+
+        self._lib_refresh_task = loop.create_task(_bg(), name="mpd-lib-refresh")
 
     @property
     def connected(self) -> bool:
@@ -174,6 +203,13 @@ class MPDClient:
 
     async def stop(self) -> None:
         self._stopping = True
+        if self._lib_refresh_task:
+            self._lib_refresh_task.cancel()
+            try:
+                await self._lib_refresh_task
+            except asyncio.CancelledError:
+                pass
+            self._lib_refresh_task = None
         if self._idle_task:
             self._idle_task.cancel()
             try:
@@ -182,6 +218,25 @@ class MPDClient:
                 pass
             self._idle_task = None
         await self._close_cmd_conn()
+        await self._close_art_conn()
+
+    async def _close_art_conn(self) -> None:
+        if self._art_writer:
+            try:
+                self._art_writer.close()
+                await self._art_writer.wait_closed()
+            except Exception:
+                pass
+        self._art_reader = None
+        self._art_writer = None
+
+    async def _ensure_art_conn(self) -> None:
+        if self._art_reader and self._art_writer and not self._art_writer.is_closing():
+            return
+        await self._close_art_conn()
+        reader, writer, _ver = await self._open_conn()
+        self._art_reader = reader
+        self._art_writer = writer
 
     async def _close_cmd_conn(self) -> None:
         self._connected = False
@@ -320,20 +375,58 @@ class MPDClient:
                         raise
             return []
 
-    async def _load_library_cache(self) -> dict[str, Any]:
-        """Stream MPD listallinfo once over a dedicated connection so _cmd_lock stays free."""
-        now = time.monotonic()
-        if self._lib_cache is not None and (
-            not self._db_updating or (now - self._lib_cache_at) < 30.0
-        ):
-            return self._lib_cache
+    async def _cmd_list_ok(self, commands: list[str]) -> list[list[str]]:
+        """Execute multiple MPD commands in one round-trip, splitting outputs on list_OK."""
+        if not commands:
+            return []
+        payload = "command_list_ok_begin\n" + "\n".join(commands) + "\ncommand_list_end\n"
+        async with self._cmd_lock:
+            for attempt in range(2):
+                try:
+                    await self._ensure_cmd_conn()
+                    assert self._writer and self._reader
+                    self._writer.write(payload.encode("utf-8"))
+                    await self._writer.drain()
+                    groups: list[list[str]] = []
+                    cur: list[str] = []
+                    while True:
+                        raw = await asyncio.wait_for(self._reader.readline(), timeout=8.0)
+                        if not raw:
+                            raise MPDConnectionError("EOF from MPD")
+                        line = raw.decode("utf-8", errors="replace").rstrip("\r\n")
+                        if line == "list_OK":
+                            groups.append(cur)
+                            cur = []
+                        elif line == "OK":
+                            return groups
+                        elif line.startswith("ACK "):
+                            raise RuntimeError(line)
+                        else:
+                            cur.append(line)
+                except (ConnectionError, OSError, asyncio.TimeoutError, MPDConnectionError):
+                    await self._close_cmd_conn()
+                    if attempt == 1:
+                        raise
+            return []
 
+    async def _load_library_cache(self) -> dict[str, Any]:
+        """Stale-while-revalidate MPD library cache backed by streaming listallinfo."""
+        if self._lib_cache is not None:
+            now = time.monotonic()
+            if self._lib_dirty or (self._db_updating and (now - self._lib_cache_at) >= 30.0):
+                self._schedule_lib_refresh()
+            return self._lib_cache
+        return await self._rebuild_library_cache()
+
+    async def _rebuild_library_cache(self) -> dict[str, Any]:
+        """Stream MPD listallinfo once over a dedicated connection so _cmd_lock stays free."""
         async with self._lib_cache_lock:
             now = time.monotonic()
-            if self._lib_cache is not None and (
+            if self._lib_cache is not None and not self._lib_dirty and (
                 not self._db_updating or (now - self._lib_cache_at) < 30.0
             ):
                 return self._lib_cache
+            self._lib_dirty = False
 
             reader: asyncio.StreamReader | None = None
             writer: asyncio.StreamWriter | None = None
@@ -538,6 +631,43 @@ class MPDClient:
             )
             return cache
 
+    async def _art_cmd_binary(self, command: str, timeout: float = 3.5) -> tuple[dict[str, str], bytes]:
+        """Run binary cover-art command over dedicated connection so _cmd_lock stays free."""
+        async with self._art_lock:
+            for attempt in range(2):
+                try:
+                    await self._ensure_art_conn()
+                    assert self._art_writer and self._art_reader
+                    self._art_writer.write((command + "\n").encode("utf-8"))
+                    await self._art_writer.drain()
+                    headers: dict[str, str] = {}
+                    payload = b""
+                    while True:
+                        raw = await asyncio.wait_for(self._art_reader.readline(), timeout=timeout)
+                        if not raw:
+                            raise MPDConnectionError("EOF from MPD art connection")
+                        line = raw.decode("utf-8", errors="replace").rstrip("\r\n")
+                        if line == "OK":
+                            return headers, payload
+                        if line.startswith("ACK "):
+                            raise RuntimeError(line)
+                        if ": " in line:
+                            k, v = line.split(": ", 1)
+                            kl = k.lower()
+                            if kl == "binary":
+                                n = int(v)
+                                payload = await asyncio.wait_for(
+                                    self._art_reader.readexactly(n), timeout=timeout
+                                )
+                                await asyncio.wait_for(self._art_reader.readline(), timeout=timeout)
+                            else:
+                                headers[kl] = v
+                except (ConnectionError, OSError, asyncio.TimeoutError, MPDConnectionError):
+                    await self._close_art_conn()
+                    if attempt == 1:
+                        raise
+            return {}, b""
+
     async def _cmd_binary(self, command: str) -> tuple[dict[str, str], bytes]:
         async with self._cmd_lock:
             await self._ensure_cmd_conn()
@@ -611,8 +741,14 @@ class MPDClient:
     async def get_player_state(self) -> dict[str, Any]:
         now_ms = int(time.time() * 1000)
         try:
-            status = _parse_kv_dict(await self._cmd("status"))
-            cur_lines = await self._cmd("currentsong")
+            try:
+                groups = await self._cmd_list_ok(["status", "currentsong"])
+                status_lines = groups[0] if len(groups) > 0 else []
+                cur_lines = groups[1] if len(groups) > 1 else []
+            except Exception:
+                status_lines = await self._cmd("status")
+                cur_lines = await self._cmd("currentsong")
+            status = _parse_kv_dict(status_lines)
             cur_raw = _parse_kv_dict(cur_lines) if cur_lines else {}
         except Exception as exc:
             return {
@@ -1038,7 +1174,7 @@ class MPDClient:
                 buf = bytearray()
                 mime = "image/jpeg"
                 while True:
-                    headers, chunk = await self._cmd_binary(
+                    headers, chunk = await self._art_cmd_binary(
                         f"{cmd_name} {mpd_escape(file_uri)} {offset}"
                     )
                     if not chunk and not headers:
