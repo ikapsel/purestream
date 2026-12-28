@@ -29,11 +29,22 @@ def _slug_key(*parts: str) -> str:
 _BRACKET_RE = re.compile(r"\s*[\(\[].*?[\)\]]\s*")
 _SUFFIX_RE = re.compile(r"\s*-\s*(ep|single|remaster(ed)?|deluxe.*|anniversary.*)\s*$", re.IGNORECASE)
 _NON_ALNUM_RE = re.compile(r"[^a-z0-9]+")
+_TRAILING_ARTICLE_RE = re.compile(r"^(.+?)\s*,\s*(The|A|An)\s*$", re.IGNORECASE)
 _VARIANT_WORDS = ("live", "tribute", "karaoke", "dub", "remix", "instrumental", "anniversary")
 
 
+def _lookup_artist_name(artist: str) -> str:
+    """Convert sort-style names like 'Cure, The' -> 'The Cure' for external lookups."""
+    s = (artist or "").strip()
+    m = _TRAILING_ARTICLE_RE.match(s)
+    if m:
+        return f"{m.group(2).capitalize()} {m.group(1).strip()}"
+    return s
+
+
 def _normalize_match_text(s: str) -> str:
-    val = unicodedata.normalize("NFKD", (s or "").strip().lower())
+    val = _lookup_artist_name(s)
+    val = unicodedata.normalize("NFKD", val.strip().lower())
     val = "".join(ch for ch in val if not unicodedata.combining(ch))
     val = _BRACKET_RE.sub(" ", val)
     val = _SUFFIX_RE.sub("", val)
@@ -832,7 +843,8 @@ class MetadataService:
             return result
 
         # 1. MusicBrainz release-group search
-        query = f'releasegroup:"{album}" AND artist:"{artist}"'
+        lookup_artist = _lookup_artist_name(artist)
+        query = f'releasegroup:"{album}" AND artist:"{lookup_artist}"'
         mb_data = await self._mb_get(
             "https://musicbrainz.org/ws/2/release-group/",
             {"query": query, "fmt": "json", "limit": 5},
@@ -888,16 +900,16 @@ class MetadataService:
 
         # 3. Wikipedia summary for album (strictly rejects artist page, falls back HU -> EN)
         bio, source = await self._wikipedia_summary(
-            f'"{album}" {artist} album',
+            f'"{album}" {lookup_artist} album',
             must_match_title=album,
-            reject_title=artist,
+            reject_title=lookup_artist,
             prefer_album=True,
         )
         if not bio:
             bio, source = await self._wikipedia_summary(
-                f"{album} {artist}",
+                f"{album} {lookup_artist}",
                 must_match_title=album,
-                reject_title=artist,
+                reject_title=lookup_artist,
                 prefer_album=True,
             )
         if bio:
@@ -931,9 +943,10 @@ class MetadataService:
         if not artist or artist == "Ismeretlen előadó":
             return result
 
+        lookup_artist = _lookup_artist_name(artist)
         mb_data = await self._mb_get(
             "https://musicbrainz.org/ws/2/artist/",
-            {"query": f'artist:"{artist}"', "fmt": "json", "limit": 1},
+            {"query": f'artist:"{lookup_artist}"', "fmt": "json", "limit": 1},
         )
         artists = (mb_data or {}).get("artists", [])
         if artists:
@@ -947,14 +960,14 @@ class MetadataService:
                 result["active_years"] = f"{begin}–{end or 'jelenleg'}"
 
         bio, source = await self._wikipedia_summary(
-            f"{artist} musician band",
-            must_match_title=artist,
+            f"{lookup_artist} musician band",
+            must_match_title=lookup_artist,
             prefer_album=False,
         )
         if not bio:
             bio, source = await self._wikipedia_summary(
-                artist,
-                must_match_title=artist,
+                lookup_artist,
+                must_match_title=lookup_artist,
                 prefer_album=False,
             )
         if bio:
@@ -1005,10 +1018,11 @@ class MetadataService:
             return str(target.name)
         if not artist or not album:
             return ""
+        lookup_artist = _lookup_artist_name(artist)
         try:
             resp = await self._http.get(
                 "https://itunes.apple.com/search",
-                params={"term": f"{artist} {album}".strip(), "entity": "album", "limit": 15},
+                params={"term": f"{lookup_artist} {album}".strip(), "entity": "album", "limit": 15},
             )
             if resp.status_code != 200:
                 return ""
@@ -1022,7 +1036,7 @@ class MetadataService:
                 cname = str(item.get("collectionName", ""))
                 aname = str(item.get("artistName", ""))
                 # STRICT: BOTH artist AND album title must match!
-                if not (_text_matches(artist, aname) and _text_matches(album, cname)):
+                if not (_text_matches(lookup_artist, aname) and _text_matches(album, cname)):
                     continue
                 score = 4 if _normalize_match_text(cname) == exp_norm else 2
                 score += _variant_penalty(album, cname)
@@ -1051,8 +1065,9 @@ class MetadataService:
             return str(target.name)
         if not artist or not album:
             return ""
+        lookup_artist = _lookup_artist_name(artist)
         exp_norm = _normalize_match_text(album)
-        queries = [f'artist:"{artist}" album:"{album}"', f"{artist} {album}".strip()]
+        queries = [f'artist:"{lookup_artist}" album:"{album}"', f"{lookup_artist} {album}".strip()]
         for q in queries:
             try:
                 resp = await self._http.get(
@@ -1070,7 +1085,7 @@ class MetadataService:
                     cand_title = str(item.get("title", ""))
                     cand_artist = str((item.get("artist") or {}).get("name", ""))
                     # STRICT: BOTH artist AND album title must match!
-                    if not (_text_matches(artist, cand_artist) and _text_matches(album, cand_title)):
+                    if not (_text_matches(lookup_artist, cand_artist) and _text_matches(album, cand_title)):
                         continue
                     score = 4 if _normalize_match_text(cand_title) == exp_norm else 2
                     score += _variant_penalty(album, cand_title)
@@ -1133,9 +1148,10 @@ class MetadataService:
             return "not_found", ""
 
         # 2. MusicBrainz + Cover Art Archive
+        lookup_artist = _lookup_artist_name(artist)
         mb_data = await self._mb_get(
             "https://musicbrainz.org/ws/2/release-group/",
-            {"query": f'releasegroup:"{album}" AND artist:"{artist}"', "fmt": "json", "limit": 5},
+            {"query": f'releasegroup:"{album}" AND artist:"{lookup_artist}"', "fmt": "json", "limit": 5},
         )
         rg_list = (mb_data or {}).get("release-groups", [])
         rg = _pick_best_rg(rg_list, album) if rg_list else None
@@ -1366,22 +1382,30 @@ class MetadataService:
         target = self.artists_dir / f"{artist_key}.jpg"
         if target.exists() and target.stat().st_size > 500:
             return target.name
+        lookup = _lookup_artist_name(artist)
         try:
             resp = await self._http.get(
                 "https://api.deezer.com/search/artist",
-                params={"q": artist, "limit": 5},
+                params={"q": lookup, "limit": 5},
             )
             if resp.status_code != 200:
                 return ""
             items = resp.json().get("data", [])
             if not items:
                 return ""
-            low = artist.strip().lower()
+            low = lookup.strip().lower()
             best = None
             best_score = 0
             for item in items:
                 name = str(item.get("name", "")).strip().lower()
-                score = 3 if name == low else (1 if (low in name or name in low) else 0)
+                if name == low:
+                    score = 3
+                elif _text_matches(lookup, name):
+                    score = 2
+                elif low in name or name in low:
+                    score = 1
+                else:
+                    score = 0
                 if score > best_score:
                     best_score = score
                     best = item
@@ -1399,8 +1423,10 @@ class MetadataService:
         target = self.artists_dir / f"{artist_key}.jpg"
         if target.exists() and target.stat().st_size > 500:
             return target.name
+        lookup = _lookup_artist_name(artist)
+        art_low = lookup.strip().lower()
         for lang in ("en", "hu"):
-            for query in (f"{artist} musician", artist):
+            for query in (f"{lookup} band", f"{lookup} musician", lookup):
                 try:
                     sr = await self._http.get(
                         f"https://{lang}.wikipedia.org/w/api.php",
@@ -1420,9 +1446,8 @@ class MetadataService:
                     title = hits[0].get("title", "")
                     if not title:
                         continue
-                    art_low = artist.strip().lower()
                     title_low = title.strip().lower()
-                    if art_low not in title_low and title_low not in art_low:
+                    if not (_text_matches(lookup, title) or art_low in title_low or title_low in art_low):
                         continue
                     sum_r = await self._http.get(
                         f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{quote(title.replace(' ', '_'))}"
@@ -1499,7 +1524,8 @@ class MetadataService:
         instrumental = False
 
         if artist and title:
-            params: dict[str, Any] = {"artist_name": artist, "track_name": title}
+            lookup_artist = _lookup_artist_name(artist)
+            params: dict[str, Any] = {"artist_name": lookup_artist, "track_name": title}
             if album:
                 params["album_name"] = album
             if duration and duration > 10:
@@ -1515,7 +1541,7 @@ class MetadataService:
                     # Fallback search endpoint
                     s_resp = await self._http.get(
                         "https://lrclib.net/api/search",
-                        params={"q": f"{artist} {title}"},
+                        params={"q": f"{lookup_artist} {title}"},
                     )
                     if s_resp.status_code == 200:
                         hits = s_resp.json()
@@ -1925,11 +1951,12 @@ class MetadataService:
                         return cached
 
             # 1. Wikipedia track article (preferred UI language, fallback EN)
-            wiki = await self._wikipedia_track_article(clean_artist, clean_title, clean_album, norm_lang)
+            lookup_artist = _lookup_artist_name(clean_artist)
+            wiki = await self._wikipedia_track_article(lookup_artist, clean_title, clean_album, norm_lang)
             wiki_en: dict[str, Any] | None = None
 
             if wiki is None and norm_lang != "en":
-                wiki_en = await self._wikipedia_track_article(clean_artist, clean_title, clean_album, "en")
+                wiki_en = await self._wikipedia_track_article(lookup_artist, clean_title, clean_album, "en")
                 wiki = wiki_en
 
             if wiki:
@@ -1961,7 +1988,7 @@ class MetadataService:
             ):
                 if wiki_en is None:
                     wiki_en = await self._wikipedia_track_article(
-                        clean_artist, clean_title, clean_album, "en"
+                        lookup_artist, clean_title, clean_album, "en"
                     )
                 if wiki_en:
                     for field in ("recording_date", "studio", "musical_key", "chords", "bpm"):
@@ -1976,7 +2003,7 @@ class MetadataService:
 
             # 3. Enrich missing structured credits/studio/date/genres from MusicBrainz
             if not (result["musicians"] and result["writers"] and result["studio"] and result["recording_date"]):
-                mb = await self._fetch_mb_recording_facts(clean_artist, clean_title, clean_album)
+                mb = await self._fetch_mb_recording_facts(lookup_artist, clean_title, clean_album)
                 if mb.get("mbid"):
                     result["mbid"] = mb["mbid"]
                 if not result["recording_date"] and mb.get("recording_date"):
@@ -1992,7 +2019,7 @@ class MetadataService:
 
             # 4. Enrich missing BPM from Deezer
             if not result["bpm"]:
-                bpm = await self._fetch_deezer_bpm(clean_artist, clean_title)
+                bpm = await self._fetch_deezer_bpm(lookup_artist, clean_title)
                 if bpm:
                     result["bpm"] = bpm
 
