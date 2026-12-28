@@ -464,27 +464,47 @@ class MPDClient:
                 if tr.get("genre"):
                     genres_set.add(tr["genre"])
 
-            try:
-                reader, writer = await asyncio.wait_for(
+            async def _open_lib_conn() -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
+                r, w = await asyncio.wait_for(
                     asyncio.open_connection(self.host, self.port, limit=1024 * 1024),
                     timeout=5.0,
                 )
                 greeting = (
-                    await asyncio.wait_for(reader.readline(), timeout=4.0)
+                    await asyncio.wait_for(r.readline(), timeout=4.0)
                 ).decode("utf-8", errors="replace").strip()
                 if not greeting.startswith("OK MPD"):
+                    w.close()
                     raise MPDConnectionError(f"Unexpected MPD greeting: {greeting}")
+                return r, w
 
-                writer.write(b"listallinfo\n")
-                await writer.drain()
+            async def _close_lib_conn(w: asyncio.StreamWriter | None) -> None:
+                if w:
+                    try:
+                        w.close()
+                        await w.wait_closed()
+                    except Exception:
+                        pass
 
+            async def _parse_stream(
+                r: asyncio.StreamReader,
+                w: asyncio.StreamWriter,
+                cmd: str,
+                collect_dirs: list[str] | None = None,
+            ) -> None:
+                w.write((cmd + "\n").encode("utf-8"))
+                await w.drain()
+
+                buffered_tracks: list[dict[str, Any]] = []
+                buffered_dirs: list[str] = []
                 cur: dict[str, Any] | None = None
+                saw_ok = False
                 while True:
-                    raw = await asyncio.wait_for(reader.readline(), timeout=30.0)
+                    raw = await asyncio.wait_for(r.readline(), timeout=30.0)
                     if not raw:
                         break
                     line = raw.decode("utf-8", errors="replace").rstrip("\r\n")
                     if line == "OK":
+                        saw_ok = True
                         break
                     if line.startswith("ACK "):
                         raise RuntimeError(line)
@@ -493,8 +513,11 @@ class MPDClient:
                     k, v = line.split(": ", 1)
                     kl = k.lower()
                     if kl in ("file", "directory", "playlist"):
-                        _flush_track(cur)
+                        if cur and cur.get("file"):
+                            buffered_tracks.append(cur)
                         cur = {"file": v} if kl == "file" else None
+                        if kl == "directory" and collect_dirs is not None:
+                            buffered_dirs.append(v)
                     elif cur is not None:
                         if kl in cur:
                             if isinstance(cur[kl], list):
@@ -503,14 +526,63 @@ class MPDClient:
                                 cur[kl] = [cur[kl], v]
                         else:
                             cur[kl] = v
-                _flush_track(cur)
+                if cur and cur.get("file"):
+                    buffered_tracks.append(cur)
+                if not saw_ok:
+                    raise MPDConnectionError(f"Unexpected EOF from MPD during: {cmd}")
+                # Commit only complete responses so partial failures never corrupt or duplicate cache
+                for t_raw in buffered_tracks:
+                    _flush_track(t_raw)
+                if collect_dirs is not None:
+                    collect_dirs.extend(buffered_dirs)
+
+            try:
+                reader, writer = await _open_lib_conn()
+                top_dirs: list[str] = []
+                await _parse_stream(reader, writer, "lsinfo", collect_dirs=top_dirs)
+
+                if top_dirs:
+                    second_dirs: list[str] = []
+                    for td in top_dirs:
+                        await _parse_stream(
+                            reader,
+                            writer,
+                            f"lsinfo {mpd_escape(td)}",
+                            collect_dirs=second_dirs,
+                        )
+
+                    for sd in second_dirs:
+                        try:
+                            await _parse_stream(
+                                reader, writer, f"listallinfo {mpd_escape(sd)}"
+                            )
+                        except MPDConnectionError as exc:
+                            log.warning(
+                                "MPD listallinfo failed for %s (%s); falling back to recursive lsinfo",
+                                sd,
+                                exc,
+                            )
+                            await _close_lib_conn(writer)
+                            reader, writer = await _open_lib_conn()
+                            stack = [sd]
+                            while stack:
+                                cur_dir = stack.pop()
+                                sub_dirs: list[str] = []
+                                await _parse_stream(
+                                    reader,
+                                    writer,
+                                    f"lsinfo {mpd_escape(cur_dir)}",
+                                    collect_dirs=sub_dirs,
+                                )
+                                stack.extend(reversed(sub_dirs))
+                elif not grouped:
+                    # Fallback for flat libraries or simple mock MPD servers
+                    await _parse_stream(reader, writer, "listallinfo")
+            except Exception as exc:
+                log.warning("MPD library cache rebuild failed: %s", exc)
+                raise
             finally:
-                if writer:
-                    try:
-                        writer.close()
-                        await writer.wait_closed()
-                    except Exception:
-                        pass
+                await _close_lib_conn(writer)
 
             def _track_sort_key(t: dict[str, Any]) -> tuple[int, int, str]:
                 d = str(t.get("disc", "1")).split("/")[0]
@@ -905,8 +977,11 @@ class MPDClient:
             cache = await self._load_library_cache()
             source_albums = cache["albums"]
         except Exception as exc:
-            log.debug("listallinfo cache failed, falling back to slow scan: %s", exc)
-            source_albums = await self._list_albums_fallback()
+            log.warning("listallinfo cache failed, falling back: %s", exc)
+            if self._lib_cache and self._lib_cache.get("albums"):
+                source_albums = self._lib_cache["albums"]
+            else:
+                source_albums = await self._list_albums_fallback()
 
         ql = q.strip().lower()
         albums: list[dict[str, Any]] = []
@@ -1000,8 +1075,10 @@ class MPDClient:
         try:
             cache = await self._load_library_cache()
             return list(cache["artists"])
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("list_artists cache failed: %s", exc)
+            if self._lib_cache and self._lib_cache.get("artists"):
+                return list(self._lib_cache["artists"])
         lines = await self._cmd("list albumartist")
         all_names = sorted(
             {l.split(": ", 1)[1] for l in lines if l.startswith("AlbumArtist: ") and l.split(": ", 1)[1]},

@@ -21,6 +21,8 @@ follow_inside_symlinks  "yes"
 audio_buffer_size   "8192"
 buffer_before_play  "15%"
 filesystem_charset  "UTF-8"
+# Nagy FLAC gyűjteményekhez (8 MB alapértelmezett korlát helyett 64 MB)
+max_output_buffer_size "65536"
 
 # ReplayGain alapból kikapcsolva (albumoknál 100% bit-perfect).
 # Playlist lejátszásakor a PureStream dinamikusan bekapcsolja "track" módra!
