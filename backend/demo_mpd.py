@@ -697,7 +697,9 @@ class DemoMPDClient:
         comp_albums: set[tuple[str, str]] = set()
         comp_tracks = 0
         for t in self._catalog:
-            aa = t["album_artist"]
+            aa = str(t.get("album_artist") or "").strip()
+            if not aa:
+                continue
             if is_compilation_artist(aa):
                 comp_albums.add((aa.lower(), t["album"].lower()))
                 comp_tracks += 1

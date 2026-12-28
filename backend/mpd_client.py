@@ -339,17 +339,34 @@ class MPDClient:
             writer: asyncio.StreamWriter | None = None
             grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
             display_names: dict[tuple[str, str], tuple[str, str]] = {}
+            explicit_aa_flags: dict[tuple[str, str], bool] = {}
             genres_set: set[str] = set()
 
             def _flush_track(cur: dict[str, Any] | None) -> None:
                 if not cur or not cur.get("file"):
                     return
+                raw_aa_val = cur.get("albumartist")
+                if isinstance(raw_aa_val, list):
+                    raw_aa = ", ".join(str(x).strip() for x in raw_aa_val if str(x).strip())
+                else:
+                    raw_aa = str(raw_aa_val or "").strip()
+                has_explicit_aa = bool(raw_aa)
+
                 tr = self._normalize_track(cur)
-                aa = tr["album_artist"] or tr["artist"] or "Ismeretlen előadó"
                 alb = tr["album"] or "Ismeretlen album"
-                key = (aa.lower(), alb.lower())
+                if has_explicit_aa:
+                    aa = raw_aa
+                    key = (aa.lower(), alb.lower())
+                else:
+                    # Keep albums without AlbumArtist intact by grouping on folder path
+                    folder_dir = tr["file"].rsplit("/", 1)[0] if "/" in tr["file"] else ""
+                    aa = tr["artist"] or "Ismeretlen előadó"
+                    key = (f"__no_aa__:{folder_dir.lower()}", alb.lower())
+
                 if key not in display_names:
                     display_names[key] = (aa, alb)
+                if has_explicit_aa:
+                    explicit_aa_flags[key] = True
                 grouped.setdefault(key, []).append(tr)
                 if tr.get("genre"):
                     genres_set.add(tr["genre"])
@@ -419,6 +436,7 @@ class MPDClient:
             for key, tr_list in grouped.items():
                 tr_list.sort(key=_track_sort_key)
                 aa, alb = display_names[key]
+                has_explicit_aa = bool(explicit_aa_flags.get(key))
                 first = tr_list[0]
                 alb_genre = first.get("genre", "")
                 alb_year = first.get("date", "")[:4] if first.get("date") else ""
@@ -433,11 +451,17 @@ class MPDClient:
                     "cover_file": first["file"],
                     "format": first["format"],
                     "is_hires": is_hires,
+                    "_has_album_artist": has_explicit_aa,
                 }
                 albums.append(alb_obj)
                 tracks_by_album[key] = tr_list
+                if not has_explicit_aa:
+                    tracks_by_album[(aa.lower(), alb.lower())] = tr_list
                 if alb.lower() not in tracks_by_album_only:
                     tracks_by_album_only[alb.lower()] = tr_list
+                # Artists list strictly uses ONLY explicit AlbumArtist tags
+                if not has_explicit_aa:
+                    continue
                 if is_compilation_artist(aa):
                     comp_album_count += 1
                     comp_track_count += len(tr_list)
@@ -727,7 +751,7 @@ class MPDClient:
                 continue
             if year and year != str(a.get("year") or ""):
                 continue
-            albums.append(a)
+            albums.append({k: v for k, v in a.items() if not k.startswith("_")})
 
         if sort == "artist":
             albums.sort(key=lambda a: (a["artist"].lower(), a["year"], a["album"].lower()))
@@ -840,10 +864,18 @@ class MPDClient:
         try:
             cache = await self._load_library_cache()
             if artist == COMPILATIONS_ARTIST_KEY or is_compilation_artist(artist):
-                out = [a for a in cache["albums"] if is_compilation_artist(a["artist"])]
+                out = [
+                    {k: v for k, v in a.items() if not k.startswith("_")}
+                    for a in cache["albums"]
+                    if a.get("_has_album_artist") and is_compilation_artist(a["artist"])
+                ]
             else:
                 low = (artist or "").lower()
-                out = [a for a in cache["albums"] if a["artist"].lower() == low]
+                out = [
+                    {k: v for k, v in a.items() if not k.startswith("_")}
+                    for a in cache["albums"]
+                    if a.get("_has_album_artist") and a["artist"].lower() == low
+                ]
             out.sort(key=lambda a: (a["year"] or "0000", a["album"].lower()), reverse=True)
             return out
         except Exception:
