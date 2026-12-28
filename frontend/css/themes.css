@@ -1,0 +1,188 @@
+/* PureStream — 4 Boutique Audiophile Themes & Color Scheme */
+:root {
+  color-scheme: light dark;
+
+  --accent: #d9a441;
+  --cover-accent: #d9a441;
+  --blur-strength: 48px;
+  --radius: 14px;
+  --radius-sm: calc(var(--radius) * 0.65);
+  --radius-lg: calc(var(--radius) * 1.35);
+
+  --density-pad: 1rem;
+  --density-gap: 0.9rem;
+  --card-min: 175px;
+
+  /* Stageshow motion tokens */
+  --ease-settle: cubic-bezier(0.05, 0.85, 0.3, 1);
+  --ease-house: cubic-bezier(0.65, 0, 0.1, 1);
+  --ease-quick: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Inter, sans-serif;
+  --font-display: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+
+  /* Default palette (Retro Csöves & Analóg VU) */
+  --bg: #171411;
+  --bg-elevated: #231f1a;
+  --bg-panel: #1b1714;
+  --bg-hover: rgba(255, 240, 210, 0.06);
+  --bg-active: rgba(217, 164, 65, 0.16);
+  --border: rgba(232, 198, 124, 0.14);
+  --border-strong: rgba(232, 198, 124, 0.28);
+  --text: #f5efe4;
+  --text-muted: #b5a795;
+  --text-subtle: #827668;
+  --danger: #e5534b;
+  --success: #3fb97c;
+  --track-color: rgba(255, 240, 210, 0.2);
+  --backdrop-opacity: 0.08;
+  --glass-bg: rgba(27, 23, 20, 0.94);
+  --shadow: 0 18px 44px rgba(0, 0, 0, 0.56);
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+}
+
+/* Density modifiers */
+:root[data-density="compact"] {
+  --density-pad: 0.65rem;
+  --density-gap: 0.6rem;
+  --card-min: 145px;
+}
+
+:root[data-density="spacious"] {
+  --density-pad: 1.35rem;
+  --density-gap: 1.25rem;
+  --card-min: 205px;
+}
+
+/* 1. Retro Csöves & Analóg VU (Walnut + Brushed Champagne-Titanium) */
+:root[data-theme="retro-tube"] {
+  --bg: #171411;
+  --bg-elevated: #231f1a;
+  --bg-panel: #1b1714;
+  --bg-hover: rgba(255, 236, 200, 0.07);
+  --bg-active: color-mix(in srgb, var(--accent) 20%, transparent);
+  --border: rgba(232, 198, 124, 0.14);
+  --border-strong: rgba(232, 198, 124, 0.28);
+  --text: #f5efe4;
+  --text-muted: #b5a795;
+  --text-subtle: #827668;
+  --track-color: rgba(232, 198, 124, 0.22);
+  --backdrop-opacity: 0.08;
+  --glass-bg: rgba(27, 23, 20, 0.94);
+  --font-display: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+}
+
+/* 2. Fekete Üveg & Kék Analóg VU (McIntosh / Nagra Black Glass) */
+:root[data-theme="mcintosh-vu"] {
+  --bg: #040507;
+  --bg-elevated: #0b0e13;
+  --bg-panel: #07090d;
+  --bg-hover: rgba(200, 224, 255, 0.07);
+  --bg-active: color-mix(in srgb, var(--accent) 18%, transparent);
+  --border: rgba(190, 215, 245, 0.12);
+  --border-strong: rgba(190, 215, 245, 0.25);
+  --text: #f3f7fc;
+  --text-muted: #93a3b8;
+  --text-subtle: #64748b;
+  --track-color: rgba(190, 215, 245, 0.22);
+  --backdrop-opacity: 0.06;
+  --glass-bg: rgba(7, 9, 13, 0.92);
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+}
+
+/* 3. Skandináv Audiofil (Bang & Olufsen / Braun Editorial) */
+:root[data-theme="scandi-editorial"] {
+  --bg: light-dark(#f3f1ec, #151515);
+  --bg-elevated: light-dark(#ffffff, #1e1e1e);
+  --bg-panel: light-dark(#e9e6e0, #181818);
+  --bg-hover: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.06));
+  --bg-active: color-mix(in srgb, var(--accent) 16%, transparent);
+  --border: light-dark(rgba(0, 0, 0, 0.09), rgba(255, 255, 255, 0.09));
+  --border-strong: light-dark(rgba(0, 0, 0, 0.18), rgba(255, 255, 255, 0.18));
+  --text: light-dark(#181715, #f2f1ee);
+  --text-muted: light-dark(#58554f, #9b9994);
+  --text-subtle: light-dark(#76736c, #6e6c67);
+  --track-color: light-dark(rgba(0, 0, 0, 0.2), rgba(255, 255, 255, 0.2));
+  --backdrop-opacity: 0.06;
+  --glass-bg: light-dark(rgba(248, 246, 242, 0.9), rgba(22, 22, 22, 0.92));
+  --shadow: light-dark(0 14px 36px rgba(18, 20, 24, 0.12), 0 18px 44px rgba(0, 0, 0, 0.52));
+  --font-display: Georgia, "New York", "Iowan Old Style", serif;
+}
+
+/* 4. Éjféli Vinyl Lounge (Espresso, Copper & Spinning Vinyl) */
+:root[data-theme="vinyl-lounge"] {
+  --bg: #110c09;
+  --bg-elevated: rgba(34, 24, 18, 0.74);
+  --bg-panel: rgba(22, 15, 11, 0.72);
+  --bg-hover: rgba(255, 214, 178, 0.08);
+  --bg-active: color-mix(in srgb, var(--accent) 22%, transparent);
+  --border: rgba(240, 178, 122, 0.14);
+  --border-strong: rgba(240, 178, 122, 0.28);
+  --text: #faf3eb;
+  --text-muted: #c2aa97;
+  --text-subtle: #8c7564;
+  --track-color: rgba(240, 178, 122, 0.22);
+  --backdrop-opacity: 0.48;
+  --glass-bg: rgba(20, 14, 10, 0.72);
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+}
+
+/* Honor explicit light mode when user switches color-scheme dropdown */
+:root:has(> head > meta[name="color-scheme"][content="light"]):not([data-theme="mcintosh-vu"]) {
+  --bg: #f3f1ec;
+  --bg-elevated: #ffffff;
+  --bg-panel: #e9e6e0;
+  --bg-hover: rgba(0, 0, 0, 0.05);
+  --border: rgba(0, 0, 0, 0.09);
+  --border-strong: rgba(0, 0, 0, 0.18);
+  --text: #181715;
+  --text-muted: #58554f;
+  --text-subtle: #76736c;
+  --track-color: rgba(0, 0, 0, 0.2);
+  --glass-bg: rgba(248, 246, 242, 0.9);
+  --shadow: 0 14px 36px rgba(18, 20, 24, 0.12);
+}
+
+:root[data-theme="vinyl-lounge"]:has(> head > meta[name="color-scheme"][content="light"]) {
+  --bg: #f0e8e0;
+  --bg-elevated: rgba(255, 250, 245, 0.78);
+  --bg-panel: rgba(245, 238, 230, 0.74);
+  --backdrop-opacity: 0.28;
+}
+
+/* Custom wallpaper per theme */
+:root[data-has-custom-bg="true"] {
+  --bg-elevated: rgba(18, 20, 24, 0.74);
+  --bg-panel: rgba(13, 15, 19, 0.76);
+  --glass-bg: rgba(12, 14, 18, 0.74);
+  --backdrop-opacity: 0.55;
+}
+
+:root[data-has-custom-bg="true"] #ambient-bg {
+  opacity: 0 !important;
+}
+
+:root[data-has-custom-bg="true"]:has(> head > meta[name="color-scheme"][content="light"]) {
+  --bg-elevated: rgba(255, 255, 255, 0.8);
+  --bg-panel: rgba(244, 242, 238, 0.82);
+  --glass-bg: rgba(248, 246, 242, 0.78);
+  --backdrop-opacity: 0.25;
+}
+
+/* Toggle options visibility */
+:root[data-tech-badges="false"] .tech-badge,
+:root[data-tech-badges="false"] .tech-strip {
+  display: none !important;
+}
+
+:root[data-show-vu="false"] .vu-wrapper,
+:root[data-show-vu="false"] .hifi-deck {
+  display: none !important;
+}

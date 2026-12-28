@@ -1,0 +1,21 @@
+# Python & Virtualenv
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local runtime data, SQLite DB, covers, wallpapers & personal config
+data/
+config.json
+*.db
+*.db-wal
+*.db-shm
+*.log
+camilladsp.yml
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

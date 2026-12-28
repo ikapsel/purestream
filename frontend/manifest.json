@@ -1,0 +1,19 @@
+{
+  "name": "PureStream Hi-Fi",
+  "short_name": "PureStream",
+  "description": "Bit-perfect otthoni zenelejátszó Raspberry Pi + Ian Canada TransportPi Digi hardverre",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d0f12",
+  "theme_color": "#0d0f12",
+  "orientation": "portrait-primary",
+  "lang": "hu",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

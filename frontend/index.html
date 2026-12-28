@@ -1,0 +1,1011 @@
+<!doctype html>
+<html lang="hu" data-theme="retro-tube" data-density="comfortable" data-tech-badges="true" data-show-vu="true">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      try {
+        var lang = localStorage.getItem('purestream-lang');
+        if (lang && /^(hu|en|de|es|ru|pl)$/.test(lang)) {
+          document.documentElement.lang = lang;
+        }
+        var cs = localStorage.getItem('color-scheme');
+        document.querySelector('meta[name="color-scheme"]').content = cs || 'light dark';
+        var mig = { 'roon-dark': 'retro-tube', 'oled-vu': 'mcintosh-vu', 'studio-light': 'scandi-editorial', 'ambient': 'vinyl-lounge' };
+        var valid = { 'retro-tube': 1, 'mcintosh-vu': 1, 'scandi-editorial': 1, 'vinyl-lounge': 1 };
+        var raw = localStorage.getItem('purestream-theme-settings');
+        if (raw) {
+          var t = JSON.parse(raw);
+          var r = document.documentElement;
+          var th = t.theme && (valid[t.theme] ? t.theme : mig[t.theme]) || 'retro-tube';
+          r.dataset.theme = th;
+          if (t.density) r.dataset.density = t.density;
+          if (typeof t.show_tech_badges === 'boolean') r.dataset.techBadges = String(t.show_tech_badges);
+          r.dataset.showVu = String(t.show_vu !== false);
+          if (t.accent) r.style.setProperty('--accent', t.accent);
+          if (t.blur_strength != null) r.style.setProperty('--blur-strength', t.blur_strength + 'px');
+          if (t.radius != null) r.style.setProperty('--radius', t.radius + 'px');
+          if (t.bg_opacity != null) r.style.setProperty('--custom-bg-opacity', String(Number(t.bg_opacity) / 100));
+          if (t.bg_blur != null) r.style.setProperty('--custom-bg-blur', t.bg_blur + 'px');
+          if (t.backgrounds && t.backgrounds[th]) r.dataset.hasCustomBg = 'true';
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <title>PureStream — Bit-Perfect Hi-Fi</title>
+  <meta name="theme-color" content="#191613">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="PureStream">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+  <link rel="apple-touch-icon" href="/icons/icon.svg">
+  <link rel="stylesheet" href="/css/themes.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div id="ambient-bg" class="ambient-bg" aria-hidden="true"></div>
+  <div id="custom-bg" class="custom-bg" aria-hidden="true"></div>
+  <div class="ambient-scrim" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar" data-i18n-aria-label="nav.aria_main" aria-label="Fő navigáció">
+      <div class="brand">
+        <img class="brand-mark" src="/icons/icon.svg" alt="PureStream">
+        <div>
+          <div class="brand-title">PureStream</div>
+          <div class="brand-sub">TransportPi Digi</div>
+        </div>
+      </div>
+
+      <nav class="nav-group">
+        <div class="nav-label" data-i18n="nav.group_playback">Lejátszás</div>
+        <button type="button" class="nav-btn active" data-view="now-playing">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polygon points="10,8 16,12 10,16" fill="currentColor" stroke="none"/></svg>
+          <span data-i18n="nav.now_playing">Most szól</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="queue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h12M4 18h8"/><path d="m17 14 4 3-4 3z" fill="currentColor" stroke="none"/></svg>
+          <span data-i18n="nav.queue">Lejátszási sor</span>
+        </button>
+      </nav>
+
+      <nav class="nav-group">
+        <div class="nav-label" data-i18n="nav.group_library">Könyvtár</div>
+        <button type="button" class="nav-btn" data-view="albums">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span data-i18n="nav.albums">Albumok</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="artists">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+          <span data-i18n="nav.artists">Előadók</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="folders">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <span data-i18n="nav.folders">Mappák / NAS</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="favorites">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.5-9-9a5.2 5.2 0 0 1 9-4 5.2 5.2 0 0 1 9 4c-2 4.5-9 9-9 9z"/></svg>
+          <span data-i18n="nav.favorites">Kedvencek</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="playlists">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h12M3 12h12M3 18h8"/><circle cx="18" cy="17" r="2.5"/><path d="M20.5 17V9l-3 1"/></svg>
+          <span data-i18n="nav.playlists">Playlistek</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="radio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9 9 0 0 0 0 13M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+          <span data-i18n="nav.radio">Webrádió</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="discover">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polygon points="15.5,8.5 13.5,13.5 8.5,15.5 10.5,10.5" fill="none"/></svg>
+          <span data-i18n="nav.discover">Felfedezés</span>
+        </button>
+        <button type="button" class="nav-btn" data-view="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span data-i18n="nav.search">Keresés</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="nav-btn" id="open-timers-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3 2 6M19 3l3 3"/></svg>
+          <span data-i18n="nav.timers">Ébresztés &amp; Sleep</span>
+          <span class="timer-badge-dot" id="sidebar-timers-badge" hidden></span>
+        </button>
+        <button type="button" class="nav-btn" id="open-theme-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1.7 0 2.5-1 2.5-2.2 0-1.2-1-1.8-1-3 0-1.2 1-2.3 2.5-2.3h2A3 3 0 0 0 21 10.5C21 6.3 17 3 12 3z"/></svg>
+          <span data-i18n="nav.theme_studio">Téma Stúdió</span>
+        </button>
+        <button type="button" class="nav-btn" id="open-settings-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span data-i18n="nav.settings_nas">Beállítások &amp; NAS</span>
+        </button>
+        <div class="conn-pill">
+          <span class="conn-dot" id="conn-dot"></span>
+          <span id="conn-label" data-i18n="conn.connecting">Kapcsolódás…</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <main class="main-area">
+      <header class="topbar">
+        <h1 class="topbar-title" id="topbar-title" data-i18n="nav.now_playing">Most szól</h1>
+        <div class="topbar-actions">
+          <button type="button" class="icon-btn" id="topbar-timers-btn" data-i18n-title="nav.timers" data-i18n-aria-label="nav.timers" title="Ébresztés &amp; Sleep" aria-label="Ébresztés &amp; Sleep">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3 2 6M19 3l3 3"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="topbar-radio-btn" data-i18n-title="nav.radio" data-i18n-aria-label="nav.radio" title="Webrádió" aria-label="Webrádió">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9 9 0 0 0 0 13M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="topbar-playlists-btn" data-i18n-title="nav.playlists" data-i18n-aria-label="nav.playlists" title="Playlistek" aria-label="Playlistek">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h12M3 12h12M3 18h8"/><circle cx="18" cy="17" r="2.5"/><path d="M20.5 17V9l-3 1"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="topbar-dsp-btn" data-i18n-title="dsp.title" data-i18n-aria-label="dsp.title" title="EQ &amp; Szobakorrekció" aria-label="EQ &amp; Szobakorrekció">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="topbar-shortcuts-btn" data-i18n-title="kbd.title" data-i18n-aria-label="kbd.title" title="Billentyűparancsok" aria-label="Billentyűparancsok">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h2M10 9h2M14 9h2M18 9h0M6 13h2M10 13h4M16 13h2M8 16h8"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="topbar-theme-btn" data-i18n-title="nav.theme_studio" data-i18n-aria-label="nav.theme_studio" title="Téma Stúdió" aria-label="Téma Stúdió">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="9.5" cy="9.5" r="1.2" fill="currentColor"/><circle cx="14.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="8.5" cy="14" r="1.2" fill="currentColor"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="topbar-settings-btn" data-i18n-title="nav.settings" data-i18n-aria-label="nav.settings" title="Beállítások" aria-label="Beállítások">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.93 4.93l2.12 2.12m9.9 9.9 2.12 2.12M2 12h3m14 0h3M4.93 19.07l2.12-2.12m9.9-9.9 2.12-2.12"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="content-scroll" id="main-content">
+        <div id="source-banner" class="source-banner" hidden>
+          <span><strong data-i18n="banner.airplay_title">AirPlay aktív (Apple Music)</strong> <span data-i18n="banner.airplay_desc">— A lejátszást a telefonod / Mac-ed vezérli.</span></span>
+        </div>
+        <div id="timers-banner" class="timers-banner" hidden></div>
+        <div id="view-root"></div>
+      </div>
+    </main>
+
+    <!-- Desktop Right Panel -->
+    <aside class="sidepanel" data-i18n-aria-label="side.aria" aria-label="Lejátszási sor, dalszöveg és album infó">
+      <div class="tab-strip" role="tablist">
+        <button type="button" role="tab" class="tab-btn active" data-side-tab="queue" aria-selected="true" data-i18n="side.queue">Sor</button>
+        <button type="button" role="tab" class="tab-btn" data-side-tab="lyrics" aria-selected="false" data-i18n="side.lyrics">Dalszöveg</button>
+        <button type="button" role="tab" class="tab-btn" data-side-tab="info" aria-selected="false" data-i18n="side.info">Infó</button>
+        <span class="tab-indicator" id="side-tab-indicator" aria-hidden="true"></span>
+      </div>
+      <div class="sidepanel-body" id="sidepanel-body"></div>
+    </aside>
+
+    <!-- Bottom Player Bar -->
+    <footer class="player-bar" data-i18n-aria-label="pb.aria" aria-label="Lejátszó vezérlők">
+      <button type="button" class="pb-now" id="pb-now-btn" data-i18n-aria-label="pb.go_np" aria-label="Ugrás a Most szól nézetre">
+        <img class="pb-cover" id="pb-cover" src="/api/cover?artist=PureStream&album=HiFi" alt="">
+        <div class="pb-info">
+          <div class="pb-title" id="pb-title" data-i18n="pb.no_track">Nincs lejátszott dal</div>
+          <div class="pb-artist" id="pb-artist" data-i18n="pb.pick_album">Válassz egy albumot a könyvtárból</div>
+        </div>
+      </button>
+
+      <div class="pb-center">
+        <div class="pb-controls">
+          <button type="button" class="icon-btn" id="btn-random" data-i18n-title="pb.random" data-i18n-aria-label="pb.random" title="Véletlen sorrend" aria-label="Véletlen sorrend">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="btn-prev" data-i18n-title="pb.prev" data-i18n-aria-label="pb.prev" title="Előző dal" aria-label="Előző dal">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+          </button>
+          <button type="button" class="icon-btn play-main" id="btn-toggle" data-i18n-title="pb.toggle" data-i18n-aria-label="pb.toggle" title="Lejátszás / Szünet" aria-label="Lejátszás / Szünet">
+            <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="icon-pause" viewBox="0 0 24 24" fill="currentColor" hidden><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="btn-next" data-i18n-title="pb.next" data-i18n-aria-label="pb.next" title="Következő dal" aria-label="Következő dal">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 6l8.5 6L6 18z"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="btn-repeat" data-i18n-title="pb.repeat" data-i18n-aria-label="pb.repeat" title="Ismétlés" aria-label="Ismétlés">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+          </button>
+        </div>
+        <div class="seek-row">
+          <span class="time-label" id="pb-elapsed">0:00</span>
+          <input type="range" class="ps-slider" id="pb-seek" min="0" max="100" step="0.1" value="0" data-i18n-aria-label="pb.seek" aria-label="Lejátszási pozíció">
+          <span class="time-label" id="pb-duration">0:00</span>
+        </div>
+      </div>
+
+      <div class="pb-right">
+        <button type="button" class="icon-btn" id="btn-zen-mode" data-i18n-title="pb.zen" data-i18n-aria-label="pb.zen" title="Zen mód" aria-label="Zen mód">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-add-playlist" data-i18n-title="pb.add_playlist" data-i18n-aria-label="pb.add_playlist" title="Hozzáadás playlisthez" aria-label="Hozzáadás playlisthez">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 6h11M4 12h11M4 18h7"/><path d="M18 14v7M14.5 17.5h7"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btn-fav" data-i18n-title="pb.favorite" data-i18n-aria-label="pb.favorite" title="Kedvenc" aria-label="Kedvenc">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 20s-7-4.5-9-9a5.2 5.2 0 0 1 9-4 5.2 5.2 0 0 1 9 4c-2 4.5-9 9-9 9z"/></svg>
+        </button>
+        <div class="vol-wrap" id="vol-wrap">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+          <input type="range" class="ps-slider" id="pb-volume" min="0" max="100" step="1" value="100" data-i18n-aria-label="pb.volume" aria-label="Hangerő">
+        </div>
+      </div>
+    </footer>
+
+    <!-- Mobile Bottom Tab Bar -->
+    <nav class="mobile-nav" data-i18n-aria-label="nav.aria_mobile" aria-label="Mobil navigáció">
+      <button type="button" class="mob-tab active" data-view="now-playing">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polygon points="10,8 16,12 10,16" fill="currentColor" stroke="none"/></svg>
+        <span data-i18n="nav.now_playing">Most szól</span>
+      </button>
+      <button type="button" class="mob-tab" data-view="albums">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span data-i18n="nav.albums">Albumok</span>
+      </button>
+      <button type="button" class="mob-tab" data-view="artists">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+        <span data-i18n="nav.artists">Előadók</span>
+      </button>
+      <button type="button" class="mob-tab" data-view="queue">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h12M4 18h8"/></svg>
+        <span data-i18n="nav.queue_short">Sor</span>
+      </button>
+      <button type="button" class="mob-tab" data-view="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span data-i18n="nav.search">Keresés</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Fullscreen Zen Mode Overlay -->
+  <section id="zen-overlay" class="zen-overlay fit-contain" hidden data-i18n-aria-label="pb.zen" aria-label="Zen mód">
+    <div id="zen-bg-blur" class="zen-bg-blur" aria-hidden="true"></div>
+    <div id="zen-bg" class="zen-bg" aria-hidden="true"></div>
+    <div class="zen-vignette" aria-hidden="true"></div>
+
+    <header class="zen-top">
+      <button type="button" class="zen-back-btn" id="zen-back-btn" data-i18n="zen.back">← Vissza</button>
+      <div class="zen-controls-pill">
+        <button type="button" class="zen-ctrl-btn" id="zen-prev" data-i18n-title="pb.prev" data-i18n-aria-label="pb.prev" title="Előző dal" aria-label="Előző dal">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+        </button>
+        <button type="button" class="zen-ctrl-btn zen-play" id="zen-toggle" data-i18n-title="pb.toggle" data-i18n-aria-label="pb.toggle" title="Lejátszás / Szünet" aria-label="Lejátszás / Szünet">
+          <svg id="zen-icon-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="zen-icon-pause" viewBox="0 0 24 24" fill="currentColor" hidden><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+        </button>
+        <button type="button" class="zen-ctrl-btn" id="zen-next" data-i18n-title="pb.next" data-i18n-aria-label="pb.next" title="Következő dal" aria-label="Következő dal">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 6l8.5 6L6 18z"/></svg>
+        </button>
+        <button type="button" class="zen-pill-text-btn" id="zen-fit-btn" data-i18n="zen.fill" data-i18n-title="zen.fit_title" title="Borító kitöltési mód váltása">Kitöltés</button>
+        <button type="button" class="zen-ctrl-btn" id="zen-fs-btn" data-i18n-title="zen.fullscreen" data-i18n-aria-label="zen.fullscreen" title="Teljes képernyő" aria-label="Teljes képernyő">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="zen-ticker-bar">
+      <div class="zen-progress"><div id="zen-progress-fill" class="zen-progress-fill"></div></div>
+      <div class="zen-ticker-inner">
+        <div class="zen-ticker-badge">
+          <span class="zen-live-dot" aria-hidden="true"></span>
+          <div class="zen-badge-text">
+            <span class="zen-badge-tag" data-i18n="zen.tag_lyrics">ZEN • DALSZÖVEG</span>
+            <span id="zen-track-label" class="zen-track-label">—</span>
+          </div>
+          <span id="zen-time" class="zen-time">0:00 / 0:00</span>
+        </div>
+        <div id="zen-ticker-viewport" class="zen-ticker-viewport">
+          <div id="zen-ticker-track" class="zen-ticker-track"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Theme Studio Dialog -->
+  <dialog id="theme-dialog" class="ps-dialog" closedby="any" aria-labelledby="theme-dialog-title">
+    <div class="dialog-head">
+      <h1 id="theme-dialog-title" data-i18n="th.title">Téma Stúdió</h1>
+      <form method="dialog"><button type="submit" class="icon-btn" data-i18n-aria-label="common.close" aria-label="Bezárás">✕</button></form>
+    </div>
+    <div class="dialog-body">
+      <div>
+        <div class="nav-label" style="padding-left:0" data-i18n="th.pick_label">Választható témák</div>
+        <div class="theme-grid" id="theme-cards">
+          <button type="button" class="theme-option" data-pick-theme="retro-tube">
+            <div class="theme-swatch swatch-retro-tube"></div>
+            <strong data-i18n="th.retro_name">Retro Csöves &amp; VU</strong>
+            <span style="font-size:0.75rem;color:var(--text-muted)" data-i18n="th.retro_sub">Diófa, csövek, analóg VU</span>
+          </button>
+          <button type="button" class="theme-option" data-pick-theme="mcintosh-vu">
+            <div class="theme-swatch swatch-mcintosh-vu"></div>
+            <strong data-i18n="th.mc_name">Fekete Üveg &amp; Kék VU</strong>
+            <span style="font-size:0.75rem;color:var(--text-muted)" data-i18n="th.mc_sub">McIntosh / Nagra stílus</span>
+          </button>
+          <button type="button" class="theme-option" data-pick-theme="scandi-editorial">
+            <div class="theme-swatch swatch-scandi-editorial"></div>
+            <strong data-i18n="th.scandi_name">Skandináv Audiofil</strong>
+            <span style="font-size:0.75rem;color:var(--text-muted)" data-i18n="th.scandi_sub">B&amp;O / Braun editorial</span>
+          </button>
+          <button type="button" class="theme-option" data-pick-theme="vinyl-lounge">
+            <div class="theme-swatch swatch-vinyl-lounge"></div>
+            <strong data-i18n="th.vinyl_name">Éjféli Vinyl Lounge</strong>
+            <span style="font-size:0.75rem;color:var(--text-muted)" data-i18n="th.vinyl_sub">Forgó bakelit &amp; réz</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <label class="field">
+          <span data-i18n="th.scheme">Színmód (világos / sötét)</span>
+          <select class="select" id="th-scheme">
+            <option value="system" data-i18n="th.scheme_system">Rendszer követése</option>
+            <option value="dark" data-i18n="th.scheme_dark">Sötét</option>
+            <option value="light" data-i18n="th.scheme_light">Világos</option>
+          </select>
+        </label>
+        <label class="field">
+          <span data-i18n="th.accent">Kiemelő szín (Accent)</span>
+          <input type="color" class="input" id="th-accent" value="#d9a441" style="padding:4px">
+        </label>
+        <label class="field">
+          <span><span data-i18n="th.blur">Háttér elmosás</span> (<output id="th-blur-out">48</output> px)</span>
+          <input type="range" class="ps-slider" id="th-blur" min="0" max="96" value="48">
+        </label>
+        <label class="field">
+          <span><span data-i18n="th.radius">Sarok kerekítés</span> (<output id="th-radius-out">14</output> px)</span>
+          <input type="range" class="ps-slider" id="th-radius" min="4" max="24" value="14">
+        </label>
+        <label class="field">
+          <span data-i18n="th.density">Elrendezés sűrűsége</span>
+          <select class="select" id="th-density">
+            <option value="compact" data-i18n="th.density_compact">Kompakt</option>
+            <option value="comfortable" data-i18n="th.density_comfortable">Kiegyensúlyozott</option>
+            <option value="spacious" data-i18n="th.density_spacious">Tágas</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="custom-bg-section">
+        <div class="nav-label" style="padding-left:0"><span data-i18n="th.custom_bg">Saját háttérkép</span> (<span id="th-bg-theme-name">Retro Csöves &amp; VU</span>)</div>
+        <div class="bg-upload-row">
+          <div id="th-bg-preview" class="bg-preview">
+            <span id="th-bg-preview-empty" style="font-size:0.75rem;color:var(--text-subtle)" data-i18n="th.no_bg">Nincs egyedi kép</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:0.5rem;flex:1">
+            <input type="file" id="th-bg-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem">
+              <button type="button" class="btn btn-primary" id="th-bg-upload-btn" data-i18n="th.bg_upload">Háttérkép feltöltése</button>
+              <button type="button" class="btn btn-danger" id="th-bg-remove-btn" hidden data-i18n="th.bg_remove">Háttérkép törlése</button>
+            </div>
+            <div class="form-grid" style="margin-top:0.15rem">
+              <label class="field">
+                <span><span data-i18n="th.bg_opacity">Háttérkép láthatósága</span> (<output id="th-bg-opacity-out">42</output>%)</span>
+                <input type="range" class="ps-slider" id="th-bg-opacity" min="5" max="100" value="42">
+              </label>
+              <label class="field">
+                <span><span data-i18n="th.bg_blur">Háttérkép elmosás</span> (<output id="th-bg-blur-out">0</output> px)</span>
+                <input type="range" class="ps-slider" id="th-bg-blur" min="0" max="48" value="0">
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="setting-row">
+          <span data-i18n="th.badges">Műszaki jelvények (FLAC / bitmélység / kHz)</span>
+          <input type="checkbox" id="th-badges" checked>
+        </div>
+        <div class="setting-row">
+          <span data-i18n="th.show_vu">Analóg VU-méter / jelszintjelző megjelenítése</span>
+          <input type="checkbox" id="th-vu" checked>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-label" style="padding-left:0" data-i18n="th.preset_label">Saját preset mentése</div>
+        <div style="display:flex;gap:0.5rem">
+          <input type="text" class="input" id="th-preset-name" data-i18n-placeholder="th.preset_ph" placeholder="Pl. Esti Jazz" style="flex:1">
+          <button type="button" class="btn btn-primary" id="th-preset-save" data-i18n="common.save">Mentés</button>
+        </div>
+        <div id="th-presets-list" class="info-chips"></div>
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" id="th-reset-btn" data-i18n="th.reset">Alaphelyzet</button>
+      <form method="dialog"><button type="submit" class="btn btn-primary" autofocus data-i18n="th.done">Kész</button></form>
+    </div>
+  </dialog>
+
+  <!-- Settings & NAS & System Dialog -->
+  <dialog id="settings-dialog" class="ps-dialog wide" closedby="any" aria-labelledby="settings-dialog-title">
+    <div class="dialog-head">
+      <h1 id="settings-dialog-title" data-i18n="set.title">Beállítások, NAS &amp; Rendszer</h1>
+      <form method="dialog"><button type="submit" class="icon-btn" data-i18n-aria-label="common.close" aria-label="Bezárás">✕</button></form>
+    </div>
+    <div class="dialog-body">
+      <section>
+        <h3 style="margin:0 0 0.65rem" data-i18n="set.hw_title">Hardver &amp; Bit-Perfect Státusz</h3>
+        <div class="kv-grid" id="sys-info-grid"></div>
+      </section>
+
+      <section>
+        <h3 style="margin:0 0 0.5rem" data-i18n="set.audio_title">Hang &amp; AirPlay beállítások</h3>
+        <div class="setting-row">
+          <div>
+            <strong data-i18n="set.language">Nyelv / Language</strong>
+            <div style="font-size:0.78rem;color:var(--text-muted)" data-i18n="set.language_desc">A felület nyelvének kiválasztása.</div>
+          </div>
+          <select class="select" id="set-language" style="width:190px">
+            <option value="hu">Magyar</option>
+            <option value="en">English</option>
+            <option value="de">Deutsch</option>
+            <option value="es">Español</option>
+            <option value="ru">Русский</option>
+            <option value="pl">Polski</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong data-i18n="set.fixed_vol">Bit-perfect fix hangerő (100%)</strong>
+            <div style="font-size:0.78rem;color:var(--text-muted)" data-i18n="set.fixed_vol_desc">A TransportPi Digi kimeneten nincs szoftveres csillapítás — a hangerőt az erősítőn/DAC-on állítsd.</div>
+          </div>
+          <input type="checkbox" id="set-fixed-vol">
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong data-i18n="set.pl_autovol">Automata hangerő-illesztés playlisteknél (EBU R128)</strong>
+            <div style="font-size:0.78rem;color:var(--text-muted)" data-i18n="set.pl_autovol_desc">Csak playlisteknél aktív; albumok lejátszásakor megmarad a 100% bit-perfect kimenet.</div>
+          </div>
+          <input type="checkbox" id="set-pl-auto-vol" checked>
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong data-i18n="set.pl_lufs">Playlist cél hangerő</strong>
+            <div style="font-size:0.78rem;color:var(--text-muted)" data-i18n="set.pl_lufs_desc">Az EBU R128 / ReplayGain 2.0 referencia hangerő (-18 LUFS az audiofil alapértelmezés).</div>
+          </div>
+          <select class="select" id="set-pl-lufs" style="width:190px">
+            <option value="-18" data-i18n="set.lufs_18">-18 LUFS (Hi-Fi / RG2)</option>
+            <option value="-16" data-i18n="set.lufs_16">-16 LUFS (Kiegyensúlyozott)</option>
+            <option value="-14" data-i18n="set.lufs_14">-14 LUFS (Hangosabb)</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong data-i18n="set.airplay_mode">AirPlay mód (Apple Music)</strong>
+            <div style="font-size:0.78rem;color:var(--text-muted)" data-i18n="set.airplay_desc">Az AirPlay 1 veszteségmentes 16-bit/44.1 kHz ALAC jelet küld; az AirPlay 2 multi-room képes, de esetenként 256 kbps AAC.</div>
+          </div>
+          <select class="select" id="set-airplay-mode" style="width:170px">
+            <option value="airplay1" data-i18n="set.airplay_1">AirPlay 1 (Lossless)</option>
+            <option value="airplay2" data-i18n="set.airplay_2">AirPlay 2</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong data-i18n="set.rescan">Zenei könyvtár újraolvasása</strong>
+            <div style="font-size:0.78rem;color:var(--text-muted)" data-i18n="set.rescan_desc">Új NAS FLAC fájlok azonnali indexelése az MPD-ben.</div>
+          </div>
+          <button type="button" class="btn" id="btn-rescan" data-i18n="set.rescan_btn">Újraolvasás</button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong data-i18n="alb.fetch_covers">Hiányzó borító beszerzés</strong>
+            <div style="font-size:0.78rem;color:var(--text-muted)" data-i18n="set.covers_desc">Megkeresi a borító nélküli albumokat és letölti hozzájuk a borítót az internetről (Cover Art Archive, iTunes, Deezer).</div>
+          </div>
+          <button type="button" class="btn" id="btn-open-covers-settings" data-i18n="alb.fetch_covers">Hiányzó borító beszerzés</button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong data-i18n="set.cue_title">FLAC + CUE darabolás</strong>
+            <div style="font-size:0.78rem;color:var(--text-muted)" data-i18n="set.cue_desc">Egyetlen nagy FLAC + CUE album képfájl szétbontása sorszámozott, felcímkézett dalokra.</div>
+          </div>
+          <button type="button" class="btn" id="btn-open-cue-settings" data-i18n="fold.cue_btn">FLAC + CUE daraboló</button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong data-i18n="set.auto_cue">Automatikus FLAC+CUE darabolás frissítéskor</strong>
+            <div style="font-size:0.78rem;color:var(--text-muted)" data-i18n="set.auto_cue_desc">Könyvtár-újraolvasáskor és NAS csatoláskor automatikusan feldolgozza a talált FLAC+CUE mappákat.</div>
+          </div>
+          <input type="checkbox" id="set-auto-split-cue">
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong data-i18n="set.nightly_rescan">Éjszakai automatikus könyvtár-frissítés</strong>
+            <div style="font-size:0.78rem;color:var(--text-muted)" data-i18n="set.nightly_rescan_desc">Minden nap a megadott időpontban újraolvassa a NAS mappákat.</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.5rem">
+            <input type="time" class="input" id="set-auto-rescan-time" value="03:00" style="width:110px">
+            <input type="checkbox" id="set-auto-rescan">
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong data-i18n="dsp.title">EQ &amp; Szobakorrekció (CamillaDSP)</strong>
+            <div style="font-size:0.78rem;color:var(--text-muted)" data-i18n="set.dsp_desc">1-gombos Pure Direct / Parametrikus EQ mód és REW szűrő import.</div>
+          </div>
+          <button type="button" class="btn" id="btn-open-dsp-settings" data-i18n="dsp.open">Megnyitás</button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong data-i18n="hlth.title">Könyvtár egészség (FLAC)</strong>
+            <div style="font-size:0.78rem;color:var(--text-muted)" data-i18n="set.health_desc">FLAC integritás (flac -t), hiányzó címkék és duplikátumok ellenőrzése.</div>
+          </div>
+          <button type="button" class="btn" id="btn-open-health-settings" data-i18n="hlth.open">Ellenőrzés</button>
+        </div>
+      </section>
+
+      <section style="border-top:1px solid var(--border);padding-top:1rem">
+        <h3 style="margin:0 0 0.5rem" data-i18n="set.scrobble_title">Scrobbling (ListenBrainz &amp; Last.fm)</h3>
+        <div class="form-grid" style="padding:0.85rem;border-radius:var(--radius-sm);background:var(--bg-elevated);border:1px solid var(--border)">
+          <label class="field" style="grid-column:1 / -1">
+            <span>ListenBrainz User Token</span>
+            <input class="input" id="set-lb-token" type="password" placeholder="Optional token…">
+          </label>
+          <label class="field">
+            <span>Last.fm API Key</span>
+            <input class="input" id="set-lfm-key" placeholder="API Key">
+          </label>
+          <label class="field">
+            <span>Last.fm Session Key</span>
+            <input class="input" id="set-lfm-sk" type="password" placeholder="Session Key">
+          </label>
+          <label class="field" style="grid-column:1 / -1">
+            <span>Last.fm API Secret</span>
+            <input class="input" id="set-lfm-secret" type="password" placeholder="API Secret">
+          </label>
+          <div style="grid-column:1 / -1;display:flex;justify-content:flex-end">
+            <button type="button" class="btn btn-primary" id="btn-save-scrobble" data-i18n="common.save">Mentés</button>
+          </div>
+        </div>
+      </section>
+
+      <section style="border-top:1px solid var(--border);padding-top:1rem">
+        <h3 style="margin:0 0 0.4rem" data-i18n="bkp.title">Biztonsági mentés &amp; Visszaállítás</h3>
+        <p style="margin:0 0 0.7rem;font-size:0.82rem;color:var(--text-muted)" data-i18n="bkp.desc">
+          Összes playlist, kedvenc, webrádió, ébresztés, NAS-beállítás és saját téma mentése vagy visszaállítása 1 JSON fájlból.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:0.6rem">
+          <button type="button" class="btn btn-primary" id="btn-backup-export" data-i18n="bkp.export">Mentés letöltése (.json)</button>
+          <button type="button" class="btn" id="btn-backup-import" data-i18n="bkp.import">Visszaállítás fájlból…</button>
+          <input type="file" id="backup-import-file" accept=".json,application/json" hidden>
+        </div>
+      </section>
+
+      <section>
+        <h3 style="margin:0 0 0.5rem" data-i18n="set.nas_title">NAS megosztások (SMB / NFS)</h3>
+        <div id="nas-list" class="list-stack" style="margin-bottom:0.85rem"></div>
+        <form id="nas-form" class="form-grid" style="padding:0.85rem;border-radius:var(--radius-sm);background:var(--bg-elevated);border:1px solid var(--border)">
+          <label class="field"><span data-i18n="set.nas_name">Név</span><input class="input" id="nas-name" required data-i18n-placeholder="set.nas_name_ph" placeholder="Fő NAS Zene"></label>
+          <label class="field"><span data-i18n="set.nas_proto">Protokoll</span>
+            <select class="select" id="nas-proto">
+              <option value="smb">SMB / CIFS</option>
+              <option value="nfs">NFS</option>
+            </select>
+          </label>
+          <label class="field"><span data-i18n="set.nas_host">NAS IP vagy hosztnév</span><input class="input" id="nas-host" required placeholder="192.168.1.50"></label>
+          <label class="field"><span data-i18n="set.nas_share">Megosztás útvonal</span><input class="input" id="nas-share" required placeholder="Music/FLAC"></label>
+          <label class="field"><span data-i18n="set.nas_user">Felhasználónév (opcionális)</span><input class="input" id="nas-user" placeholder="guest"></label>
+          <label class="field"><span data-i18n="set.nas_pass">Jelszó (opcionális)</span><input class="input" id="nas-pass" type="password" placeholder="••••••"></label>
+          <label style="grid-column:1 / -1;display:flex;align-items:center;gap:0.55rem;font-size:0.84rem;color:var(--text-muted)">
+            <input type="checkbox" id="nas-writable" checked>
+            <span data-i18n="set.nas_writable">Írható csatolás (RW — szükséges az automatikus FLAC + CUE daraboláshoz)</span>
+          </label>
+          <div style="grid-column:1 / -1;display:flex;justify-content:flex-end">
+            <button type="submit" class="btn btn-primary" data-i18n="set.nas_save">Megosztás mentése</button>
+          </div>
+        </form>
+      </section>
+
+      <section style="border-top:1px solid var(--border);padding-top:1rem">
+        <h3 style="margin:0 0 0.4rem" data-i18n="set.power_title">Energiaellátás (Ian Canada UcPi)</h3>
+        <p style="margin:0 0 0.75rem;font-size:0.84rem;color:var(--text-muted)" data-i18n="set.power_desc">
+          Áramtalanítás előtt mindig állítsd le biztonságosan a Raspberry Pi-t, hogy az SD kártya ne sérüljön.
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:0.6rem">
+          <button type="button" class="btn" id="btn-reboot" data-i18n="set.reboot">Újraindítás</button>
+          <button type="button" class="btn btn-danger" id="btn-shutdown-open" data-i18n="set.shutdown">Biztonságos leállítás</button>
+        </div>
+      </section>
+    </div>
+    <div class="dialog-foot">
+      <form method="dialog"><button type="submit" class="btn btn-primary" data-i18n="common.close">Bezárás</button></form>
+    </div>
+  </dialog>
+
+  <!-- Confirm Shutdown Dialog -->
+  <dialog id="confirm-shutdown-dialog" class="ps-dialog narrow" closedby="any" aria-labelledby="confirm-shutdown-title">
+    <div class="dialog-head">
+      <h1 id="confirm-shutdown-title" data-i18n="set.shutdown_confirm_title">Biztonságos leállítás?</h1>
+      <form method="dialog"><button type="submit" class="icon-btn" data-i18n-aria-label="common.close" aria-label="Bezárás">✕</button></form>
+    </div>
+    <div class="dialog-body">
+      <p style="margin:0;color:var(--text-muted);line-height:1.55" data-i18n="set.shutdown_confirm_desc">
+        A Raspberry Pi szabályosan leáll. Pár másodperc múlva biztonságosan lekapcsolhatod az Ian Canada UcPi tápot.
+      </p>
+    </div>
+    <form method="dialog" class="dialog-foot">
+      <button type="submit" value="cancel" class="btn" autofocus data-i18n="common.cancel">Mégse</button>
+      <button type="submit" value="shutdown" class="btn btn-danger" data-i18n="set.shutdown_now">Leállítás most</button>
+    </form>
+  </dialog>
+
+  <!-- Missing Covers Fetch Dialog -->
+  <dialog id="covers-dialog" class="ps-dialog" closedby="any" aria-labelledby="covers-dialog-title">
+    <div class="dialog-head">
+      <h1 id="covers-dialog-title" data-i18n="cov.title">Hiányzó borító beszerzés</h1>
+      <form method="dialog"><button type="submit" class="icon-btn" data-i18n-aria-label="common.close" aria-label="Bezárás">✕</button></form>
+    </div>
+    <div class="dialog-body">
+      <div class="kv-grid" id="covers-stats">
+        <div class="kv-box"><div class="kv-label" data-i18n="cov.stat_total">Összes album</div><div class="kv-val" id="cov-stat-total">—</div></div>
+        <div class="kv-box"><div class="kv-label" data-i18n="cov.stat_with">Borítóval</div><div class="kv-val" id="cov-stat-with">—</div></div>
+        <div class="kv-box"><div class="kv-label" data-i18n="cov.stat_missing">Hiányzó borító</div><div class="kv-val" id="cov-stat-missing">—</div></div>
+      </div>
+
+      <div id="covers-progress-wrap" class="covers-progress-wrap" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;font-size:0.86rem">
+          <strong id="covers-progress-text" data-i18n="cov.searching">Keresés…</strong>
+          <span class="time-label" id="covers-progress-count">0 / 0</span>
+        </div>
+        <progress id="covers-progress-bar" max="100" value="0" class="ps-progress"></progress>
+        <div id="covers-current" style="font-size:0.8rem;color:var(--text-muted);min-height:1.1em"></div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:0.55rem">
+        <button type="button" class="btn btn-primary" id="btn-start-cover-fetch" data-i18n="cov.start">Hiányzó borítók letöltése</button>
+        <button type="button" class="btn btn-danger" id="btn-cancel-cover-fetch" hidden data-i18n="cov.stop">Leállítás</button>
+        <button type="button" class="btn" id="btn-rescan-missing" data-i18n="cov.rescan">Újraellenőrzés</button>
+      </div>
+
+      <div>
+        <div class="nav-label" style="padding-left:0" id="covers-list-heading" data-i18n="cov.missing_heading">Hiányzó albumok</div>
+        <div id="covers-list" class="list-stack" style="max-height:300px;overflow-y:auto"></div>
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <form method="dialog"><button type="submit" class="btn btn-primary" data-i18n="common.close">Bezárás</button></form>
+    </div>
+  </dialog>
+
+  <!-- FLAC + CUE Splitter Dialog -->
+  <dialog id="cue-dialog" class="ps-dialog wide" closedby="any" aria-labelledby="cue-dialog-title">
+    <div class="dialog-head">
+      <h1 id="cue-dialog-title" data-i18n="cue.title">FLAC + CUE daraboló</h1>
+      <form method="dialog"><button type="submit" class="icon-btn" data-i18n-aria-label="common.close" aria-label="Bezárás">✕</button></form>
+    </div>
+    <div class="dialog-body">
+      <div class="kv-grid">
+        <div class="kv-box"><div class="kv-label" data-i18n="cue.stat_albums">Talált albumok</div><div class="kv-val" id="cue-stat-albums">—</div></div>
+        <div class="kv-box"><div class="kv-label" data-i18n="cue.stat_tracks">Összes dal</div><div class="kv-val" id="cue-stat-tracks">—</div></div>
+        <div class="kv-box"><div class="kv-label" data-i18n="cue.stat_ffmpeg">FFmpeg motor</div><div class="kv-val" id="cue-stat-ffmpeg">—</div></div>
+      </div>
+
+      <label style="display:flex;align-items:center;gap:0.6rem;font-size:0.86rem;color:var(--text-muted)">
+        <input type="checkbox" id="cue-delete-orig">
+        <span data-i18n="cue.delete_orig">Eredeti nagy FLAC + CUE törlése darabolás után (különben a .cue_backup mappába kerül)</span>
+      </label>
+
+      <div id="cue-progress-wrap" class="covers-progress-wrap" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;font-size:0.86rem">
+          <strong id="cue-progress-text" data-i18n="cue.running">FLAC + CUE darabolás…</strong>
+          <span class="time-label" id="cue-progress-count">0 / 0</span>
+        </div>
+        <progress id="cue-progress-bar" max="100" value="0" class="ps-progress"></progress>
+        <div id="cue-current" style="font-size:0.8rem;color:var(--text-muted);min-height:1.1em"></div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:0.55rem">
+        <button type="button" class="btn btn-primary" id="btn-start-cue-split" data-i18n="cue.split_all">Összes darabolása</button>
+        <button type="button" class="btn btn-danger" id="btn-cancel-cue-split" hidden data-i18n="cov.stop">Leállítás</button>
+        <button type="button" class="btn" id="btn-rescan-cue" data-i18n="cov.rescan">Újraellenőrzés</button>
+      </div>
+
+      <div>
+        <div class="nav-label" style="padding-left:0" id="cue-list-heading" data-i18n="cue.list_heading">Darabolható FLAC + CUE mappák</div>
+        <div id="cue-list" class="list-stack" style="max-height:340px;overflow-y:auto"></div>
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <form method="dialog"><button type="submit" class="btn btn-primary" data-i18n="common.close">Bezárás</button></form>
+    </div>
+  </dialog>
+
+  <!-- Add Track to Playlist Dialog -->
+  <dialog id="add-to-playlist-dialog" class="ps-dialog narrow" closedby="any" aria-labelledby="add-pl-title">
+    <div class="dialog-head">
+      <h1 id="add-pl-title" data-i18n="pl.add_title">Hozzáadás playlisthez</h1>
+      <form method="dialog"><button type="submit" class="icon-btn" data-i18n-aria-label="common.close" aria-label="Bezárás">✕</button></form>
+    </div>
+    <div class="dialog-body">
+      <div id="add-pl-track-card" class="list-row" style="background:var(--bg-elevated);border-color:var(--border)"></div>
+      <div>
+        <div class="nav-label" style="padding-left:0" data-i18n="pl.existing">Meglévő playlistek</div>
+        <div id="add-pl-list" class="list-stack" style="max-height:220px;overflow-y:auto"></div>
+      </div>
+      <form id="add-pl-new-form" style="display:flex;gap:0.5rem;padding-top:0.4rem;border-top:1px solid var(--border)">
+        <input type="text" class="input" id="add-pl-new-name" required data-i18n-placeholder="pl.new_ph" placeholder="Új playlist neve…" style="flex:1">
+        <button type="submit" class="btn btn-primary" data-i18n="pl.create_plus">Létrehozás +</button>
+      </form>
+    </div>
+    <div class="dialog-foot">
+      <form method="dialog"><button type="submit" class="btn" data-i18n="common.close">Bezárás</button></form>
+    </div>
+  </dialog>
+
+  <!-- Create / Edit Playlist Dialog -->
+  <dialog id="playlist-edit-dialog" class="ps-dialog narrow" closedby="any" aria-labelledby="pl-edit-title">
+    <div class="dialog-head">
+      <h1 id="pl-edit-title" data-i18n="pl.edit_new_title">Új playlist</h1>
+      <form method="dialog"><button type="submit" class="icon-btn" data-i18n-aria-label="common.close" aria-label="Bezárás">✕</button></form>
+    </div>
+    <form id="playlist-edit-form" class="dialog-body">
+      <label class="field">
+        <span data-i18n="pl.name">Playlist neve</span>
+        <input type="text" class="input" id="pl-edit-name" required data-i18n-placeholder="pl.name_ph" placeholder="Pl. Esti Jazz Válogatás" autofocus>
+      </label>
+      <label class="field">
+        <span data-i18n="pl.desc">Leírás (opcionális)</span>
+        <input type="text" class="input" id="pl-edit-desc" data-i18n-placeholder="pl.desc_ph" placeholder="Rövid megjegyzés…">
+      </label>
+      <label style="display:flex;align-items:center;gap:0.6rem;font-size:0.86rem;color:var(--text-muted)">
+        <input type="checkbox" id="pl-edit-autovol" checked>
+        <span data-i18n="pl.autovol">Automata hangerő-illesztés ennél a playlistnél (EBU R128)</span>
+      </label>
+      <label id="pl-edit-from-queue-wrap" style="display:flex;align-items:center;gap:0.6rem;font-size:0.86rem;color:var(--text-muted)">
+        <input type="checkbox" id="pl-edit-from-queue">
+        <span data-i18n="pl.from_queue">Aktuális lejátszási sor dalainak hozzáadása</span>
+      </label>
+    </form>
+    <div class="dialog-foot">
+      <form method="dialog"><button type="submit" class="btn" data-i18n="common.cancel">Mégse</button></form>
+      <button type="submit" form="playlist-edit-form" class="btn btn-primary" id="pl-edit-save-btn" data-i18n="common.save">Mentés</button>
+    </div>
+  </dialog>
+
+  <!-- Album / Artist Info Dialog -->
+  <dialog id="info-dialog" class="ps-dialog" closedby="any" aria-labelledby="info-dialog-title">
+    <div class="dialog-head">
+      <h1 id="info-dialog-title" data-i18n="info.title">Információk</h1>
+      <form method="dialog"><button type="submit" class="icon-btn" data-i18n-aria-label="common.close" aria-label="Bezárás">✕</button></form>
+    </div>
+    <div class="dialog-body" id="info-dialog-body"></div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" id="info-refresh-btn" hidden data-i18n="info.refresh">↻ Frissítés</button>
+      <form method="dialog"><button type="submit" class="btn btn-primary" data-i18n="common.close">Bezárás</button></form>
+    </div>
+  </dialog>
+
+  <!-- Custom Web Radio URL Dialog -->
+  <dialog id="radio-custom-dialog" class="ps-dialog narrow" closedby="any" aria-labelledby="radio-custom-title">
+    <div class="dialog-head">
+      <h1 id="radio-custom-title" data-i18n="radio.custom_title">Saját webrádió URL</h1>
+      <form method="dialog"><button type="submit" class="icon-btn" data-i18n-aria-label="common.close" aria-label="Bezárás">✕</button></form>
+    </div>
+    <form id="radio-custom-form" class="dialog-body">
+      <label class="field">
+        <span data-i18n="radio.custom_name">Állomás neve</span>
+        <input type="text" class="input" id="radio-custom-name" required data-i18n-placeholder="radio.custom_name_ph" placeholder="Pl. Radio Paradise (FLAC)" autofocus>
+      </label>
+      <label class="field">
+        <span data-i18n="radio.custom_url">Stream URL (HTTP / HTTPS)</span>
+        <input type="url" class="input" id="radio-custom-url" required placeholder="https://stream.radioparadise.com/flac">
+      </label>
+      <label class="field">
+        <span data-i18n="radio.custom_tags">Műfaj / címkék (opcionális)</span>
+        <input type="text" class="input" id="radio-custom-tags" data-i18n-placeholder="radio.custom_tags_ph" placeholder="Pl. eclectic, flac, rock">
+      </label>
+      <label class="field">
+        <span data-i18n="radio.custom_favicon">Logó URL (opcionális)</span>
+        <input type="url" class="input" id="radio-custom-favicon" placeholder="https://...">
+      </label>
+    </form>
+    <div class="dialog-foot">
+      <form method="dialog"><button type="submit" class="btn" data-i18n="common.cancel">Mégse</button></form>
+      <button type="submit" form="radio-custom-form" class="btn btn-primary" data-i18n="radio.custom_save">Mentés a kedvencekbe</button>
+    </div>
+  </dialog>
+
+  <!-- Alarm & Sleep Timer Dialog -->
+  <dialog id="timers-dialog" class="ps-dialog" closedby="any" aria-labelledby="timers-dialog-title">
+    <div class="dialog-head">
+      <h1 id="timers-dialog-title" data-i18n="tim.dialog_title">Ébresztés &amp; Sleep időzítő</h1>
+      <form method="dialog"><button type="submit" class="icon-btn" data-i18n-aria-label="common.close" aria-label="Bezárás">✕</button></form>
+    </div>
+    <div class="dialog-body">
+      <section>
+        <h3 style="margin:0 0 0.55rem;display:flex;align-items:center;gap:0.45rem">
+          <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <span data-i18n="tim.sleep_heading">Elalvásidőzítő (Sleep)</span>
+        </h3>
+        <div id="sleep-active-box" class="sleep-countdown-box" hidden>
+          <div>
+            <div style="font-size:0.78rem;color:var(--text-muted)" data-i18n="tim.sleep_desc">A lejátszás automatikusan leáll ennyi idő múlva:</div>
+            <div class="sleep-countdown-big" id="sleep-dlg-countdown">00:00</div>
+          </div>
+          <div style="display:flex;gap:0.45rem;flex-wrap:wrap">
+            <button type="button" class="btn" id="sleep-extend-btn" data-i18n="tim.extend_15">+15 perc</button>
+            <button type="button" class="btn btn-danger" id="sleep-cancel-btn">✕ <span data-i18n="common.delete">Törlés</span></button>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:0.45rem;margin-bottom:0.75rem">
+          <button type="button" class="chip-btn" data-sleep-min="15">15 min</button>
+          <button type="button" class="chip-btn" data-sleep-min="30">30 min</button>
+          <button type="button" class="chip-btn" data-sleep-min="45">45 min</button>
+          <button type="button" class="chip-btn" data-sleep-min="60">60 min</button>
+          <button type="button" class="chip-btn" data-sleep-min="90">90 min</button>
+        </div>
+        <form id="sleep-custom-form" style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+          <label style="font-size:0.84rem;color:var(--text-muted)" for="sleep-custom-min" data-i18n="tim.custom_min">Egyéni időtartam (perc):</label>
+          <input type="number" class="input" id="sleep-custom-min" min="1" max="480" value="30" required style="width:96px">
+          <button type="submit" class="btn btn-primary" data-i18n="tim.sleep_start">Sleep indítása</button>
+        </form>
+      </section>
+
+      <section style="border-top:1px solid var(--border);padding-top:1rem">
+        <h3 style="margin:0 0 0.55rem;display:flex;align-items:center;gap:0.45rem">
+          <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3 2 6M19 3l3 3"/></svg>
+          <span data-i18n="tim.alarms_heading">Ébresztések</span>
+        </h3>
+        <div id="alarms-list" class="list-stack" style="margin-bottom:0.9rem"></div>
+
+        <form id="alarm-form" class="form-grid" style="padding:0.85rem;border-radius:var(--radius-sm);background:var(--bg-elevated);border:1px solid var(--border)">
+          <label class="field">
+            <span data-i18n="tim.time">Időpont</span>
+            <input type="time" class="input" id="alarm-time" value="07:00" required>
+          </label>
+          <label class="field">
+            <span data-i18n="tim.repeat">Ismétlés</span>
+            <select class="select" id="alarm-repeat">
+              <option value="once" data-i18n="tim.rep_once">Egyszer</option>
+              <option value="daily" data-i18n="tim.rep_daily">Minden nap</option>
+              <option value="weekdays" data-i18n="tim.rep_weekdays">Hétköznap (H–P)</option>
+              <option value="weekend" data-i18n="tim.rep_weekend">Hétvége (Szo–V)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span data-i18n="tim.source_type">Mit indítson el?</span>
+            <select class="select" id="alarm-source-type">
+              <option value="album" data-i18n="tim.src_album">Album</option>
+              <option value="playlist" data-i18n="tim.src_playlist">Playlist</option>
+              <option value="radio" data-i18n="tim.src_radio">Kedvenc webrádió</option>
+            </select>
+          </label>
+          <label class="field">
+            <span data-i18n="tim.src_select">Kiválasztott forrás</span>
+            <select class="select" id="alarm-source-select" required></select>
+          </label>
+          <div style="grid-column:1 / -1;display:flex;justify-content:flex-end">
+            <button type="submit" class="btn btn-primary">
+              <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3 2 6M19 3l3 3"/></svg>
+              <span data-i18n="tim.set_alarm">Ébresztés beállítása</span>
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+    <div class="dialog-foot">
+      <form method="dialog"><button type="submit" class="btn btn-primary" data-i18n="common.close">Bezárás</button></form>
+    </div>
+  </dialog>
+
+  <!-- Signal Path & DR Inspector Dialog -->
+  <dialog id="signal-path-dialog" class="ps-dialog narrow" closedby="any" aria-labelledby="signal-path-title">
+    <div class="dialog-head">
+      <h1 id="signal-path-title" data-i18n="sig.title">Jelút inspektor</h1>
+      <form method="dialog"><button type="submit" class="icon-btn" data-i18n-aria-label="common.close" aria-label="Bezárás">✕</button></form>
+    </div>
+    <div class="dialog-body" id="signal-path-body"></div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" id="sig-open-dsp-btn" data-i18n="dsp.title">EQ &amp; Szobakorrekció</button>
+      <form method="dialog"><button type="submit" class="btn btn-primary" data-i18n="common.close">Bezárás</button></form>
+    </div>
+  </dialog>
+
+  <!-- DSP / Parametric EQ Dialog -->
+  <dialog id="dsp-dialog" class="ps-dialog wide" closedby="any" aria-labelledby="dsp-dialog-title">
+    <div class="dialog-head">
+      <h1 id="dsp-dialog-title" data-i18n="dsp.title">EQ &amp; Szobakorrekció</h1>
+      <form method="dialog"><button type="submit" class="icon-btn" data-i18n-aria-label="common.close" aria-label="Bezárás">✕</button></form>
+    </div>
+    <div class="dialog-body">
+      <div class="setting-row" style="padding:0.7rem 0.9rem;border-radius:var(--radius-sm);background:var(--bg-elevated);border:1px solid var(--border)">
+        <div>
+          <strong id="dsp-mode-label" data-i18n="dsp.pure_direct">Pure Direct (Bit-Perfect)</strong>
+          <div style="font-size:0.78rem;color:var(--text-muted)" data-i18n="dsp.enable_desc">Kapcsold be a parametrikus EQ-t vagy válts vissza bit-perfect Pure Direct módra.</div>
+        </div>
+        <label style="display:flex;align-items:center;gap:0.5rem;font-weight:600">
+          <input type="checkbox" id="dsp-enabled">
+          <span data-i18n="dsp.active">DSP aktív</span>
+        </label>
+      </div>
+
+      <div class="toolbar" style="margin-bottom:0">
+        <select class="select" id="dsp-preset-select" style="flex:1;min-width:190px"></select>
+        <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.84rem">
+          <span data-i18n="dsp.preamp">Preamp</span>
+          <input type="range" class="ps-slider" id="dsp-preamp" min="-12" max="6" step="0.5" value="0" style="width:110px">
+          <span class="time-label" id="dsp-preamp-val" style="min-width:52px">0.0 dB</span>
+        </label>
+      </div>
+
+      <div class="dsp-curve-box">
+        <svg id="dsp-curve-svg" class="dsp-curve-svg" viewBox="0 0 640 180" aria-label="EQ frekvenciamenet"></svg>
+      </div>
+
+      <div id="dsp-bands-list" class="dsp-bands-list"></div>
+
+      <details class="dsp-rew-box">
+        <summary data-i18n="dsp.rew_import">REW / AutoEQ szűrő import</summary>
+        <textarea id="dsp-rew-text" class="input" rows="5" style="width:100%;height:auto;padding:0.65rem;margin:0.5rem 0;font-family:var(--font-mono);font-size:0.78rem" placeholder="Preamp: -4.0 dB&#10;Filter 1: ON PK Fc 55 Hz Gain -5.0 dB Q 4.5&#10;Filter 2: ON LSC Fc 90 Hz Gain 2.0 dB Q 0.71"></textarea>
+        <button type="button" class="btn" id="dsp-rew-import-btn" data-i18n="dsp.rew_apply">Szűrők importálása</button>
+      </details>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" id="dsp-pure-direct-btn" data-i18n="dsp.pure_direct_btn">Pure Direct (Off)</button>
+      <button type="button" class="btn btn-primary" id="dsp-save-btn" data-i18n="common.save">Mentés</button>
+      <form method="dialog"><button type="submit" class="btn" data-i18n="common.close">Bezárás</button></form>
+    </div>
+  </dialog>
+
+  <!-- Digital Booklet & Scans Dialog -->
+  <dialog id="booklet-dialog" class="ps-dialog wide" closedby="any" aria-labelledby="booklet-dialog-title">
+    <div class="dialog-head">
+      <h1 id="booklet-dialog-title" data-i18n="bk.title">Booklet &amp; Borítók</h1>
+      <form method="dialog"><button type="submit" class="icon-btn" data-i18n-aria-label="common.close" aria-label="Bezárás">✕</button></form>
+    </div>
+    <div class="dialog-body" id="booklet-dialog-body"></div>
+    <div class="dialog-foot">
+      <form method="dialog"><button type="submit" class="btn btn-primary" data-i18n="common.close">Bezárás</button></form>
+    </div>
+  </dialog>
+
+  <!-- Library Health Dialog -->
+  <dialog id="health-dialog" class="ps-dialog wide" closedby="any" aria-labelledby="health-dialog-title">
+    <div class="dialog-head">
+      <h1 id="health-dialog-title" data-i18n="hlth.title">Könyvtár egészség</h1>
+      <form method="dialog"><button type="submit" class="icon-btn" data-i18n-aria-label="common.close" aria-label="Bezárás">✕</button></form>
+    </div>
+    <div class="dialog-body">
+      <div class="kv-grid">
+        <div class="kv-box"><div class="kv-label" data-i18n="hlth.flac_checked">Ellenőrzött FLAC</div><div class="kv-val" id="hlth-stat-flac">0</div></div>
+        <div class="kv-box"><div class="kv-label" data-i18n="hlth.flac_errors">Sérült FLAC</div><div class="kv-val" id="hlth-stat-err">0</div></div>
+        <div class="kv-box"><div class="kv-label" data-i18n="hlth.missing_tags">Hiányzó tag</div><div class="kv-val" id="hlth-stat-tags">0</div></div>
+        <div class="kv-box"><div class="kv-label" data-i18n="hlth.duplicates">Duplikátum</div><div class="kv-val" id="hlth-stat-dup">0</div></div>
+      </div>
+      <div id="health-progress-wrap" class="covers-progress-wrap" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.84rem">
+          <strong id="health-progress-text" data-i18n="hlth.scanning">Ellenőrzés…</strong>
+          <span class="time-label" id="health-progress-count">0 / 0</span>
+        </div>
+        <progress id="health-progress-bar" max="100" value="0" class="ps-progress"></progress>
+        <div id="health-current" style="font-size:0.78rem;color:var(--text-muted)"></div>
+      </div>
+      <div style="display:flex;gap:0.55rem;flex-wrap:wrap">
+        <button type="button" class="btn btn-primary" id="btn-health-start" data-i18n="hlth.start">Ellenőrzés indítása</button>
+        <button type="button" class="btn btn-danger" id="btn-health-cancel" hidden data-i18n="cov.stop">Leállítás</button>
+      </div>
+      <div id="health-issues-list" class="list-stack" style="max-height:320px;overflow-y:auto"></div>
+    </div>
+    <div class="dialog-foot">
+      <form method="dialog"><button type="submit" class="btn btn-primary" data-i18n="common.close">Bezárás</button></form>
+    </div>
+  </dialog>
+
+  <!-- Keyboard Shortcuts Dialog -->
+  <dialog id="shortcuts-dialog" class="ps-dialog narrow" closedby="any" aria-labelledby="shortcuts-dialog-title">
+    <div class="dialog-head">
+      <h1 id="shortcuts-dialog-title" data-i18n="kbd.title">Billentyűparancsok</h1>
+      <form method="dialog"><button type="submit" class="icon-btn" data-i18n-aria-label="common.close" aria-label="Bezárás">✕</button></form>
+    </div>
+    <div class="dialog-body" id="shortcuts-dialog-body"></div>
+    <div class="dialog-foot">
+      <form method="dialog"><button type="submit" class="btn btn-primary" data-i18n="common.close">Bezárás</button></form>
+    </div>
+  </dialog>
+
+  <div class="toast-region" id="toast-region" popover="manual" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

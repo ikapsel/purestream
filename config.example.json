@@ -1,0 +1,32 @@
+{
+  "host": "0.0.0.0",
+  "port": 8080,
+  "mpd_host": "127.0.0.1",
+  "mpd_port": 6600,
+  "music_dir": "/mnt/nas",
+  "data_dir": "./data",
+  "shairport_metadata_pipe": "/tmp/shairport-sync-metadata",
+  "demo_mode": false,
+  "bit_perfect_fixed_volume": true,
+  "language": "hu",
+  "airplay_mode": "airplay1",
+  "airplay_name": "PureStream",
+  "auto_split_cue": false,
+  "cue_delete_original": false,
+  "playlist_auto_volume": true,
+  "playlist_target_lufs": -18.0,
+  "nas_mounts": [],
+  "theme_defaults": {
+    "theme": "retro-tube",
+    "color_scheme": "dark",
+    "accent": "#d9a441",
+    "blur_strength": 48,
+    "show_vu": true,
+    "show_tech_badges": true,
+    "radius": 14,
+    "density": "comfortable",
+    "bg_opacity": 42,
+    "bg_blur": 0,
+    "backgrounds": {}
+  }
+}

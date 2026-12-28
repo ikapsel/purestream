@@ -1,0 +1,45 @@
+# PureStream — Bit-perfect MPD konfiguráció
+# Raspberry Pi 3B+ + Ian Canada TransportPi Digi (dtoverlay=allo-digione)
+
+music_directory     "/mnt/nas"
+playlist_directory  "/var/lib/mpd/playlists"
+db_file             "/var/lib/mpd/tag_cache"
+state_file          "/var/lib/mpd/state"
+sticker_file        "/var/lib/mpd/sticker.sql"
+
+user                "mpd"
+bind_to_address     "127.0.0.1"
+port                "6600"
+
+auto_update         "no"
+restore_paused      "yes"
+metadata_to_use     "artist,album,title,track,name,genre,date,composer,performer,disc,albumartist"
+follow_outside_symlinks "yes"
+follow_inside_symlinks  "yes"
+
+# Bit-perfect nagy hangpuffer (RAM-barát Pi 3B+-hoz)
+audio_buffer_size   "8192"
+buffer_before_play  "15%"
+filesystem_charset  "UTF-8"
+
+# ReplayGain alapból kikapcsolva (albumoknál 100% bit-perfect).
+# Playlist lejátszásakor a PureStream dinamikusan bekapcsolja "track" módra!
+replaygain          "off"
+replaygain_preamp   "0"
+replaygain_limit    "yes"
+
+input {
+    plugin "curl"
+}
+
+# Közvetlen ALSA kimenet — NULLA resampling, NULLA szoftveres hangerő
+audio_output {
+    type            "alsa"
+    name            "Ian Canada TransportPi Digi (Bit-Perfect)"
+    device          "__ALSA_DEVICE__"
+    mixer_type      "none"
+    auto_resample   "no"
+    auto_channels   "no"
+    auto_format     "no"
+    dop             "yes"
+}

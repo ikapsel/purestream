@@ -1,0 +1,820 @@
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+log = logging.getLogger("purestream.mpd")
+
+COMPILATIONS_ARTIST_KEY = "__compilations__"
+
+
+def is_compilation_artist(name: str) -> bool:
+    return "various" in (name or "").strip().lower()
+
+
+def mpd_escape(value: str) -> str:
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def parse_audio_spec(spec: str) -> dict[str, Any]:
+    """Parse MPD `audio` string like '96000:24:2' or 'dsd64:2'."""
+    if not spec:
+        return {"sample_rate": 0, "bits": 0, "channels": 0, "is_dsd": False}
+    parts = spec.split(":")
+    if parts[0].lower().startswith("dsd"):
+        return {
+            "sample_rate": parts[0].upper(),
+            "bits": 1,
+            "channels": int(parts[1]) if len(parts) > 1 and parts[1].isdigit() else 2,
+            "is_dsd": True,
+        }
+    sr = int(parts[0]) if len(parts) > 0 and parts[0].isdigit() else 0
+    bits = 0
+    if len(parts) > 1:
+        if parts[1].isdigit():
+            bits = int(parts[1])
+        elif parts[1] == "f":
+            bits = 32
+    ch = int(parts[2]) if len(parts) > 2 and parts[2].isdigit() else 2
+    return {"sample_rate": sr, "bits": bits, "channels": ch, "is_dsd": False}
+
+
+def build_format_info(
+    file_uri: str, audio_spec: str, bitrate: int | str | None
+) -> dict[str, Any]:
+    ext = file_uri.rsplit(".", 1)[-1].upper() if "." in file_uri else "AUDIO"
+    codec_map = {
+        "FLAC": "FLAC",
+        "WAV": "WAV",
+        "AIFF": "AIFF",
+        "AIF": "AIFF",
+        "ALAC": "ALAC",
+        "M4A": "ALAC/AAC",
+        "DSF": "DSD",
+        "DFF": "DSD",
+        "MP3": "MP3",
+        "OGG": "OGG",
+        "OPUS": "OPUS",
+    }
+    codec = codec_map.get(ext, ext)
+    parsed = parse_audio_spec(audio_spec)
+    sr = parsed["sample_rate"]
+    bits = parsed["bits"]
+    ch = parsed["channels"]
+    br = int(bitrate) if str(bitrate or "").isdigit() else 0
+    is_hires = bool(
+        parsed["is_dsd"]
+        or (isinstance(sr, int) and sr > 48000)
+        or (isinstance(bits, int) and bits > 16)
+    )
+    if parsed["is_dsd"]:
+        badge = f"{sr} • 1-bit"
+    elif sr and bits:
+        khz = f"{sr / 1000:g}"
+        badge = f"{codec} • {bits}-bit / {khz} kHz"
+    elif sr:
+        khz = f"{sr / 1000:g}"
+        badge = f"{codec} • {khz} kHz"
+    else:
+        badge = codec
+    return {
+        "codec": codec,
+        "sample_rate": sr,
+        "bits": bits,
+        "channels": ch,
+        "bitrate": br,
+        "is_hires": is_hires,
+        "is_dsd": parsed["is_dsd"],
+        "badge": badge,
+    }
+
+
+def _parse_kv_list(lines: list[str], split_keys: tuple[str, ...]) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = []
+    cur: dict[str, Any] | None = None
+    for line in lines:
+        if ": " not in line:
+            continue
+        k, v = line.split(": ", 1)
+        kl = k.lower()
+        if kl in split_keys:
+            if cur is not None:
+                items.append(cur)
+            cur = {kl: v}
+        elif cur is not None:
+            if kl in cur:
+                if isinstance(cur[kl], list):
+                    cur[kl].append(v)
+                else:
+                    cur[kl] = [cur[kl], v]
+            else:
+                cur[kl] = v
+    if cur is not None:
+        items.append(cur)
+    return items
+
+
+def _parse_kv_dict(lines: list[str]) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for line in lines:
+        if ": " in line:
+            k, v = line.split(": ", 1)
+            out[k.lower()] = v
+    return out
+
+
+class MPDConnectionError(RuntimeError):
+    pass
+
+
+class MPDClient:
+    """Async MPD client with persistent command + idle connections."""
+
+    is_demo = False
+
+    def __init__(
+        self,
+        host: str = "127.0.0.1",
+        port: int = 6600,
+        on_event: Callable[[list[str]], Awaitable[None]] | None = None,
+    ) -> None:
+        self.host = host
+        self.port = port
+        self._on_event = on_event
+        self._cmd_lock = asyncio.Lock()
+        self._reader: asyncio.StreamReader | None = None
+        self._writer: asyncio.StreamWriter | None = None
+        self._idle_task: asyncio.Task[None] | None = None
+        self._stopping = False
+        self._connected = False
+        self.version = ""
+
+    @property
+    def connected(self) -> bool:
+        return self._connected
+
+    async def start(self) -> None:
+        self._stopping = False
+        try:
+            await self._ensure_cmd_conn()
+        except Exception as exc:
+            log.warning("MPD initial connect failed (%s:%s): %s", self.host, self.port, exc)
+        self._idle_task = asyncio.create_task(self._idle_loop(), name="mpd-idle")
+
+    async def stop(self) -> None:
+        self._stopping = True
+        if self._idle_task:
+            self._idle_task.cancel()
+            try:
+                await self._idle_task
+            except asyncio.CancelledError:
+                pass
+            self._idle_task = None
+        await self._close_cmd_conn()
+
+    async def _close_cmd_conn(self) -> None:
+        self._connected = False
+        if self._writer:
+            try:
+                self._writer.close()
+                await self._writer.wait_closed()
+            except Exception:
+                pass
+        self._reader = None
+        self._writer = None
+
+    async def _open_conn(self) -> tuple[asyncio.StreamReader, asyncio.StreamWriter, str]:
+        reader, writer = await asyncio.wait_for(
+            asyncio.open_connection(self.host, self.port), timeout=4.0
+        )
+        greeting = (await asyncio.wait_for(reader.readline(), timeout=4.0)).decode(
+            "utf-8", errors="replace"
+        ).strip()
+        if not greeting.startswith("OK MPD"):
+            writer.close()
+            raise MPDConnectionError(f"Unexpected MPD greeting: {greeting}")
+        return reader, writer, greeting.replace("OK MPD ", "", 1).strip()
+
+    async def _ensure_cmd_conn(self) -> None:
+        if self._reader and self._writer and not self._writer.is_closing():
+            return
+        await self._close_cmd_conn()
+        reader, writer, ver = await self._open_conn()
+        self._reader = reader
+        self._writer = writer
+        self.version = ver
+        self._connected = True
+        log.info("Connected to MPD %s at %s:%s", ver, self.host, self.port)
+
+    async def _idle_loop(self) -> None:
+        backoff = 1.0
+        while not self._stopping:
+            writer: asyncio.StreamWriter | None = None
+            try:
+                reader, writer, ver = await self._open_conn()
+                self.version = ver
+                self._connected = True
+                backoff = 1.0
+                while not self._stopping:
+                    writer.write(
+                        b"idle player mixer playlist stored_playlist database options\n"
+                    )
+                    await writer.drain()
+                    changed: list[str] = []
+                    while True:
+                        raw = await reader.readline()
+                        if not raw:
+                            raise MPDConnectionError("MPD idle connection closed")
+                        line = raw.decode("utf-8", errors="replace").rstrip("\r\n")
+                        if line == "OK":
+                            break
+                        if line.startswith("ACK "):
+                            raise MPDConnectionError(line)
+                        if line.startswith("changed: "):
+                            changed.append(line.split(": ", 1)[1].strip())
+                    if changed and self._on_event:
+                        try:
+                            await self._on_event(changed)
+                        except Exception as exc:
+                            log.exception("MPD event callback error: %s", exc)
+            except asyncio.CancelledError:
+                break
+            except Exception as exc:
+                self._connected = False
+                log.debug("MPD idle reconnect in %.1fs: %s", backoff, exc)
+                await asyncio.sleep(backoff)
+                backoff = min(backoff * 1.5, 10.0)
+            finally:
+                if writer:
+                    try:
+                        writer.close()
+                        await writer.wait_closed()
+                    except Exception:
+                        pass
+
+    async def _cmd(self, command: str) -> list[str]:
+        async with self._cmd_lock:
+            for attempt in range(2):
+                try:
+                    await self._ensure_cmd_conn()
+                    assert self._writer and self._reader
+                    self._writer.write((command + "\n").encode("utf-8"))
+                    await self._writer.drain()
+                    lines: list[str] = []
+                    while True:
+                        raw = await asyncio.wait_for(self._reader.readline(), timeout=8.0)
+                        if not raw:
+                            raise MPDConnectionError("EOF from MPD")
+                        line = raw.decode("utf-8", errors="replace").rstrip("\r\n")
+                        if line == "OK":
+                            return lines
+                        if line.startswith("ACK "):
+                            # Do not reconnect on logical MPD errors
+                            raise RuntimeError(line)
+                        lines.append(line)
+                except (ConnectionError, OSError, asyncio.TimeoutError, MPDConnectionError):
+                    await self._close_cmd_conn()
+                    if attempt == 1:
+                        raise
+            return []
+
+    async def _cmd_binary(self, command: str) -> tuple[dict[str, str], bytes]:
+        async with self._cmd_lock:
+            await self._ensure_cmd_conn()
+            assert self._writer and self._reader
+            self._writer.write((command + "\n").encode("utf-8"))
+            await self._writer.drain()
+            headers: dict[str, str] = {}
+            payload = b""
+            while True:
+                raw = await asyncio.wait_for(self._reader.readline(), timeout=8.0)
+                if not raw:
+                    raise MPDConnectionError("EOF from MPD binary")
+                line = raw.decode("utf-8", errors="replace").rstrip("\r\n")
+                if line == "OK":
+                    return headers, payload
+                if line.startswith("ACK "):
+                    raise RuntimeError(line)
+                if ": " in line:
+                    k, v = line.split(": ", 1)
+                    kl = k.lower()
+                    if kl == "binary":
+                        n = int(v)
+                        payload = await asyncio.wait_for(self._reader.readexactly(n), timeout=8.0)
+                        # Consume trailing newline after binary chunk
+                        await asyncio.wait_for(self._reader.readline(), timeout=4.0)
+                    else:
+                        headers[kl] = v
+
+    def _normalize_track(self, raw: dict[str, Any]) -> dict[str, Any]:
+        file_uri = str(raw.get("file", ""))
+        is_stream = file_uri.startswith(("http://", "https://"))
+        station_name = str(raw.get("name") or "") if is_stream else ""
+        artist = raw.get("artist") or raw.get("albumartist") or (station_name or "Webrádió" if is_stream else "Ismeretlen előadó")
+        if isinstance(artist, list):
+            artist = ", ".join(artist)
+        album_artist = raw.get("albumartist") or artist
+        if isinstance(album_artist, list):
+            album_artist = ", ".join(album_artist)
+        if is_stream:
+            title = raw.get("title") or station_name or file_uri
+            album = raw.get("album") or station_name or "Élő webrádió"
+        else:
+            title = raw.get("title") or (file_uri.rsplit("/", 1)[-1].rsplit(".", 1)[0] if file_uri else "")
+            album = raw.get("album") or "Ismeretlen album"
+        genre = raw.get("genre") or ""
+        if isinstance(genre, list):
+            genre = ", ".join(genre)
+        dur = 0.0
+        try:
+            dur = float(raw.get("duration") or raw.get("time") or 0.0)
+        except Exception:
+            dur = 0.0
+        fmt_raw = str(raw.get("format", ""))
+        fmt_info = build_format_info(file_uri, fmt_raw, None)
+        return {
+            "file": file_uri,
+            "title": str(title),
+            "artist": str(artist),
+            "album_artist": str(album_artist),
+            "album": str(album),
+            "date": str(raw.get("date", "")),
+            "genre": str(genre),
+            "track": str(raw.get("track", "")),
+            "disc": str(raw.get("disc", "")),
+            "duration": dur,
+            "id": int(raw["id"]) if "id" in raw and str(raw["id"]).isdigit() else None,
+            "pos": int(raw["pos"]) if "pos" in raw and str(raw["pos"]).isdigit() else None,
+            "format": fmt_info,
+        }
+
+    async def get_player_state(self) -> dict[str, Any]:
+        now_ms = int(time.time() * 1000)
+        try:
+            status = _parse_kv_dict(await self._cmd("status"))
+            cur_lines = await self._cmd("currentsong")
+            cur_raw = _parse_kv_dict(cur_lines) if cur_lines else {}
+        except Exception as exc:
+            return {
+                "source": "mpd",
+                "connected": False,
+                "error": str(exc),
+                "state": "stop",
+                "elapsed": 0.0,
+                "duration": 0.0,
+                "sync_at_ms": now_ms,
+                "volume": 100,
+                "repeat": False,
+                "random": False,
+                "single": False,
+                "consume": False,
+                "song_id": None,
+                "song_pos": None,
+                "playlist_length": 0,
+                "updating_db": False,
+                "track": None,
+                "format": build_format_info("", "", None),
+                "demo_mode": False,
+            }
+
+        state = status.get("state", "stop")
+        elapsed = float(status.get("elapsed", 0.0) or 0.0)
+        duration = float(status.get("duration", 0.0) or cur_raw.get("duration", 0.0) or 0.0)
+        track = self._normalize_track(cur_raw) if cur_raw.get("file") else None
+        fmt = build_format_info(
+            track["file"] if track else "",
+            status.get("audio", ""),
+            status.get("bitrate", ""),
+        )
+        if track:
+            track["format"] = fmt
+            if not track["duration"] and duration:
+                track["duration"] = duration
+
+        vol = int(status.get("volume", 100)) if str(status.get("volume", "")).lstrip("-").isdigit() else 100
+        return {
+            "source": "mpd",
+            "connected": True,
+            "state": state,
+            "elapsed": round(elapsed, 3),
+            "duration": round(duration, 3),
+            "sync_at_ms": int(time.time() * 1000),
+            "volume": max(0, min(100, vol)) if vol >= 0 else 100,
+            "volume_available": vol >= 0,
+            "repeat": status.get("repeat") == "1",
+            "random": status.get("random") == "1",
+            "single": status.get("single") == "1",
+            "consume": status.get("consume") == "1",
+            "song_id": int(status["songid"]) if status.get("songid", "").isdigit() else None,
+            "song_pos": int(status["song"]) if status.get("song", "").isdigit() else None,
+            "playlist_length": int(status.get("playlistlength", 0) or 0),
+            "updating_db": "updating_db" in status,
+            "track": track,
+            "format": fmt,
+            "demo_mode": False,
+        }
+
+    # --- Controls ---
+    async def play(self, pos: int | None = None) -> None:
+        await self._cmd("play" if pos is None else f"play {int(pos)}")
+
+    async def play_id(self, song_id: int) -> None:
+        await self._cmd(f"playid {int(song_id)}")
+
+    async def pause(self, paused: bool | None = None) -> None:
+        if paused is None:
+            await self._cmd("pause")
+        else:
+            await self._cmd(f"pause {1 if paused else 0}")
+
+    async def toggle(self) -> None:
+        st = await self.get_player_state()
+        if st["state"] == "play":
+            await self.pause(True)
+        elif st["state"] == "pause":
+            await self.pause(False)
+        else:
+            await self.play()
+
+    async def stop_playback(self) -> None:
+        await self._cmd("stop")
+
+    async def next_track(self) -> None:
+        await self._cmd("next")
+
+    async def previous_track(self) -> None:
+        await self._cmd("previous")
+
+    async def seek(self, position: float) -> None:
+        await self._cmd(f"seekcur {max(0.0, float(position)):.3f}")
+
+    async def set_volume(self, volume: int) -> None:
+        await self._cmd(f"setvol {max(0, min(100, int(volume)))}")
+
+    async def set_option(self, name: str, value: bool) -> None:
+        if name not in {"repeat", "random", "single", "consume"}:
+            raise ValueError(f"Unsupported option: {name}")
+        await self._cmd(f"{name} {1 if value else 0}")
+
+    async def update_db(self, path: str = "") -> str:
+        cmd = f"update {mpd_escape(path)}" if path else "update"
+        lines = await self._cmd(cmd)
+        return lines[0] if lines else "updating"
+
+    # --- Queue ---
+    async def get_queue(self) -> list[dict[str, Any]]:
+        lines = await self._cmd("playlistinfo")
+        items = _parse_kv_list(lines, ("file",))
+        return [self._normalize_track(item) for item in items]
+
+    async def clear_queue(self) -> None:
+        await self._cmd("clear")
+
+    async def add_to_queue(self, uri: str) -> None:
+        await self._cmd(f"add {mpd_escape(uri)}")
+
+    async def play_album(self, artist: str, album: str, start_index: int = 0) -> None:
+        tracks = await self.get_album_tracks(artist, album)
+        if not tracks:
+            return
+        await self._cmd("clear")
+        for t in tracks:
+            await self._cmd(f"add {mpd_escape(t['file'])}")
+        await self._cmd(f"play {max(0, min(start_index, len(tracks) - 1))}")
+
+    async def play_track_now(self, uri: str) -> None:
+        lines = await self._cmd(f"addid {mpd_escape(uri)}")
+        kv = _parse_kv_dict(lines)
+        if kv.get("id", "").isdigit():
+            await self._cmd(f"playid {kv['id']}")
+        else:
+            await self._cmd("play")
+
+    async def move_queue_item(self, song_id: int, to_pos: int) -> None:
+        await self._cmd(f"moveid {int(song_id)} {max(0, int(to_pos))}")
+
+    async def delete_queue_item(self, song_id: int) -> None:
+        await self._cmd(f"deleteid {int(song_id)}")
+
+    # --- Library ---
+    async def list_albums(
+        self,
+        q: str = "",
+        hires: bool = False,
+        genre: str = "",
+        year: str = "",
+        sort: str = "album",
+    ) -> list[dict[str, Any]]:
+        lines = await self._cmd("list album group albumartist")
+        pairs: list[tuple[str, str]] = []
+        cur_artist = ""
+        for line in lines:
+            if line.startswith("AlbumArtist: "):
+                cur_artist = line.split(": ", 1)[1]
+            elif line.startswith("Album: "):
+                alb = line.split(": ", 1)[1]
+                if alb:
+                    pairs.append((cur_artist or "Ismeretlen előadó", alb))
+
+        albums: list[dict[str, Any]] = []
+        # Fetch representative track per album in batches
+        ql = q.strip().lower()
+        for artist, album in pairs:
+            if ql and ql not in album.lower() and ql not in artist.lower():
+                continue
+            tracks = await self.get_album_tracks(artist, album)
+            if not tracks:
+                continue
+            first = tracks[0]
+            alb_genre = first.get("genre", "")
+            alb_year = first.get("date", "")[:4] if first.get("date") else ""
+            is_hires = any(t["format"].get("is_hires") for t in tracks)
+            if hires and not is_hires:
+                continue
+            if genre and genre.lower() not in alb_genre.lower():
+                continue
+            if year and year != alb_year:
+                continue
+            albums.append(
+                {
+                    "artist": artist,
+                    "album": album,
+                    "year": alb_year,
+                    "genre": alb_genre,
+                    "track_count": len(tracks),
+                    "total_duration": round(sum(t["duration"] for t in tracks), 2),
+                    "cover_file": first["file"],
+                    "format": first["format"],
+                    "is_hires": is_hires,
+                }
+            )
+
+        if sort == "artist":
+            albums.sort(key=lambda a: (a["artist"].lower(), a["year"], a["album"].lower()))
+        elif sort == "year":
+            albums.sort(key=lambda a: (a["year"] or "0000", a["album"].lower()), reverse=True)
+        else:
+            albums.sort(key=lambda a: (a["album"].lower(), a["artist"].lower()))
+        return albums
+
+    async def get_album_tracks(self, artist: str, album: str) -> list[dict[str, Any]]:
+        if artist and artist != "Ismeretlen előadó":
+            lines = await self._cmd(
+                f"find album {mpd_escape(album)} albumartist {mpd_escape(artist)}"
+            )
+            if not lines:
+                lines = await self._cmd(f"find album {mpd_escape(album)}")
+        else:
+            lines = await self._cmd(f"find album {mpd_escape(album)}")
+        items = _parse_kv_list(lines, ("file",))
+        tracks = [self._normalize_track(i) for i in items]
+
+        def _sort_key(t: dict[str, Any]) -> tuple[int, int, str]:
+            d = str(t.get("disc", "1")).split("/")[0]
+            tr = str(t.get("track", "0")).split("/")[0]
+            return (int(d) if d.isdigit() else 1, int(tr) if tr.isdigit() else 0, t["file"])
+
+        tracks.sort(key=_sort_key)
+        return tracks
+
+    async def list_artists(self) -> list[dict[str, Any]]:
+        lines = await self._cmd("list albumartist")
+        all_names = sorted(
+            {l.split(": ", 1)[1] for l in lines if l.startswith("AlbumArtist: ") and l.split(": ", 1)[1]},
+            key=str.lower,
+        )
+        regular: list[dict[str, Any]] = []
+        comp_artists: list[str] = []
+        for n in all_names:
+            if is_compilation_artist(n):
+                comp_artists.append(n)
+            else:
+                regular.append({"name": n})
+
+        if comp_artists:
+            comp_albums: set[tuple[str, str]] = set()
+            for ca in comp_artists:
+                alb_lines = await self._cmd(f"list album albumartist {mpd_escape(ca)}")
+                for al in alb_lines:
+                    if al.startswith("Album: "):
+                        alb_name = al.split(": ", 1)[1]
+                        if alb_name:
+                            comp_albums.add((ca.lower(), alb_name.lower()))
+            return [
+                {
+                    "name": COMPILATIONS_ARTIST_KEY,
+                    "is_compilation": True,
+                    "album_count": len(comp_albums),
+                },
+                *regular,
+            ]
+        return regular
+
+    async def get_artist_albums(self, artist: str) -> list[dict[str, Any]]:
+        if artist == COMPILATIONS_ARTIST_KEY or is_compilation_artist(artist):
+            lines = await self._cmd("list albumartist")
+            comp_artists = [
+                l.split(": ", 1)[1]
+                for l in lines
+                if l.startswith("AlbumArtist: ")
+                and l.split(": ", 1)[1]
+                and is_compilation_artist(l.split(": ", 1)[1])
+            ]
+            seen: set[tuple[str, str]] = set()
+            out = []
+            for ca in comp_artists:
+                alb_lines = await self._cmd(f"list album albumartist {mpd_escape(ca)}")
+                for al in alb_lines:
+                    if not al.startswith("Album: "):
+                        continue
+                    alb = al.split(": ", 1)[1]
+                    if not alb:
+                        continue
+                    key = (ca.lower(), alb.lower())
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    tracks = await self.get_album_tracks(ca, alb)
+                    if not tracks:
+                        continue
+                    first = tracks[0]
+                    out.append(
+                        {
+                            "artist": ca,
+                            "album": alb,
+                            "year": first.get("date", "")[:4] if first.get("date") else "",
+                            "genre": first.get("genre", ""),
+                            "track_count": len(tracks),
+                            "total_duration": round(sum(t["duration"] for t in tracks), 2),
+                            "cover_file": first["file"],
+                            "format": first["format"],
+                            "is_hires": any(t["format"].get("is_hires") for t in tracks),
+                        }
+                    )
+            out.sort(key=lambda a: (a["year"] or "0000", a["album"].lower()), reverse=True)
+            return out
+
+        lines = await self._cmd(f"list album albumartist {mpd_escape(artist)}")
+        album_names = [l.split(": ", 1)[1] for l in lines if l.startswith("Album: ") and l.split(": ", 1)[1]]
+        out = []
+        for alb in album_names:
+            tracks = await self.get_album_tracks(artist, alb)
+            if not tracks:
+                continue
+            first = tracks[0]
+            out.append(
+                {
+                    "artist": artist,
+                    "album": alb,
+                    "year": first.get("date", "")[:4] if first.get("date") else "",
+                    "genre": first.get("genre", ""),
+                    "track_count": len(tracks),
+                    "total_duration": round(sum(t["duration"] for t in tracks), 2),
+                    "cover_file": first["file"],
+                    "format": first["format"],
+                    "is_hires": any(t["format"].get("is_hires") for t in tracks),
+                }
+            )
+        out.sort(key=lambda a: (a["year"] or "0000", a["album"].lower()), reverse=True)
+        return out
+
+    async def list_genres(self) -> list[str]:
+        lines = await self._cmd("list genre")
+        return sorted(
+            {l.split(": ", 1)[1] for l in lines if l.startswith("Genre: ") and l.split(": ", 1)[1]},
+            key=str.lower,
+        )
+
+    async def list_folders(self, path: str = "") -> dict[str, Any]:
+        cmd = f"lsinfo {mpd_escape(path)}" if path else "lsinfo"
+        lines = await self._cmd(cmd)
+        items = _parse_kv_list(lines, ("directory", "file", "playlist"))
+        dirs: list[dict[str, str]] = []
+        files: list[dict[str, Any]] = []
+        playlists: list[str] = []
+        for item in items:
+            if "directory" in item:
+                full = str(item["directory"])
+                dirs.append({"path": full, "name": full.rsplit("/", 1)[-1]})
+            elif "file" in item:
+                files.append(self._normalize_track(item))
+            elif "playlist" in item:
+                playlists.append(str(item["playlist"]))
+        return {"path": path, "directories": dirs, "files": files, "playlists": playlists}
+
+    async def search(self, query: str) -> dict[str, Any]:
+        q = query.strip()
+        if not q:
+            return {"albums": [], "artists": [], "tracks": []}
+        lines = await self._cmd(f"search any {mpd_escape(q)}")
+        raw_tracks = [self._normalize_track(i) for i in _parse_kv_list(lines, ("file",))]
+        album_map: dict[tuple[str, str], dict[str, Any]] = {}
+        artist_set: set[str] = set()
+        for t in raw_tracks:
+            artist_set.add(t["album_artist"])
+            key = (t["album_artist"], t["album"])
+            if key not in album_map:
+                album_map[key] = {
+                    "artist": t["album_artist"],
+                    "album": t["album"],
+                    "year": t["date"][:4] if t["date"] else "",
+                    "genre": t["genre"],
+                    "cover_file": t["file"],
+                    "format": t["format"],
+                    "is_hires": t["format"].get("is_hires", False),
+                }
+        ql = q.lower()
+        artists = [{"name": a} for a in sorted(artist_set) if ql in a.lower()]
+        return {
+            "albums": list(album_map.values())[:30],
+            "artists": artists[:20],
+            "tracks": raw_tracks[:60],
+        }
+
+    async def list_playlists(self) -> list[dict[str, Any]]:
+        lines = await self._cmd("listplaylists")
+        items = _parse_kv_list(lines, ("playlist",))
+        return [
+            {"name": i.get("playlist", ""), "last_modified": i.get("last-modified", "")}
+            for i in items
+            if i.get("playlist")
+        ]
+
+    async def save_playlist(self, name: str) -> None:
+        clean = name.strip()
+        if not clean:
+            raise ValueError("Playlist name required")
+        try:
+            await self._cmd(f"rm {mpd_escape(clean)}")
+        except Exception:
+            pass
+        await self._cmd(f"save {mpd_escape(clean)}")
+
+    async def load_playlist(self, name: str, replace: bool = True) -> None:
+        if replace:
+            await self._cmd("clear")
+        await self._cmd(f"load {mpd_escape(name)}")
+        if replace:
+            await self._cmd("play 0")
+
+    async def play_uris(self, uris: list[str], start_index: int = 0) -> None:
+        valid = [u for u in uris if u]
+        if not valid:
+            return
+        await self._cmd("clear")
+        for uri in valid:
+            await self._cmd(f"add {mpd_escape(uri)}")
+        await self._cmd(f"play {max(0, min(int(start_index), len(valid) - 1))}")
+
+    async def play_radio(self, url: str, station: dict[str, Any] | None = None) -> None:
+        clean_url = url.strip()
+        if not clean_url:
+            raise ValueError("Hiányzó stream URL")
+        await self._cmd("clear")
+        path_no_query = clean_url.split("?", 1)[0].split("#", 1)[0].lower()
+        if path_no_query.endswith((".m3u", ".m3u8", ".pls")):
+            try:
+                await self._cmd(f"load {mpd_escape(clean_url)}")
+            except Exception:
+                await self._cmd(f"add {mpd_escape(clean_url)}")
+        else:
+            await self._cmd(f"add {mpd_escape(clean_url)}")
+        await self._cmd("play 0")
+
+    async def set_replay_gain_mode(self, mode: str) -> None:
+        if mode not in ("off", "track", "album", "auto"):
+            raise ValueError(f"Unsupported replay_gain_mode: {mode}")
+        await self._cmd(f"replay_gain_mode {mode}")
+
+    async def get_replay_gain_mode(self) -> str:
+        lines = await self._cmd("replay_gain_status")
+        kv = _parse_kv_dict(lines)
+        return kv.get("replay_gain_mode", "off")
+
+    async def get_cover_art(self, file_uri: str) -> tuple[bytes, str] | None:
+        for cmd_name in ("readpicture", "albumart"):
+            try:
+                offset = 0
+                buf = bytearray()
+                mime = "image/jpeg"
+                while True:
+                    headers, chunk = await self._cmd_binary(
+                        f"{cmd_name} {mpd_escape(file_uri)} {offset}"
+                    )
+                    if not chunk and not headers:
+                        break
+                    if "type" in headers and headers["type"]:
+                        mime = headers["type"]
+                    buf.extend(chunk)
+                    total = int(headers.get("size", 0) or 0)
+                    if not chunk or offset + len(chunk) >= total:
+                        break
+                    offset += len(chunk)
+                if buf:
+                    return bytes(buf), mime
+            except Exception:
+                continue
+        return None

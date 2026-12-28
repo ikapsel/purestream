@@ -1,0 +1,37 @@
+// PureStream — Shairport-Sync (AirPlay) konfiguráció Apple Music-hoz
+//
+// FONTOS AUDIOFIL MEGJEGYZÉS (AirPlay 1 vs AirPlay 2):
+// - Ha a shairport-sync klasszikus AirPlay 1 módban fut (alapértelmezett Debian csomag),
+//   az Apple Music veszteségmentes 16-bit / 44.1 kHz ALAC streamet küld.
+// - Ha AirPlay 2-vel fordított csomagot használsz (nqptp), a multi-room kényelmesebb,
+//   de Apple Music alatt bizonyos esetekben 256 kbps AAC-re tömöríthet.
+
+general = {
+    name = "PureStream";
+    interpolation = "soxr";
+    output_backend = "alsa";
+    mdns_backend = "avahi";
+    ignore_volume_control = "yes"; // Bit-perfect: a DAC/erősítő szabályozza a hangerőt
+};
+
+alsa = {
+    output_device = "__ALSA_DEVICE__";
+    output_format = "S24_LE";
+    output_rate = 44100;
+};
+
+sessioncontrol = {
+    // Amikor AirPlay elindul, azonnal megállítja az MPD-t, hogy felszabaduljon a TransportPi Digi
+    run_this_before_entering_active_state = "/usr/bin/mpc pause";
+    active_state_timeout = 10.0;
+    wait_for_completion = "yes";
+    allow_session_interruption = "yes";
+    session_timeout = 120;
+};
+
+metadata = {
+    enabled = "yes";
+    include_cover_art = "yes";
+    pipe_name = "/tmp/shairport-sync-metadata";
+    pipe_timeout = 5000;
+};

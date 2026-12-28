@@ -1,0 +1,486 @@
+// Multi-mode audiophile meter engine for PureStream
+// Modes: 'retro-tube' | 'mcintosh-vu' | 'scandi-editorial' | 'vinyl-lounge'
+export class VUMeter {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas?.getContext('2d') || null;
+    this.mode = 'retro-tube';
+    this.playing = false;
+    this.rafId = null;
+    this.levelL = 0;
+    this.levelR = 0;
+    this.peakL = 0;
+    this.peakR = 0;
+    this.phase = 0;
+    this.settleFrames = 0;
+  }
+
+  setMode(mode) {
+    this.mode = mode || 'retro-tube';
+    this._draw();
+  }
+
+  setCanvas(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas?.getContext('2d') || null;
+    this._draw();
+  }
+
+  setPlaying(isPlaying) {
+    const next = Boolean(isPlaying);
+    if (next === this.playing && (this.rafId || !next)) {
+      this._draw();
+      return;
+    }
+    this.playing = next;
+    if (this.playing) {
+      this.settleFrames = 0;
+      if (!this.rafId) this._tick();
+    } else {
+      this.settleFrames = 28;
+      if (!this.rafId) this._tick();
+    }
+  }
+
+  _tick() {
+    this.rafId = null;
+    if (!this.canvas || !this.ctx || !this.canvas.offsetParent || document.hidden) {
+      if (this.playing) {
+        this.rafId = requestAnimationFrame(() => this._tick());
+      }
+      return;
+    }
+
+    if (this.playing) {
+      this.phase += 0.115;
+      // Musical envelope with subtle stereo spread
+      const envL =
+        0.52 +
+        0.21 * Math.sin(this.phase * 0.95) +
+        0.13 * Math.sin(this.phase * 2.17 + 0.4) +
+        0.11 * Math.random();
+      const envR =
+        0.5 +
+        0.22 * Math.sin(this.phase * 0.87 + 0.65) +
+        0.12 * Math.sin(this.phase * 2.03 + 1.1) +
+        0.11 * Math.random();
+      const targetL = Math.max(0.08, Math.min(0.98, envL));
+      const targetR = Math.max(0.08, Math.min(0.98, envR));
+      // Ballistic analog needle response (faster attack, smoother decay)
+      this.levelL += (targetL - this.levelL) * (targetL > this.levelL ? 0.22 : 0.1);
+      this.levelR += (targetR - this.levelR) * (targetR > this.levelR ? 0.22 : 0.1);
+      this.peakL = Math.max(this.levelL, this.peakL - 0.008);
+      this.peakR = Math.max(this.levelR, this.peakR - 0.008);
+      this._draw();
+      this.rafId = requestAnimationFrame(() => this._tick());
+    } else if (this.settleFrames > 0) {
+      this.settleFrames -= 1;
+      this.levelL *= 0.82;
+      this.levelR *= 0.82;
+      this.peakL *= 0.86;
+      this.peakR *= 0.86;
+      if (this.levelL < 0.004) this.levelL = 0;
+      if (this.levelR < 0.004) this.levelR = 0;
+      if (this.peakL < 0.004) this.peakL = 0;
+      if (this.peakR < 0.004) this.peakR = 0;
+      this._draw();
+      if (this.settleFrames > 0 && (this.levelL > 0 || this.levelR > 0 || this.peakL > 0)) {
+        this.rafId = requestAnimationFrame(() => this._tick());
+      } else {
+        this.levelL = 0;
+        this.levelR = 0;
+        this.peakL = 0;
+        this.peakR = 0;
+        this._draw();
+      }
+    }
+  }
+
+  _draw() {
+    if (!this.canvas || !this.ctx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = this.canvas.clientWidth || 440;
+    const defaultH =
+      this.mode === 'retro-tube' || this.mode === 'mcintosh-vu'
+        ? 126
+        : this.mode === 'scandi-editorial'
+          ? 68
+          : 56;
+    const h = this.canvas.clientHeight || defaultH;
+    if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
+      this.canvas.width = Math.round(w * dpr);
+      this.canvas.height = Math.round(h * dpr);
+    }
+
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, w, h);
+
+    if (this.mode === 'retro-tube') {
+      this._drawAnalogTwin(ctx, w, h, {
+        frameGradTop: '#241c15',
+        frameGradBot: '#0f0c09',
+        bezelStroke: 'rgba(222, 184, 114, 0.34)',
+        dialInner: '#fff1c9',
+        dialMid: '#f2d38a',
+        dialOuter: '#c99646',
+        ink: '#241b12',
+        red: '#b92b27',
+        needle: '#261a10',
+        needleShadow: 'rgba(40, 22, 8, 0.28)',
+        pivot: '#1f1711',
+        peakLed: false,
+      });
+    } else if (this.mode === 'mcintosh-vu') {
+      this._drawAnalogTwin(ctx, w, h, {
+        frameGradTop: '#3a424d',
+        frameGradBot: '#11151b',
+        bezelStroke: 'rgba(206, 222, 240, 0.42)',
+        dialInner: '#7ad4ff',
+        dialMid: '#2494ea',
+        dialOuter: '#0e4c9c',
+        ink: '#071422',
+        red: '#d92626',
+        needle: '#f4f8ff',
+        needleShadow: 'rgba(0, 14, 38, 0.52)',
+        pivot: '#162334',
+        peakLed: true,
+      });
+    } else if (this.mode === 'scandi-editorial') {
+      this._drawScandiDb(ctx, w, h);
+    } else if (this.mode === 'vinyl-lounge') {
+      this._drawMiniTube(ctx, w, h);
+    } else {
+      this._drawScandiDb(ctx, w, h);
+    }
+
+    ctx.restore();
+  }
+
+  _roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  _drawAnalogTwin(ctx, w, h, p) {
+    const gap = Math.max(8, Math.min(18, w * 0.03));
+    const meterW = (w - gap) / 2;
+    const drawSingle = (x, y, mw, mh, level, chLabel) => {
+      const r = 8;
+      // Outer metallic frame
+      ctx.save();
+      this._roundRect(ctx, x, y, mw, mh, r);
+      const fg = ctx.createLinearGradient(x, y, x, y + mh);
+      fg.addColorStop(0, p.frameGradTop);
+      fg.addColorStop(1, p.frameGradBot);
+      ctx.fillStyle = fg;
+      ctx.fill();
+      ctx.lineWidth = 1.25;
+      ctx.strokeStyle = p.bezelStroke;
+      ctx.stroke();
+
+      // Inner backlit dial face
+      const pad = 4;
+      const dx = x + pad;
+      const dy = y + pad;
+      const dw = mw - pad * 2;
+      const dh = mh - pad * 2;
+      this._roundRect(ctx, dx, dy, dw, dh, Math.max(4, r - 3));
+      const dg = ctx.createRadialGradient(
+        dx + dw * 0.5,
+        dy + dh * 0.42,
+        dw * 0.05,
+        dx + dw * 0.5,
+        dy + dh * 0.6,
+        Math.max(dw, dh) * 0.78
+      );
+      dg.addColorStop(0, p.dialInner);
+      dg.addColorStop(0.55, p.dialMid);
+      dg.addColorStop(1, p.dialOuter);
+      ctx.fillStyle = dg;
+      ctx.fill();
+      ctx.clip();
+
+      // Subtle inner top shadow for depth
+      const sh = ctx.createLinearGradient(dx, dy, dx, dy + 18);
+      sh.addColorStop(0, 'rgba(0,0,0,0.38)');
+      sh.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sh;
+      ctx.fillRect(dx, dy, dw, 18);
+
+      // Arc geometry
+      const cx = dx + dw / 2;
+      const cy = dy + dh * 1.18;
+      const radius = Math.min(dw * 0.46, dh * 0.92);
+      const aMin = -Math.PI / 2 - 0.72; // -20 dB
+      const aMax = -Math.PI / 2 + 0.72; // +3 dB
+      const zeroRatio = 0.72;
+      const aZero = aMin + (aMax - aMin) * zeroRatio;
+
+      // Main dark arc (-20 to 0)
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, aMin, aZero);
+      ctx.strokeStyle = p.ink;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Red overload arc (0 to +3)
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, aZero, aMax);
+      ctx.strokeStyle = p.red;
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+
+      // Scale ticks & dB labels
+      const ticks = [
+        { pos: 0.0, label: '-20', red: false },
+        { pos: 0.24, label: '-10', red: false },
+        { pos: 0.39, label: '-7', red: false },
+        { pos: 0.51, label: '-5', red: false },
+        { pos: 0.62, label: '-3', red: false },
+        { pos: 0.72, label: '0', red: false },
+        { pos: 0.82, label: '+1', red: true },
+        { pos: 0.91, label: '+2', red: true },
+        { pos: 1.0, label: '+3', red: true },
+      ];
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const fontSize = Math.max(8, Math.min(11, Math.round(dw * 0.052)));
+      ctx.font = `700 ${fontSize}px ui-monospace, "SF Mono", monospace`;
+
+      for (const t of ticks) {
+        const ang = aMin + (aMax - aMin) * t.pos;
+        const rIn = radius - 5;
+        const rOut = radius + (t.pos === 0 || t.pos === zeroRatio || t.pos === 1 ? 6 : 4);
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * rIn, cy + Math.sin(ang) * rIn);
+        ctx.lineTo(cx + Math.cos(ang) * rOut, cy + Math.sin(ang) * rOut);
+        ctx.strokeStyle = t.red ? p.red : p.ink;
+        ctx.lineWidth = t.pos === zeroRatio ? 1.8 : 1.1;
+        ctx.stroke();
+
+        // Hide crowding labels on very narrow meters
+        if (dw < 155 && (t.label === '-7' || t.label === '+1' || t.label === '+2')) continue;
+        const rLab = radius + 14;
+        ctx.fillStyle = t.red ? p.red : p.ink;
+        ctx.fillText(t.label, cx + Math.cos(ang) * rLab, cy + Math.sin(ang) * rLab);
+      }
+
+      // Captions: dB + LEFT / RIGHT
+      ctx.fillStyle = p.ink;
+      ctx.font = `700 ${Math.max(9, fontSize + 1)}px ui-sans-serif, system-ui, sans-serif`;
+      ctx.fillText('dB', cx, dy + dh * 0.56);
+      ctx.globalAlpha = 0.72;
+      ctx.font = `700 ${Math.max(8, fontSize - 1)}px ui-monospace, monospace`;
+      ctx.fillText(chLabel, cx, dy + dh - 13);
+      ctx.globalAlpha = 1;
+
+      // Optional Peak LED (McIntosh style)
+      if (p.peakLed) {
+        const lit = level > 0.82;
+        const lx = dx + dw - 14;
+        const ly = dy + 13;
+        if (lit) {
+          const glow = ctx.createRadialGradient(lx, ly, 1, lx, ly, 9);
+          glow.addColorStop(0, 'rgba(255, 65, 65, 0.95)');
+          glow.addColorStop(1, 'rgba(255, 65, 65, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(lx, ly, 9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.arc(lx, ly, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = lit ? '#ff3b30' : 'rgba(90, 20, 20, 0.45)';
+        ctx.fill();
+      }
+
+      // Pivoting analog needle
+      const nVal = Math.max(0, Math.min(1, level));
+      const nAng = aMin + (aMax - aMin) * nVal;
+      const nLen = radius + 8;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cx + 2, cy + 2);
+      ctx.lineTo(cx + Math.cos(nAng) * nLen + 2, cy + Math.sin(nAng) * nLen + 2);
+      ctx.strokeStyle = p.needleShadow;
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(nAng) * nLen, cy + Math.sin(nAng) * nLen);
+      ctx.strokeStyle = p.needle;
+      ctx.lineWidth = 2.0;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.restore();
+
+      // Bottom pivot cap dome
+      ctx.beginPath();
+      ctx.arc(cx, dy + dh + 2, 16, Math.PI, Math.PI * 2);
+      ctx.fillStyle = p.pivot;
+      ctx.fill();
+
+      // Glass diagonal sheen
+      const sheen = ctx.createLinearGradient(dx, dy, dx + dw * 0.55, dy + dh * 0.85);
+      sheen.addColorStop(0, 'rgba(255,255,255,0.22)');
+      sheen.addColorStop(0.38, 'rgba(255,255,255,0.04)');
+      sheen.addColorStop(0.4, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(dx, dy, dw, dh);
+
+      ctx.restore();
+    };
+
+    drawSingle(0, 2, meterW, h - 4, this.levelL, 'LEFT');
+    drawSingle(meterW + gap, 2, meterW, h - 4, this.levelR, 'RIGHT');
+  }
+
+  _drawScandiDb(ctx, w, h) {
+    this._roundRect(ctx, 0.5, 0.5, w - 1, h - 1, 8);
+    ctx.fillStyle = '#121212';
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.stroke();
+
+    const padX = 16;
+    const trackW = Math.max(80, w - padX * 2);
+    const marks = [
+      { pos: 0.0, label: '-60' },
+      { pos: 0.36, label: '-24' },
+      { pos: 0.62, label: '-12' },
+      { pos: 0.82, label: '-6' },
+      { pos: 1.0, label: '0 dB' },
+    ];
+
+    ctx.font = '500 10px ui-monospace, "SF Mono", monospace';
+    ctx.fillStyle = 'rgba(242, 241, 238, 0.52)';
+    ctx.textBaseline = 'top';
+    for (const m of marks) {
+      const mx = padX + trackW * m.pos;
+      ctx.textAlign = m.pos === 0 ? 'left' : m.pos === 1 ? 'right' : 'center';
+      ctx.fillText(m.label, mx, 8);
+      ctx.fillStyle = 'rgba(255,255,255,0.14)';
+      ctx.fillRect(Math.round(mx), 24, 1, h - 32);
+      ctx.fillStyle = 'rgba(242, 241, 238, 0.52)';
+    }
+
+    const drawBar = (y, level, peak) => {
+      const bh = 4;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.fillRect(padX, y, trackW, bh);
+
+      const lw = Math.max(0, Math.min(1, level)) * trackW;
+      const splitX = trackW * 0.62;
+      if (lw > 0) {
+        ctx.fillStyle = '#e5e3de';
+        ctx.fillRect(padX, y, Math.min(lw, splitX), bh);
+        if (lw > splitX) {
+          ctx.fillStyle = '#d9a441';
+          ctx.fillRect(padX + splitX, y, lw - splitX, bh);
+        }
+      }
+      if (peak > 0.02) {
+        const px = padX + Math.min(1, peak) * trackW;
+        ctx.fillStyle = peak > 0.62 ? '#f5b951' : '#ffffff';
+        ctx.fillRect(px - 1, y - 2, 2, bh + 4);
+      }
+    };
+
+    drawBar(Math.round(h * 0.53), this.levelL, this.peakL);
+    drawBar(Math.round(h * 0.72), this.levelR, this.peakR);
+  }
+
+  _drawMiniTube(ctx, w, h) {
+    const energy = this.playing ? (this.levelL + this.levelR) * 0.5 : 0.12;
+    const padX = 8;
+    const capW = 20;
+    const tubeH = Math.min(34, h - 16);
+    const tubeY = (h - tubeH) / 2;
+    const gx = padX + capW;
+    const gw = Math.max(60, w - (padX + capW) * 2);
+
+    // Outer recessed slot
+    this._roundRect(ctx, 1, 1, w - 2, h - 2, 10);
+    ctx.fillStyle = 'rgba(10, 7, 5, 0.78)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(224, 145, 82, 0.24)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Metal end caps
+    const capGrad = ctx.createLinearGradient(0, tubeY, 0, tubeY + tubeH);
+    capGrad.addColorStop(0, '#5a4d44');
+    capGrad.addColorStop(0.45, '#2b231e');
+    capGrad.addColorStop(1, '#120d0a');
+    ctx.fillStyle = capGrad;
+    this._roundRect(ctx, padX, tubeY, capW + 3, tubeH, 5);
+    ctx.fill();
+    this._roundRect(ctx, gx + gw - 3, tubeY, capW + 3, tubeH, 5);
+    ctx.fill();
+
+    // Glass capsule body
+    ctx.save();
+    this._roundRect(ctx, gx, tubeY + 1, gw, tubeH - 2, 5);
+    ctx.fillStyle = 'rgba(26, 18, 12, 0.92)';
+    ctx.fill();
+    ctx.clip();
+
+    // Ambient filament glow radiating horizontally
+    const glowGrad = ctx.createRadialGradient(
+      gx + gw * 0.5,
+      tubeY + tubeH * 0.5,
+      2,
+      gx + gw * 0.5,
+      tubeY + tubeH * 0.5,
+      gw * (0.28 + energy * 0.32)
+    );
+    const alpha = Math.min(0.95, 0.26 + energy * 0.68);
+    glowGrad.addColorStop(0, `rgba(255, 214, 130, ${alpha})`);
+    glowGrad.addColorStop(0.35, `rgba(232, 125, 42, ${alpha * 0.72})`);
+    glowGrad.addColorStop(1, 'rgba(180, 65, 10, 0)');
+    ctx.fillStyle = glowGrad;
+    ctx.fillRect(gx, tubeY, gw, tubeH);
+
+    // Internal anode grid bars
+    ctx.strokeStyle = 'rgba(255, 210, 150, 0.16)';
+    ctx.lineWidth = 1;
+    const steps = 10;
+    for (let i = 1; i < steps; i++) {
+      const ix = gx + (gw / steps) * i;
+      ctx.beginPath();
+      ctx.moveTo(ix, tubeY + 5);
+      ctx.lineTo(ix, tubeY + tubeH - 5);
+      ctx.stroke();
+    }
+
+    // Bright tungsten heater wire
+    const coreH = 2.5 + energy * 2.5;
+    ctx.fillStyle = `rgba(255, 232, 175, ${0.45 + energy * 0.55})`;
+    ctx.fillRect(gx + 10, tubeY + tubeH * 0.5 - coreH / 2, gw - 20, coreH);
+
+    // Glass top reflection
+    const spec = ctx.createLinearGradient(0, tubeY, 0, tubeY + tubeH * 0.45);
+    spec.addColorStop(0, 'rgba(255,255,255,0.28)');
+    spec.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = spec;
+    ctx.fillRect(gx, tubeY + 2, gw, tubeH * 0.42);
+    ctx.restore();
+
+    // Subtle glass outline
+    this._roundRect(ctx, gx, tubeY + 1, gw, tubeH - 2, 5);
+    ctx.strokeStyle = 'rgba(255, 224, 185, 0.28)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+}
