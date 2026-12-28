@@ -14,7 +14,7 @@ import {
   getLang,
   setLang,
   t,
-} from './i18n.js';
+} from './i18n.js?v=22';
 import { LyricsController } from './lyrics.js';
 import {
   DEFAULT_THEME,
@@ -27,9 +27,9 @@ import {
   normalizeThemeId,
   syncSliderVars,
 } from './themes.js';
-import { VUMeter } from './vu.js';
-import { PrecisionSyncClient } from './ws.js';
-import { ZenModeController } from './zen.js';
+import { VUMeter } from './vu.js?v=24';
+import { PrecisionSyncClient } from './ws.js?v=24';
+import { ZenModeController } from './zen.js?v=23';
 
 const COMPILATIONS_KEY = '__compilations__';
 
@@ -57,6 +57,8 @@ const state = {
   lyricsData: null,
   dspState: null,
   healthJob: null,
+  editingNasId: null,
+  nasMounts: [],
   coverScan: null,
   coverJob: null,
   lastCoverHits: 0,
@@ -202,6 +204,7 @@ const sync = new PrecisionSyncClient({
     if (ev?.message) toast(ev.message);
   },
   onHealthJob: (job) => handleHealthJobUpdate(job),
+  onVu: (m) => vu.setRealLevels(m.l, m.r, m.pl, m.pr),
 });
 
 function updateSeekDisplays(elapsed, duration) {
@@ -289,8 +292,8 @@ function handlePlayerState(data) {
   }
 
   const isPlaying = data.state === 'play';
-  el('icon-play').hidden = isPlaying;
-  el('icon-pause').hidden = !isPlaying;
+  el('icon-play')?.toggleAttribute('hidden', isPlaying);
+  el('icon-pause')?.toggleAttribute('hidden', !isPlaying);
   vu.setMode(normalizeThemeId(state.theme.theme));
   vu.setPlaying(isPlaying);
   document.querySelector('.np-hero')?.classList.toggle('is-playing', isPlaying);
@@ -2650,7 +2653,63 @@ async function openSettingsDialog() {
   renderNasList(nas.mounts || []);
 }
 
+function syncNasProtoUi() {
+  const isSmb = (el('nas-proto')?.value || 'smb') === 'smb';
+  const wrap = el('nas-smb-vers-wrap');
+  if (wrap) wrap.hidden = !isSmb;
+}
+
+function resetNasForm() {
+  state.editingNasId = null;
+  const form = el('nas-form');
+  if (form) form.reset();
+  if (el('nas-writable')) el('nas-writable').checked = true;
+  if (el('nas-smb-vers')) el('nas-smb-vers').value = '';
+  if (el('nas-options')) el('nas-options').value = '';
+  if (el('nas-pass')) el('nas-pass').placeholder = '••••••';
+  if (el('nas-cancel-edit')) el('nas-cancel-edit').hidden = true;
+  if (el('nas-save-btn')) el('nas-save-btn').textContent = t('set.nas_save');
+  syncNasProtoUi();
+}
+
+function populateNasFormForEdit(m) {
+  state.editingNasId = m.id;
+  if (el('nas-name')) el('nas-name').value = m.name || '';
+  if (el('nas-proto')) el('nas-proto').value = m.protocol || 'smb';
+  if (el('nas-host')) el('nas-host').value = m.host || '';
+  if (el('nas-share')) el('nas-share').value = m.share_path || '';
+  if (el('nas-user')) el('nas-user').value = m.username || '';
+  if (el('nas-pass')) {
+    el('nas-pass').value = '';
+    el('nas-pass').placeholder = t('set.nas_pass_keep');
+  }
+  if (el('nas-writable')) el('nas-writable').checked = Boolean(m.writable ?? true);
+
+  const tokens = String(m.options || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const versTok = tokens.find((tok) => tok.toLowerCase().startsWith('vers=')) || '';
+  const otherToks = tokens.filter((tok) => !tok.toLowerCase().startsWith('vers='));
+  const sel = el('nas-smb-vers');
+  if (sel) {
+    const known = [...sel.options].some((o) => o.value === versTok);
+    if (versTok && !known) {
+      otherToks.unshift(versTok);
+      sel.value = '';
+    } else {
+      sel.value = versTok;
+    }
+  }
+  if (el('nas-options')) el('nas-options').value = otherToks.join(',');
+  if (el('nas-cancel-edit')) el('nas-cancel-edit').hidden = false;
+  if (el('nas-save-btn')) el('nas-save-btn').textContent = t('set.nas_update');
+  syncNasProtoUi();
+  el('nas-form')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
 function renderNasList(mounts) {
+  state.nasMounts = mounts || [];
   const box = el('nas-list');
   if (!mounts.length) {
     box.innerHTML = `<div style="font-size:0.84rem;color:var(--text-muted)">${esc(t('set.nas_empty'))}</div>`;
@@ -2661,15 +2720,22 @@ function renderNasList(mounts) {
       (m) => `
       <div class="list-row" style="background:var(--bg-elevated);border-color:var(--border)">
         <div class="row-main">
-          <div class="row-title">${esc(m.name)} <span class="chip">${esc(m.protocol.toUpperCase())}</span> <span class="chip">${m.writable ? 'RW' : 'RO'}</span> ${m.mounted ? `<span class="tech-badge bitperfect">${esc(t('set.nas_mounted'))}</span>` : ''}</div>
+          <div class="row-title">${esc(m.name)} <span class="chip">${esc(m.protocol.toUpperCase())}</span> <span class="chip">${m.writable ? 'RW' : 'RO'}</span> ${m.options ? `<span class="chip">${esc(m.options)}</span>` : ''} ${m.mounted ? `<span class="tech-badge bitperfect">${esc(t('set.nas_mounted'))}</span>` : ''}</div>
           <div class="row-sub">${esc(m.host)} / ${esc(m.share_path)} → ${esc(m.mount_point)}</div>
         </div>
+        <button type="button" class="btn" data-nas-edit="${esc(m.id)}">${esc(t('set.nas_edit'))}</button>
         <button type="button" class="btn" data-nas-mount="${esc(m.id)}">${esc(m.mounted ? t('set.nas_remount') : t('set.nas_mount'))}</button>
         <button type="button" class="icon-btn" data-nas-del="${esc(m.id)}" title="${esc(t('common.delete'))}">✕</button>
       </div>`
     )
     .join('');
 
+  box.querySelectorAll('[data-nas-edit]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const m = state.nasMounts.find((x) => x.id === b.dataset.nasEdit);
+      if (m) populateNasFormForEdit(m);
+    });
+  });
   box.querySelectorAll('[data-nas-mount]').forEach((b) => {
     b.addEventListener('click', async () => {
       try {
@@ -2683,6 +2749,7 @@ function renderNasList(mounts) {
   });
   box.querySelectorAll('[data-nas-del]').forEach((b) => {
     b.addEventListener('click', async () => {
+      if (state.editingNasId === b.dataset.nasDel) resetNasForm();
       await api.deleteNas(b.dataset.nasDel);
       openSettingsDialog();
     });
@@ -3877,24 +3944,44 @@ function init() {
       toast(`Hiba: ${err.message}`);
     }
   });
+  el('nas-proto')?.addEventListener('change', syncNasProtoUi);
+  el('nas-cancel-edit')?.addEventListener('click', resetNasForm);
   el('nas-form').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const form = ev.currentTarget;
     const submitBtn = form.querySelector('button[type="submit"]');
     if (submitBtn) submitBtn.disabled = true;
     try {
-      await api.saveNas({
+      const proto = el('nas-proto').value;
+      const extraTokens = (el('nas-options')?.value || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const smbVers = proto === 'smb' ? (el('nas-smb-vers')?.value || '').trim() : '';
+      const mergedOpts = [];
+      if (smbVers && !extraTokens.some((tok) => tok.toLowerCase().startsWith('vers='))) {
+        mergedOpts.push(smbVers);
+      }
+      mergedOpts.push(...extraTokens);
+      const pwdVal = el('nas-pass').value;
+      const isEdit = Boolean(state.editingNasId);
+      const payload = {
         name: el('nas-name').value.trim(),
-        protocol: el('nas-proto').value,
+        protocol: proto,
         host: el('nas-host').value.trim(),
         share_path: el('nas-share').value.trim(),
         username: el('nas-user').value.trim(),
-        password: el('nas-pass').value,
+        password: pwdVal,
+        options: mergedOpts.join(','),
         writable: Boolean(el('nas-writable')?.checked ?? true),
-      });
-      form.reset();
-      if (el('nas-writable')) el('nas-writable').checked = true;
-      toast(t('toast.nas_saved'));
+      };
+      if (isEdit) {
+        payload.id = state.editingNasId;
+        if (pwdVal === '') payload.keep_password = true;
+      }
+      await api.saveNas(payload);
+      resetNasForm();
+      toast(t(isEdit ? 'toast.nas_updated' : 'toast.nas_saved'));
       await openSettingsDialog();
     } catch (err) {
       toast(`Hiba: ${err.message}`);

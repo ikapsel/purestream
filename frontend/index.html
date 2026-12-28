@@ -43,8 +43,8 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
   <link rel="apple-touch-icon" href="/icons/icon.svg">
-  <link rel="stylesheet" href="/css/themes.css">
-  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/themes.css?v=22">
+  <link rel="stylesheet" href="/css/app.css?v=22">
 </head>
 <body>
   <div id="ambient-bg" class="ambient-bg" aria-hidden="true"></div>
@@ -587,12 +587,27 @@
           <label class="field"><span data-i18n="set.nas_share">Megosztás útvonal</span><input class="input" id="nas-share" required placeholder="Music/FLAC"></label>
           <label class="field"><span data-i18n="set.nas_user">Felhasználónév (opcionális)</span><input class="input" id="nas-user" placeholder="guest"></label>
           <label class="field"><span data-i18n="set.nas_pass">Jelszó (opcionális)</span><input class="input" id="nas-pass" type="password" placeholder="••••••"></label>
+          <label class="field" id="nas-smb-vers-wrap">
+            <span data-i18n="set.nas_smb_ver">SMB verzió</span>
+            <select class="select" id="nas-smb-vers">
+              <option value="" data-i18n="set.nas_smb_auto">Automatikus (3.0 → 2.1 → 1.0)</option>
+              <option value="vers=3.0">SMB 3.0</option>
+              <option value="vers=2.1">SMB 2.1</option>
+              <option value="vers=2.0">SMB 2.0</option>
+              <option value="vers=1.0" data-i18n="set.nas_smb_v1">SMB 1.0 (régi NAS / Volumio)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span data-i18n="set.nas_options">Extra csatolási opciók (opcionális)</span>
+            <input class="input" id="nas-options" placeholder="vers=1.0,sec=ntlm">
+          </label>
           <label style="grid-column:1 / -1;display:flex;align-items:center;gap:0.55rem;font-size:0.84rem;color:var(--text-muted)">
             <input type="checkbox" id="nas-writable" checked>
             <span data-i18n="set.nas_writable">Írható csatolás (RW — szükséges az automatikus FLAC + CUE daraboláshoz)</span>
           </label>
-          <div style="grid-column:1 / -1;display:flex;justify-content:flex-end">
-            <button type="submit" class="btn btn-primary" data-i18n="set.nas_save">Megosztás mentése</button>
+          <div style="grid-column:1 / -1;display:flex;justify-content:flex-end;gap:0.5rem">
+            <button type="button" class="btn" id="nas-cancel-edit" hidden data-i18n="common.cancel">Mégse</button>
+            <button type="submit" class="btn btn-primary" id="nas-save-btn" data-i18n="set.nas_save">Megosztás mentése</button>
           </div>
         </form>
       </section>
@@ -1006,6 +1021,6 @@
 
   <div class="toast-region" id="toast-region" popover="manual" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="/js/app.js"></script>
+  <script type="module" src="/js/app.js?v=24"></script>
 </body>
 </html>

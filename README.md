@@ -7,7 +7,8 @@ Saját, teljesen testreszabható, nulla előfizetéses otthoni zenelejátszó **
 ## Fő funkciók
 
 ### Audiofil lejátszás & Hardver
-- **100% bit-perfect NAS FLAC lejátszás:** közvetlen `MPD → ALSA hw:X,0` kimenet, resampling és szoftveres hangerőszabályzás nélkül (gapless, 16/44.1 → 24/192 FLAC, DSD DoP).
+- **100% bit-perfect NAS FLAC lejátszás:** közvetlen `MPD → ALSA hw:X,0` kimenet, resampling és szoftveres hangerőszabályzás nélkül (gapless, 16/44.1 → 24/192 FLAC, DSD DoP). Párhuzamos `/tmp/mpd.fifo` leágazással **valós bal/jobb sztereó VU-méter** (`backend/vu_tap.py`) anélkül, hogy az ALSA bit-perfect jelet érintené.
+- **Villámgyors nagy könyvtár & automatikus NAS csatolás:** 1etlen streamelt MPD `listallinfo` hívás + memóriás cache (600 album ≈ 180 ms hidegen, < 1 ms melegen), `command_list` batch lejátszás, NAS szerkesztés + SMB verzió választó (`auto` / `3.0` / `2.1` / `2.0` / `1.0`) és automatikus NAS csatolás Raspberry Pi induláskor.
 - **Apple Music támogatás (`shairport-sync` / AirPlay):** automatikus forrásváltás MPD ↔ AirPlay között; AirPlay 1 módban veszteségmentes 16-bit / 44.1 kHz ALAC. AirPlay közben is működik a **szinkronizált dalszöveg**, a **Zen mód** és a **Dal infó**.
 - **Roon-stílusú Jelút inspektor (Signal Path) & Dinamikatartomány (DR):** egy kattintással látható a teljes digitális lánc (`Forrás → Dekóder → EBU R128 → DSP/Pure Direct → Hangerő → ALSA / TransportPi Digi`), valamint az albumok/dalok színkódolt **DR** értéke (`ffmpeg astats`).
 - **Pure Direct / Parametrikus EQ (`CamillaDSP`):** 1-gombos váltás bit-perfect **Pure Direct (Ki)** és parametrikus EQ között; 5 audiofil preset (*Pure Direct, Warm Tube, Room Correction 55 Hz, Night Loudness, Harman Headphone*), élő **SVG frekvenciamenet-görbe** és **REW / AutoEQ szűrő import** (`camilladsp.yml` generálással).

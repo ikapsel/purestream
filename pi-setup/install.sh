@@ -42,6 +42,7 @@ if ! id -u purestream >/dev/null 2>&1; then
   useradd -r -m -s /usr/sbin/nologin -G audio purestream
 fi
 mkdir -p /mnt/nas "${INSTALL_DIR}" "${INSTALL_DIR}/data/covers" /var/lib/mpd/playlists
+chown purestream:audio /mnt/nas && chmod 775 /mnt/nas
 chown -R purestream:audio "${INSTALL_DIR}/data"
 chown -R mpd:audio /var/lib/mpd || true
 
@@ -76,6 +77,10 @@ sed "s|__ALSA_DEVICE__|${ALSA_DEV}|g" "${SCRIPT_DIR}/shairport-sync.conf.templat
 if [[ ! -p /tmp/shairport-sync-metadata ]]; then
   mkfifo -m 644 /tmp/shairport-sync-metadata || true
 fi
+if [[ ! -p /tmp/mpd.fifo ]]; then
+  mkfifo -m 644 /tmp/mpd.fifo || true
+fi
+chown mpd:audio /tmp/mpd.fifo || true
 
 cp "${SCRIPT_DIR}/sudoers-purestream" /etc/sudoers.d/purestream
 chmod 440 /etc/sudoers.d/purestream

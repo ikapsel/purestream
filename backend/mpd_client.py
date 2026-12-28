@@ -151,6 +151,14 @@ class MPDClient:
         self._stopping = False
         self._connected = False
         self.version = ""
+        self._lib_cache: dict[str, Any] | None = None
+        self._lib_cache_at: float = 0.0
+        self._lib_cache_lock = asyncio.Lock()
+        self._db_updating: bool = False
+
+    def invalidate_library_cache(self) -> None:
+        self._lib_cache = None
+        self._lib_cache_at = 0.0
 
     @property
     def connected(self) -> bool:
@@ -236,6 +244,8 @@ class MPDClient:
                         if line.startswith("changed: "):
                             changed.append(line.split(": ", 1)[1].strip())
                     if changed and self._on_event:
+                        if "database" in changed:
+                            self.invalidate_library_cache()
                         try:
                             await self._on_event(changed)
                         except Exception as exc:
@@ -280,6 +290,197 @@ class MPDClient:
                     if attempt == 1:
                         raise
             return []
+
+    async def _cmd_list(self, commands: list[str]) -> list[str]:
+        """Execute multiple MPD commands in a single round-trip via command_list."""
+        if not commands:
+            return []
+        payload = "command_list_begin\n" + "\n".join(commands) + "\ncommand_list_end\n"
+        async with self._cmd_lock:
+            for attempt in range(2):
+                try:
+                    await self._ensure_cmd_conn()
+                    assert self._writer and self._reader
+                    self._writer.write(payload.encode("utf-8"))
+                    await self._writer.drain()
+                    lines: list[str] = []
+                    while True:
+                        raw = await asyncio.wait_for(self._reader.readline(), timeout=12.0)
+                        if not raw:
+                            raise MPDConnectionError("EOF from MPD")
+                        line = raw.decode("utf-8", errors="replace").rstrip("\r\n")
+                        if line == "OK":
+                            return lines
+                        if line.startswith("ACK "):
+                            raise RuntimeError(line)
+                        lines.append(line)
+                except (ConnectionError, OSError, asyncio.TimeoutError, MPDConnectionError):
+                    await self._close_cmd_conn()
+                    if attempt == 1:
+                        raise
+            return []
+
+    async def _load_library_cache(self) -> dict[str, Any]:
+        """Stream MPD listallinfo once over a dedicated connection so _cmd_lock stays free."""
+        now = time.monotonic()
+        if self._lib_cache is not None and (
+            not self._db_updating or (now - self._lib_cache_at) < 30.0
+        ):
+            return self._lib_cache
+
+        async with self._lib_cache_lock:
+            now = time.monotonic()
+            if self._lib_cache is not None and (
+                not self._db_updating or (now - self._lib_cache_at) < 30.0
+            ):
+                return self._lib_cache
+
+            reader: asyncio.StreamReader | None = None
+            writer: asyncio.StreamWriter | None = None
+            grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
+            display_names: dict[tuple[str, str], tuple[str, str]] = {}
+            genres_set: set[str] = set()
+
+            def _flush_track(cur: dict[str, Any] | None) -> None:
+                if not cur or not cur.get("file"):
+                    return
+                tr = self._normalize_track(cur)
+                aa = tr["album_artist"] or tr["artist"] or "Ismeretlen előadó"
+                alb = tr["album"] or "Ismeretlen album"
+                key = (aa.lower(), alb.lower())
+                if key not in display_names:
+                    display_names[key] = (aa, alb)
+                grouped.setdefault(key, []).append(tr)
+                if tr.get("genre"):
+                    genres_set.add(tr["genre"])
+
+            try:
+                reader, writer = await asyncio.wait_for(
+                    asyncio.open_connection(self.host, self.port, limit=1024 * 1024),
+                    timeout=5.0,
+                )
+                greeting = (
+                    await asyncio.wait_for(reader.readline(), timeout=4.0)
+                ).decode("utf-8", errors="replace").strip()
+                if not greeting.startswith("OK MPD"):
+                    raise MPDConnectionError(f"Unexpected MPD greeting: {greeting}")
+
+                writer.write(b"listallinfo\n")
+                await writer.drain()
+
+                cur: dict[str, Any] | None = None
+                while True:
+                    raw = await asyncio.wait_for(reader.readline(), timeout=30.0)
+                    if not raw:
+                        break
+                    line = raw.decode("utf-8", errors="replace").rstrip("\r\n")
+                    if line == "OK":
+                        break
+                    if line.startswith("ACK "):
+                        raise RuntimeError(line)
+                    if ": " not in line:
+                        continue
+                    k, v = line.split(": ", 1)
+                    kl = k.lower()
+                    if kl in ("file", "directory", "playlist"):
+                        _flush_track(cur)
+                        cur = {"file": v} if kl == "file" else None
+                    elif cur is not None:
+                        if kl in cur:
+                            if isinstance(cur[kl], list):
+                                cur[kl].append(v)
+                            else:
+                                cur[kl] = [cur[kl], v]
+                        else:
+                            cur[kl] = v
+                _flush_track(cur)
+            finally:
+                if writer:
+                    try:
+                        writer.close()
+                        await writer.wait_closed()
+                    except Exception:
+                        pass
+
+            def _track_sort_key(t: dict[str, Any]) -> tuple[int, int, str]:
+                d = str(t.get("disc", "1")).split("/")[0]
+                tr_no = str(t.get("track", "0")).split("/")[0]
+                return (int(d) if d.isdigit() else 1, int(tr_no) if tr_no.isdigit() else 0, t["file"])
+
+            albums: list[dict[str, Any]] = []
+            tracks_by_album: dict[tuple[str, str], list[dict[str, Any]]] = {}
+            tracks_by_album_only: dict[str, list[dict[str, Any]]] = {}
+            artist_track_counts: dict[str, int] = {}
+            artist_album_counts: dict[str, int] = {}
+            artist_display: dict[str, str] = {}
+            comp_album_count = 0
+            comp_track_count = 0
+
+            for key, tr_list in grouped.items():
+                tr_list.sort(key=_track_sort_key)
+                aa, alb = display_names[key]
+                first = tr_list[0]
+                alb_genre = first.get("genre", "")
+                alb_year = first.get("date", "")[:4] if first.get("date") else ""
+                is_hires = any(t["format"].get("is_hires") for t in tr_list)
+                alb_obj = {
+                    "artist": aa,
+                    "album": alb,
+                    "year": alb_year,
+                    "genre": alb_genre,
+                    "track_count": len(tr_list),
+                    "total_duration": round(sum(t["duration"] for t in tr_list), 2),
+                    "cover_file": first["file"],
+                    "format": first["format"],
+                    "is_hires": is_hires,
+                }
+                albums.append(alb_obj)
+                tracks_by_album[key] = tr_list
+                if alb.lower() not in tracks_by_album_only:
+                    tracks_by_album_only[alb.lower()] = tr_list
+                if is_compilation_artist(aa):
+                    comp_album_count += 1
+                    comp_track_count += len(tr_list)
+                else:
+                    alow = aa.lower()
+                    artist_display.setdefault(alow, aa)
+                    artist_track_counts[alow] = artist_track_counts.get(alow, 0) + len(tr_list)
+                    artist_album_counts[alow] = artist_album_counts.get(alow, 0) + 1
+
+            artists: list[dict[str, Any]] = []
+            if comp_album_count > 0:
+                artists.append(
+                    {
+                        "name": COMPILATIONS_ARTIST_KEY,
+                        "is_compilation": True,
+                        "album_count": comp_album_count,
+                        "track_count": comp_track_count,
+                    }
+                )
+            for alow in sorted(artist_display.keys(), key=lambda x: artist_display[x].lower()):
+                artists.append(
+                    {
+                        "name": artist_display[alow],
+                        "album_count": artist_album_counts[alow],
+                        "track_count": artist_track_counts[alow],
+                    }
+                )
+
+            cache = {
+                "albums": albums,
+                "tracks_by_album": tracks_by_album,
+                "tracks_by_album_only": tracks_by_album_only,
+                "artists": artists,
+                "genres": sorted(genres_set, key=str.lower),
+            }
+            self._lib_cache = cache
+            self._lib_cache_at = time.monotonic()
+            log.info(
+                "MPD library cache built: %d albums, %d artists",
+                len(albums),
+                len(artists),
+            )
+            return cache
 
     async def _cmd_binary(self, command: str) -> tuple[dict[str, str], bytes]:
         async with self._cmd_lock:
@@ -395,6 +596,7 @@ class MPDClient:
                 track["duration"] = duration
 
         vol = int(status.get("volume", 100)) if str(status.get("volume", "")).lstrip("-").isdigit() else 100
+        self._db_updating = "updating_db" in status
         return {
             "source": "mpd",
             "connected": True,
@@ -480,10 +682,9 @@ class MPDClient:
         tracks = await self.get_album_tracks(artist, album)
         if not tracks:
             return
-        await self._cmd("clear")
-        for t in tracks:
-            await self._cmd(f"add {mpd_escape(t['file'])}")
-        await self._cmd(f"play {max(0, min(start_index, len(tracks) - 1))}")
+        cmds = ["clear", *[f"add {mpd_escape(t['file'])}" for t in tracks]]
+        cmds.append(f"play {max(0, min(start_index, len(tracks) - 1))}")
+        await self._cmd_list(cmds)
 
     async def play_track_now(self, uri: str) -> None:
         lines = await self._cmd(f"addid {mpd_escape(uri)}")
@@ -508,6 +709,35 @@ class MPDClient:
         year: str = "",
         sort: str = "album",
     ) -> list[dict[str, Any]]:
+        try:
+            cache = await self._load_library_cache()
+            source_albums = cache["albums"]
+        except Exception as exc:
+            log.debug("listallinfo cache failed, falling back to slow scan: %s", exc)
+            source_albums = await self._list_albums_fallback()
+
+        ql = q.strip().lower()
+        albums: list[dict[str, Any]] = []
+        for a in source_albums:
+            if ql and ql not in a["album"].lower() and ql not in a["artist"].lower():
+                continue
+            if hires and not a.get("is_hires"):
+                continue
+            if genre and genre.lower() not in str(a.get("genre") or "").lower():
+                continue
+            if year and year != str(a.get("year") or ""):
+                continue
+            albums.append(a)
+
+        if sort == "artist":
+            albums.sort(key=lambda a: (a["artist"].lower(), a["year"], a["album"].lower()))
+        elif sort == "year":
+            albums.sort(key=lambda a: (a["year"] or "0000", a["album"].lower()), reverse=True)
+        else:
+            albums.sort(key=lambda a: (a["album"].lower(), a["artist"].lower()))
+        return albums
+
+    async def _list_albums_fallback(self) -> list[dict[str, Any]]:
         lines = await self._cmd("list album group albumartist")
         pairs: list[tuple[str, str]] = []
         cur_artist = ""
@@ -518,49 +748,28 @@ class MPDClient:
                 alb = line.split(": ", 1)[1]
                 if alb:
                     pairs.append((cur_artist or "Ismeretlen előadó", alb))
-
         albums: list[dict[str, Any]] = []
-        # Fetch representative track per album in batches
-        ql = q.strip().lower()
         for artist, album in pairs:
-            if ql and ql not in album.lower() and ql not in artist.lower():
-                continue
-            tracks = await self.get_album_tracks(artist, album)
+            tracks = await self._get_album_tracks_direct(artist, album)
             if not tracks:
                 continue
             first = tracks[0]
-            alb_genre = first.get("genre", "")
-            alb_year = first.get("date", "")[:4] if first.get("date") else ""
-            is_hires = any(t["format"].get("is_hires") for t in tracks)
-            if hires and not is_hires:
-                continue
-            if genre and genre.lower() not in alb_genre.lower():
-                continue
-            if year and year != alb_year:
-                continue
             albums.append(
                 {
                     "artist": artist,
                     "album": album,
-                    "year": alb_year,
-                    "genre": alb_genre,
+                    "year": first.get("date", "")[:4] if first.get("date") else "",
+                    "genre": first.get("genre", ""),
                     "track_count": len(tracks),
                     "total_duration": round(sum(t["duration"] for t in tracks), 2),
                     "cover_file": first["file"],
                     "format": first["format"],
-                    "is_hires": is_hires,
+                    "is_hires": any(t["format"].get("is_hires") for t in tracks),
                 }
             )
-
-        if sort == "artist":
-            albums.sort(key=lambda a: (a["artist"].lower(), a["year"], a["album"].lower()))
-        elif sort == "year":
-            albums.sort(key=lambda a: (a["year"] or "0000", a["album"].lower()), reverse=True)
-        else:
-            albums.sort(key=lambda a: (a["album"].lower(), a["artist"].lower()))
         return albums
 
-    async def get_album_tracks(self, artist: str, album: str) -> list[dict[str, Any]]:
+    async def _get_album_tracks_direct(self, artist: str, album: str) -> list[dict[str, Any]]:
         if artist and artist != "Ismeretlen előadó":
             lines = await self._cmd(
                 f"find album {mpd_escape(album)} albumartist {mpd_escape(artist)}"
@@ -580,20 +789,34 @@ class MPDClient:
         tracks.sort(key=_sort_key)
         return tracks
 
+    async def get_album_tracks(self, artist: str, album: str) -> list[dict[str, Any]]:
+        try:
+            cache = await self._load_library_cache()
+            alow = (album or "").lower()
+            if artist and artist != "Ismeretlen előadó":
+                found = cache["tracks_by_album"].get((artist.lower(), alow))
+                if found:
+                    return list(found)
+            found = cache["tracks_by_album_only"].get(alow)
+            if found:
+                return list(found)
+        except Exception:
+            pass
+        return await self._get_album_tracks_direct(artist, album)
+
     async def list_artists(self) -> list[dict[str, Any]]:
+        try:
+            cache = await self._load_library_cache()
+            return list(cache["artists"])
+        except Exception:
+            pass
         lines = await self._cmd("list albumartist")
         all_names = sorted(
             {l.split(": ", 1)[1] for l in lines if l.startswith("AlbumArtist: ") and l.split(": ", 1)[1]},
             key=str.lower,
         )
-        regular: list[dict[str, Any]] = []
-        comp_artists: list[str] = []
-        for n in all_names:
-            if is_compilation_artist(n):
-                comp_artists.append(n)
-            else:
-                regular.append({"name": n})
-
+        regular = [{"name": n} for n in all_names if not is_compilation_artist(n)]
+        comp_artists = [n for n in all_names if is_compilation_artist(n)]
         if comp_artists:
             comp_albums: set[tuple[str, str]] = set()
             for ca in comp_artists:
@@ -614,74 +837,25 @@ class MPDClient:
         return regular
 
     async def get_artist_albums(self, artist: str) -> list[dict[str, Any]]:
-        if artist == COMPILATIONS_ARTIST_KEY or is_compilation_artist(artist):
-            lines = await self._cmd("list albumartist")
-            comp_artists = [
-                l.split(": ", 1)[1]
-                for l in lines
-                if l.startswith("AlbumArtist: ")
-                and l.split(": ", 1)[1]
-                and is_compilation_artist(l.split(": ", 1)[1])
-            ]
-            seen: set[tuple[str, str]] = set()
-            out = []
-            for ca in comp_artists:
-                alb_lines = await self._cmd(f"list album albumartist {mpd_escape(ca)}")
-                for al in alb_lines:
-                    if not al.startswith("Album: "):
-                        continue
-                    alb = al.split(": ", 1)[1]
-                    if not alb:
-                        continue
-                    key = (ca.lower(), alb.lower())
-                    if key in seen:
-                        continue
-                    seen.add(key)
-                    tracks = await self.get_album_tracks(ca, alb)
-                    if not tracks:
-                        continue
-                    first = tracks[0]
-                    out.append(
-                        {
-                            "artist": ca,
-                            "album": alb,
-                            "year": first.get("date", "")[:4] if first.get("date") else "",
-                            "genre": first.get("genre", ""),
-                            "track_count": len(tracks),
-                            "total_duration": round(sum(t["duration"] for t in tracks), 2),
-                            "cover_file": first["file"],
-                            "format": first["format"],
-                            "is_hires": any(t["format"].get("is_hires") for t in tracks),
-                        }
-                    )
+        try:
+            cache = await self._load_library_cache()
+            if artist == COMPILATIONS_ARTIST_KEY or is_compilation_artist(artist):
+                out = [a for a in cache["albums"] if is_compilation_artist(a["artist"])]
+            else:
+                low = (artist or "").lower()
+                out = [a for a in cache["albums"] if a["artist"].lower() == low]
             out.sort(key=lambda a: (a["year"] or "0000", a["album"].lower()), reverse=True)
             return out
-
-        lines = await self._cmd(f"list album albumartist {mpd_escape(artist)}")
-        album_names = [l.split(": ", 1)[1] for l in lines if l.startswith("Album: ") and l.split(": ", 1)[1]]
-        out = []
-        for alb in album_names:
-            tracks = await self.get_album_tracks(artist, alb)
-            if not tracks:
-                continue
-            first = tracks[0]
-            out.append(
-                {
-                    "artist": artist,
-                    "album": alb,
-                    "year": first.get("date", "")[:4] if first.get("date") else "",
-                    "genre": first.get("genre", ""),
-                    "track_count": len(tracks),
-                    "total_duration": round(sum(t["duration"] for t in tracks), 2),
-                    "cover_file": first["file"],
-                    "format": first["format"],
-                    "is_hires": any(t["format"].get("is_hires") for t in tracks),
-                }
-            )
-        out.sort(key=lambda a: (a["year"] or "0000", a["album"].lower()), reverse=True)
-        return out
+        except Exception:
+            pass
+        return []
 
     async def list_genres(self) -> list[str]:
+        try:
+            cache = await self._load_library_cache()
+            return list(cache["genres"])
+        except Exception:
+            pass
         lines = await self._cmd("list genre")
         return sorted(
             {l.split(": ", 1)[1] for l in lines if l.startswith("Genre: ") and l.split(": ", 1)[1]},
@@ -764,10 +938,9 @@ class MPDClient:
         valid = [u for u in uris if u]
         if not valid:
             return
-        await self._cmd("clear")
-        for uri in valid:
-            await self._cmd(f"add {mpd_escape(uri)}")
-        await self._cmd(f"play {max(0, min(int(start_index), len(valid) - 1))}")
+        cmds = ["clear", *[f"add {mpd_escape(u)}" for u in valid]]
+        cmds.append(f"play {max(0, min(int(start_index), len(valid) - 1))}")
+        await self._cmd_list(cmds)
 
     async def play_radio(self, url: str, station: dict[str, Any] | None = None) -> None:
         clean_url = url.strip()

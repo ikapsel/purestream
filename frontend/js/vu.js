@@ -11,8 +11,24 @@ export class VUMeter {
     this.levelR = 0;
     this.peakL = 0;
     this.peakR = 0;
+    this.realL = 0;
+    this.realR = 0;
+    this.realPeakL = 0;
+    this.realPeakR = 0;
+    this.lastRealAt = 0;
     this.phase = 0;
     this.settleFrames = 0;
+  }
+
+  setRealLevels(l, r, pl, pr) {
+    this.realL = Math.max(0, Math.min(1, Number(l) || 0));
+    this.realR = Math.max(0, Math.min(1, Number(r) || 0));
+    this.realPeakL = Math.max(0, Math.min(1, Number(pl) || 0));
+    this.realPeakR = Math.max(0, Math.min(1, Number(pr) || 0));
+    this.lastRealAt = performance.now();
+    if (!this.rafId && (this.playing || this.realL > 0 || this.realR > 0 || this.levelL > 0 || this.levelR > 0)) {
+      this._tick();
+    }
   }
 
   setMode(mode) {
@@ -52,25 +68,37 @@ export class VUMeter {
     }
 
     if (this.playing) {
-      this.phase += 0.115;
-      // Musical envelope with subtle stereo spread
-      const envL =
-        0.52 +
-        0.21 * Math.sin(this.phase * 0.95) +
-        0.13 * Math.sin(this.phase * 2.17 + 0.4) +
-        0.11 * Math.random();
-      const envR =
-        0.5 +
-        0.22 * Math.sin(this.phase * 0.87 + 0.65) +
-        0.12 * Math.sin(this.phase * 2.03 + 1.1) +
-        0.11 * Math.random();
-      const targetL = Math.max(0.08, Math.min(0.98, envL));
-      const targetR = Math.max(0.08, Math.min(0.98, envR));
-      // Ballistic analog needle response (faster attack, smoother decay)
-      this.levelL += (targetL - this.levelL) * (targetL > this.levelL ? 0.22 : 0.1);
-      this.levelR += (targetR - this.levelR) * (targetR > this.levelR ? 0.22 : 0.1);
-      this.peakL = Math.max(this.levelL, this.peakL - 0.008);
-      this.peakR = Math.max(this.levelR, this.peakR - 0.008);
+      const usingReal = (performance.now() - this.lastRealAt) < 600;
+      let targetL;
+      let targetR;
+      if (usingReal) {
+        // Real Left/Right stereo RMS & Peak from MPD parallel FIFO tap
+        targetL = this.realL;
+        targetR = this.realR;
+        this.levelL += (targetL - this.levelL) * (targetL > this.levelL ? 0.38 : 0.16);
+        this.levelR += (targetR - this.levelR) * (targetR > this.levelR ? 0.38 : 0.16);
+        this.peakL = Math.max(this.realPeakL, this.peakL - 0.012);
+        this.peakR = Math.max(this.realPeakR, this.peakR - 0.012);
+      } else {
+        // Fallback envelope for Demo mode / AirPlay without FIFO
+        this.phase += 0.115;
+        const envL =
+          0.52 +
+          0.21 * Math.sin(this.phase * 0.95) +
+          0.13 * Math.sin(this.phase * 2.17 + 0.4) +
+          0.11 * Math.random();
+        const envR =
+          0.5 +
+          0.22 * Math.sin(this.phase * 0.87 + 0.65) +
+          0.12 * Math.sin(this.phase * 2.03 + 1.1) +
+          0.11 * Math.random();
+        targetL = Math.max(0.08, Math.min(0.98, envL));
+        targetR = Math.max(0.08, Math.min(0.98, envR));
+        this.levelL += (targetL - this.levelL) * (targetL > this.levelL ? 0.22 : 0.1);
+        this.levelR += (targetR - this.levelR) * (targetR > this.levelR ? 0.22 : 0.1);
+        this.peakL = Math.max(this.levelL, this.peakL - 0.008);
+        this.peakR = Math.max(this.levelR, this.peakR - 0.008);
+      }
       this._draw();
       this.rafId = requestAnimationFrame(() => this._tick());
     } else if (this.settleFrames > 0) {

@@ -43,3 +43,12 @@ audio_output {
     auto_format     "no"
     dop             "yes"
 }
+
+# Párhuzamos FIFO leágazás a VALÓS jobb/bal VU-méterhez (az ALSA bit-perfect jelet nem érinti!)
+audio_output {
+    type            "fifo"
+    name            "PureStream VU Meter FIFO"
+    path            "/tmp/mpd.fifo"
+    format          "44100:16:2"
+    always_on       "no"
+}

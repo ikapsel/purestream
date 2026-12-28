@@ -266,8 +266,8 @@ export class ZenModeController {
     if (this.trackLabelEl) {
       this.trackLabelEl.textContent = tr ? `${tr.artist || ''} — ${tr.title || ''}` : t('zen.no_track');
     }
-    if (this.iconPlayEl) this.iconPlayEl.hidden = this.isPlaying;
-    if (this.iconPauseEl) this.iconPauseEl.hidden = !this.isPlaying;
+    this.iconPlayEl?.toggleAttribute('hidden', this.isPlaying);
+    this.iconPauseEl?.toggleAttribute('hidden', !this.isPlaying);
 
     this.fallbackInfo = this._buildFallbackText(playerState, albumMeta, artistMeta);
     if (!this.parsedLrc.length && !this.plainText) {

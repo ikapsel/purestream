@@ -247,54 +247,144 @@ def is_mounted(mount_point: str) -> bool:
     return False
 
 
+def _build_cifs_options_list(mount: dict[str, Any]) -> tuple[list[str], bool]:
+    """Build CIFS mount options without duplicating user-supplied vers=/iocharset=/file_mode= flags."""
+    writable = bool(mount.get("writable", True))
+    rw_flag = "rw" if writable else "ro"
+    extra_tokens = [tok.strip() for tok in str(mount.get("options", "")).split(",") if tok.strip()]
+    extra_keys = {tok.split("=", 1)[0].strip().lower() for tok in extra_tokens}
+
+    opts = [rw_flag]
+    if "iocharset" not in extra_keys:
+        opts.append("iocharset=utf8")
+    if writable:
+        if "file_mode" not in extra_keys:
+            opts.append("file_mode=0666")
+        if "dir_mode" not in extra_keys:
+            opts.append("dir_mode=0777")
+    user = mount.get("username", "").strip()
+    pwd = mount.get("password", "")
+    if user:
+        if "username" not in extra_keys and "user" not in extra_keys:
+            opts.append(f"username={user}")
+        if "password" not in extra_keys and "pass" not in extra_keys:
+            opts.append(f"password={pwd}")
+    elif "guest" not in extra_keys and "username" not in extra_keys:
+        opts.append("guest")
+    opts.extend(extra_tokens)
+    has_vers = "vers" in extra_keys
+    return opts, has_vers
+
+
+def _redact_mount_options(opts: list[str]) -> str:
+    return ",".join(
+        "password=***" if o.lower().startswith(("password=", "pass=")) else o
+        for o in opts
+    )
+
+
 async def mount_nas_share(mount: dict[str, Any], demo_mode: bool = False) -> dict[str, Any]:
+    proto = mount["protocol"].lower()
+    extra_str = str(mount.get("options", "")).strip()
     if demo_mode or platform.system() != "Linux":
+        if proto in ("smb", "cifs"):
+            opts, has_vers = _build_cifs_options_list(mount)
+            if not has_vers:
+                opts.append("vers=auto")
+            used = _redact_mount_options(opts)
+        else:
+            used = extra_str or ("rw" if mount.get("writable", True) else "ro")
         return {
             "ok": True,
             "simulated": True,
-            "message": f"[Demo mód] A megosztás ({mount['host']}{mount['share_path']}) csatolása sikeresen szimulálva → {mount['mount_point']}.",
+            "used_options": used,
+            "message": f"[Demo mód] A megosztás ({mount['host']}/{mount['share_path'].lstrip('/')}) csatolása sikeresen szimulálva → {mount['mount_point']} ({used}).",
         }
 
-    mp = Path(mount["mount_point"])
-    mp.mkdir(parents=True, exist_ok=True)
-    proto = mount["protocol"].lower()
-    host = mount["host"].strip()
-    share = mount["share_path"].strip()
-    extra = mount.get("options", "").strip()
+    try:
+        mp = Path(mount["mount_point"])
+        try:
+            mp.mkdir(parents=True, exist_ok=True)
+        except PermissionError:
+            mk = await asyncio.to_thread(
+                subprocess.run,
+                ["sudo", "mkdir", "-p", str(mp)],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            if mk.returncode != 0:
+                return {
+                    "ok": False,
+                    "message": mk.stderr.strip()
+                    or mk.stdout.strip()
+                    or f"Nincs jogosultság a könyvtár létrehozásához: {mp}",
+                }
 
-    writable = bool(mount.get("writable", True))
-    rw_flag = "rw" if writable else "ro"
+        host = mount["host"].strip()
+        share = mount["share_path"].strip()
+        writable = bool(mount.get("writable", True))
+        rw_flag = "rw" if writable else "ro"
 
-    if proto in ("smb", "cifs"):
-        src = f"//{host}/{share.lstrip('/')}"
-        opts = [rw_flag, "vers=3.0", "iocharset=utf8"]
-        if writable:
-            opts.extend(["file_mode=0664", "dir_mode=0775"])
-        user = mount.get("username", "").strip()
-        pwd = mount.get("password", "")
-        if user:
-            opts.append(f"username={user}")
-            opts.append(f"password={pwd}")
+        # Unmount cleanly if already mounted so remounting after edits never fails
+        if is_mounted(str(mp)):
+            await asyncio.to_thread(
+                subprocess.run, ["sudo", "umount", str(mp)], capture_output=True, text=True, timeout=15
+            )
+
+        if proto in ("smb", "cifs"):
+            src = f"//{host}/{share.lstrip('/')}"
+            base_opts, has_vers = _build_cifs_options_list(mount)
+            attempts: list[list[str]] = (
+                [base_opts]
+                if has_vers
+                else [
+                    base_opts,
+                    [*base_opts, "vers=3.0"],
+                    [*base_opts, "vers=2.1"],
+                    [*base_opts, "vers=1.0"],
+                ]
+            )
+            last_err = ""
+            for opts in attempts:
+                cmd = ["sudo", "mount", "-t", "cifs", src, str(mp), "-o", ",".join(opts)]
+                proc = await asyncio.to_thread(
+                    subprocess.run, cmd, capture_output=True, text=True, timeout=20
+                )
+                if proc.returncode == 0:
+                    used = _redact_mount_options(opts)
+                    return {
+                        "ok": True,
+                        "used_options": used,
+                        "message": f"Sikeresen csatolva: {mp} ({used})",
+                    }
+                last_err = proc.stderr.strip() or proc.stdout.strip() or "Csatolási hiba"
+            return {
+                "ok": False,
+                "used_options": _redact_mount_options(attempts[-1]),
+                "message": last_err or "Csatolási hiba",
+            }
+        elif proto == "nfs":
+            src = f"{host}:/{share.lstrip('/')}"
+            extra_tokens = [tok.strip() for tok in extra_str.split(",") if tok.strip()]
+            opts = [rw_flag, "soft", "intr", "timeo=100", *extra_tokens]
+            cmd = ["sudo", "mount", "-t", "nfs", "-o", ",".join(opts), src, str(mp)]
+            proc = await asyncio.to_thread(
+                subprocess.run, cmd, capture_output=True, text=True, timeout=20
+            )
+            used = ",".join(opts)
+            if proc.returncode == 0:
+                return {"ok": True, "used_options": used, "message": f"Sikeresen csatolva: {mp}"}
+            return {
+                "ok": False,
+                "used_options": used,
+                "message": proc.stderr.strip() or proc.stdout.strip() or "Csatolási hiba",
+            }
         else:
-            opts.append("guest")
-        if extra:
-            opts.append(extra)
-        cmd = ["sudo", "mount", "-t", "cifs", src, str(mp), "-o", ",".join(opts)]
-    elif proto == "nfs":
-        src = f"{host}:/{share.lstrip('/')}"
-        opts = [rw_flag, "soft", "intr", "timeo=100"]
-        if extra:
-            opts.append(extra)
-        cmd = ["sudo", "mount", "-t", "nfs", "-o", ",".join(opts), src, str(mp)]
-    else:
-        return {"ok": False, "message": f"Ismeretlen protokoll: {proto}"}
-
-    proc = await asyncio.to_thread(
-        subprocess.run, cmd, capture_output=True, text=True, timeout=20
-    )
-    if proc.returncode == 0:
-        return {"ok": True, "message": f"Sikeresen csatolva: {mp}"}
-    return {"ok": False, "message": proc.stderr.strip() or proc.stdout.strip() or "Csatolási hiba"}
+            return {"ok": False, "message": f"Ismeretlen protokoll: {proto}"}
+    except Exception as exc:
+        log.exception("NAS mount error for %s", mount.get("mount_point"))
+        return {"ok": False, "message": str(exc) or "Csatolási hiba"}
 
 
 async def unmount_nas_share(mount: dict[str, Any], demo_mode: bool = False) -> dict[str, Any]:
@@ -304,13 +394,17 @@ async def unmount_nas_share(mount: dict[str, Any], demo_mode: bool = False) -> d
             "simulated": True,
             "message": f"[Demo mód] A megosztás leválasztása szimulálva: {mount['mount_point']}.",
         }
-    cmd = ["sudo", "umount", mount["mount_point"]]
-    proc = await asyncio.to_thread(
-        subprocess.run, cmd, capture_output=True, text=True, timeout=15
-    )
-    if proc.returncode == 0:
-        return {"ok": True, "message": f"Sikeresen leválasztva: {mount['mount_point']}"}
-    return {"ok": False, "message": proc.stderr.strip() or "Leválasztási hiba"}
+    try:
+        cmd = ["sudo", "umount", mount["mount_point"]]
+        proc = await asyncio.to_thread(
+            subprocess.run, cmd, capture_output=True, text=True, timeout=15
+        )
+        if proc.returncode == 0:
+            return {"ok": True, "message": f"Sikeresen leválasztva: {mount['mount_point']}"}
+        return {"ok": False, "message": proc.stderr.strip() or "Leválasztási hiba"}
+    except Exception as exc:
+        log.exception("NAS unmount error for %s", mount.get("mount_point"))
+        return {"ok": False, "message": str(exc) or "Leválasztási hiba"}
 
 
 async def safe_power_action(action: str, demo_mode: bool = False) -> dict[str, Any]:

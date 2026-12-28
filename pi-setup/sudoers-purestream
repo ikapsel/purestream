@@ -1,2 +1,2 @@
 # PureStream minimális jogosultságok (NAS csatolás, szolgáltatás újraindítás, biztonságos leállítás UcPi előtt)
-purestream ALL=(ALL) NOPASSWD: /bin/mount, /usr/bin/mount, /bin/umount, /usr/bin/umount, /sbin/poweroff, /usr/sbin/poweroff, /sbin/reboot, /usr/sbin/reboot, /bin/systemctl restart mpd, /usr/bin/systemctl restart mpd, /bin/systemctl restart shairport-sync, /usr/bin/systemctl restart shairport-sync
+purestream ALL=(ALL) NOPASSWD: /bin/mkdir, /usr/bin/mkdir, /bin/mount, /usr/bin/mount, /bin/umount, /usr/bin/umount, /sbin/poweroff, /usr/sbin/poweroff, /sbin/reboot, /usr/sbin/reboot, /bin/systemctl restart mpd, /usr/bin/systemctl restart mpd, /bin/systemctl restart shairport-sync, /usr/bin/systemctl restart shairport-sync

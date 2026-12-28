@@ -33,6 +33,7 @@ class AppConfig:
     music_dir: str = "/mnt/nas"
     data_dir: str = "./data"
     shairport_metadata_pipe: str = "/tmp/shairport-sync-metadata"
+    mpd_fifo_path: str = "/tmp/mpd.fifo"
     demo_mode: bool = False
     bit_perfect_fixed_volume: bool = True
     language: str = "hu"

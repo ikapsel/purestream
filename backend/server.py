@@ -41,8 +41,19 @@ from .system import (
     safe_power_action,
     unmount_nas_share,
 )
+from .vu_tap import VUMeterTap
 
 log = logging.getLogger("purestream.server")
+
+
+class _RevalidatingStaticFiles(StaticFiles):
+    """Ensure browsers always revalidate frontend assets (.js/.css/.html/sw.js)."""
+
+    async def get_response(self, path: str, scope: Any) -> Response:
+        resp = await super().get_response(path, scope)
+        if path.endswith((".js", ".css", ".html", ".json")) or path == "":
+            resp.headers["Cache-Control"] = "no-cache"
+        return resp
 
 
 class PureStreamHub:
@@ -90,6 +101,7 @@ class PureStreamHub:
         self.replay_gain_mode: str = "off"
         self.ws_clients: set[WebSocket] = set()
         self._sync_task: asyncio.Task[None] | None = None
+        self._boot_mount_task: asyncio.Task[None] | None = None
         self._stopping = False
 
         if config.demo_mode:
@@ -108,6 +120,11 @@ class PureStreamHub:
             pipe_path=config.shairport_metadata_pipe,
             on_change=self._on_shairport_change,
         )
+        self.vu_tap = VUMeterTap(
+            fifo_path=config.mpd_fifo_path,
+            has_clients=lambda: bool(self.ws_clients),
+            on_levels=self._on_vu_levels,
+        )
         self._last_state: dict[str, Any] = {}
 
     async def start(self) -> None:
@@ -118,8 +135,53 @@ class PureStreamHub:
             await self._seed_demo_playlists()
         if not self.config.demo_mode:
             await self.shairport.start()
+            await self.vu_tap.start()
+            self._boot_mount_task = asyncio.create_task(
+                self._auto_mount_nas_on_boot(), name="nas-boot-mount"
+            )
         await self.scheduler.start()
         self._sync_task = asyncio.create_task(self._periodic_sync(), name="ws-sync")
+
+    async def _auto_mount_nas_on_boot(self) -> None:
+        """Automatically mount enabled NAS shares after Raspberry Pi boot with retries."""
+        try:
+            mounts = await self.db.list_nas_mounts()
+        except Exception as exc:
+            log.debug("Failed to list NAS mounts on boot: %s", exc)
+            return
+        enabled = [m for m in mounts if m.get("enabled", True)]
+        if not enabled:
+            return
+        mounted_any = False
+        for m in enabled:
+            if self._stopping:
+                return
+            mp = str(m.get("mount_point") or "")
+            if mp and is_mounted(mp):
+                continue
+            for attempt in range(1, 4):
+                if self._stopping:
+                    return
+                res = await mount_nas_share(m, demo_mode=False)
+                if res.get("ok"):
+                    log.info("Auto-mounted NAS '%s' on attempt %d: %s", m.get("name"), attempt, mp)
+                    mounted_any = True
+                    break
+                log.warning(
+                    "Auto-mount NAS '%s' attempt %d/3 failed: %s",
+                    m.get("name"),
+                    attempt,
+                    res.get("message"),
+                )
+                if attempt < 3:
+                    await asyncio.sleep(5.0)
+        if mounted_any and not self._stopping:
+            if hasattr(self.player, "invalidate_library_cache"):
+                self.player.invalidate_library_cache()
+            try:
+                await self.player.update_db()
+            except Exception as exc:
+                log.debug("Post-automount MPD update failed: %s", exc)
 
     async def _seed_demo_playlists(self) -> None:
         existing = await self.db.list_playlists()
@@ -266,6 +328,12 @@ class PureStreamHub:
 
     async def stop(self) -> None:
         self._stopping = True
+        if self._boot_mount_task:
+            self._boot_mount_task.cancel()
+            try:
+                await self._boot_mount_task
+            except asyncio.CancelledError:
+                pass
         if self._sync_task:
             self._sync_task.cancel()
             try:
@@ -273,6 +341,7 @@ class PureStreamHub:
             except asyncio.CancelledError:
                 pass
         await self.scheduler.stop()
+        await self.vu_tap.stop()
         await self.shairport.stop()
         await self.player.stop()
         await self.cue_splitter.close()
@@ -386,6 +455,9 @@ class PureStreamHub:
     async def _on_shairport_change(self) -> None:
         state = await self.get_full_state()
         await self.broadcast({"type": "state", "data": state, "subsystems": ["airplay"]})
+
+    async def _on_vu_levels(self, l: float, r: float, pl: float, pr: float) -> None:
+        await self.broadcast({"type": "vu", "l": l, "r": r, "pl": pl, "pr": pr})
 
     async def _periodic_sync(self) -> None:
         while not self._stopping:
@@ -1390,8 +1462,17 @@ def create_app(config: AppConfig) -> Starlette:
         if protocol not in ("smb", "cifs", "nfs"):
             return JSONResponse({"error": "Csak SMB/CIFS vagy NFS támogatott"}, status_code=400)
         mount_id = str(body.get("id") or uuid.uuid4().hex[:8])
+        existing = await hub.db.get_nas_mount(mount_id) if body.get("id") else None
         safe_slug = "".join(c if c.isalnum() else "_" for c in name.lower()).strip("_") or mount_id
-        mount_point = str(body.get("mount_point") or f"/mnt/nas/{safe_slug}")
+        mount_point = str(
+            body.get("mount_point")
+            or (existing["mount_point"] if existing else f"/mnt/nas/{safe_slug}")
+        )
+        incoming_pass = str(body.get("password", ""))
+        if existing and body.get("keep_password") and incoming_pass == "":
+            password = existing.get("password", "")
+        else:
+            password = incoming_pass
         item = {
             "id": mount_id,
             "name": name,
@@ -1400,8 +1481,8 @@ def create_app(config: AppConfig) -> Starlette:
             "share_path": share_path,
             "mount_point": mount_point,
             "username": str(body.get("username", "")),
-            "password": str(body.get("password", "")),
-            "options": str(body.get("options", "")),
+            "password": password,
+            "options": str(body.get("options", "")).strip(),
             "enabled": bool(body.get("enabled", True)),
             "writable": bool(body.get("writable", True)),
         }
@@ -1423,6 +1504,8 @@ def create_app(config: AppConfig) -> Starlette:
         if res.get("ok"):
             await _maybe_auto_split_cue()
             await hub.player.update_db()
+        else:
+            res["error"] = res.get("message", "Csatolási hiba")
         return JSONResponse(res, status_code=200 if res.get("ok") else 500)
 
     async def api_nas_unmount(req: Request) -> JSONResponse:
@@ -1431,6 +1514,8 @@ def create_app(config: AppConfig) -> Starlette:
         if not item:
             return JSONResponse({"error": "Megosztás nem található"}, status_code=404)
         res = await unmount_nas_share(item, demo_mode=hub.config.demo_mode)
+        if not res.get("ok"):
+            res["error"] = res.get("message", "Leválasztási hiba")
         return JSONResponse(res, status_code=200 if res.get("ok") else 500)
 
     async def api_system_info(_req: Request) -> JSONResponse:
@@ -1678,7 +1763,7 @@ def create_app(config: AppConfig) -> Starlette:
         Route("/api/health/scan", api_health_scan, methods=["POST"]),
         Route("/api/health/cancel", api_health_cancel, methods=["POST"]),
         Route("/", spa_index),
-        Mount("/", StaticFiles(directory=str(frontend_dir), html=True), name="static"),
+        Mount("/", _RevalidatingStaticFiles(directory=str(frontend_dir), html=True), name="static"),
     ]
 
     return Starlette(debug=False, routes=routes, lifespan=lifespan)

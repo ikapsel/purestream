@@ -1,4 +1,4 @@
-const CACHE_NAME = 'purestream-shell-v19';
+const CACHE_NAME = 'purestream-shell-v24';
 const SHELL_ASSETS = [
   '/',
   '/manifest.json',
@@ -17,7 +17,18 @@ const SHELL_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS)).catch(() => {})
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        Promise.all(
+          SHELL_ASSETS.map((url) =>
+            fetch(new Request(url, { cache: 'no-cache' }))
+              .then((resp) => (resp.ok ? cache.put(url, resp) : null))
+              .catch(() => {})
+          )
+        )
+      )
+      .catch(() => {})
   );
   self.skipWaiting();
 });
@@ -36,10 +47,13 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/') || url.pathname === '/ws') {
     return;
   }
+  if (event.request.method !== 'GET') {
+    return;
+  }
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((resp) => {
-        if (resp.ok && event.request.method === 'GET') {
+        if (resp.ok) {
           const clone = resp.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
         }
