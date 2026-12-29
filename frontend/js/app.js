@@ -303,6 +303,18 @@ function updateSeekDisplays(elapsed, duration) {
       mobSeek.value = String(isLive ? 100 : dur > 0 ? elap : 0);
       syncSliderVars(mobSeek);
     }
+
+    // Track turntable tonearm across vinyl grooves during playback
+    const armGroup = document.querySelector('.tonearm-pivot-group');
+    if (armGroup && dur > 0 && !isLive) {
+      const ratio = Math.min(1, Math.max(0, elap / dur));
+      const deg = 31 + ratio * 21;
+      const prevDeg = Number(armGroup.dataset.deg || 0);
+      if (!prevDeg || Math.abs(deg - prevDeg) >= 0.2) {
+        armGroup.dataset.deg = deg.toFixed(1);
+        armGroup.style.setProperty('--tonearm-play-deg', `${deg.toFixed(1)}deg`);
+      }
+    }
   }
 }
 
@@ -633,6 +645,105 @@ async function renderView() {
   }
 }
 
+function buildVinylTurntableStageHtml(cov, albumAlt, progressRatio = 0) {
+  const clamped = Math.min(1, Math.max(0, Number(progressRatio) || 0));
+  const deg = (31 + clamped * 21).toFixed(1);
+  return `
+    <div class="vinyl-scene-stage">
+      <div class="turntable-plinth" aria-hidden="true">
+        <div class="turntable-platter">
+          <div class="turntable-strobe-rim"></div>
+          <div class="vinyl-disc">
+            <div class="vinyl-label" style="background-image:url('${esc(cov)}')"></div>
+            <div class="vinyl-spindle"></div>
+          </div>
+        </div>
+
+        <div class="turntable-power-btn">
+          <span class="turntable-led"></span>
+          <span>START</span>
+        </div>
+        <div class="turntable-speed-ind">
+          <span class="is-on">33</span>
+          <span>45</span>
+        </div>
+        <div class="turntable-pitch-slot">
+          <span class="turntable-pitch-knob"></span>
+        </div>
+
+        <svg class="turntable-arm-svg" viewBox="0 0 440 340" aria-hidden="true">
+          <defs>
+            <linearGradient id="tt-metal" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#f3efe8"/>
+              <stop offset="42%" stop-color="#b8aea0"/>
+              <stop offset="78%" stop-color="#6e655c"/>
+              <stop offset="100%" stop-color="#e2d9cb"/>
+            </linearGradient>
+            <linearGradient id="tt-copper" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#8e5226"/>
+              <stop offset="45%" stop-color="#f0b77f"/>
+              <stop offset="100%" stop-color="#6e3a16"/>
+            </linearGradient>
+            <radialGradient id="tt-gimbal" cx="38%" cy="34%" r="65%">
+              <stop offset="0%" stop-color="#5a5047"/>
+              <stop offset="55%" stop-color="#221b16"/>
+              <stop offset="100%" stop-color="#0d0907"/>
+            </radialGradient>
+            <filter id="tt-arm-shadow" x="-30%" y="-20%" width="160%" height="160%">
+              <feDropShadow dx="4" dy="8" stdDeviation="4.5" flood-color="#000" flood-opacity="0.62"/>
+            </filter>
+          </defs>
+
+          <!-- Fixed armrest & gimbal mount -->
+          <g class="turntable-armrest">
+            <rect x="369" y="227" width="14" height="10" rx="3" fill="#231c17" stroke="rgba(255,220,180,0.22)" stroke-width="1"/>
+            <path d="M368 230 h16 v4 c0 2 -2 3 -4 3 h-8 c-2 0 -4 -1 -4 -3 z" fill="none" stroke="#c8beb2" stroke-width="1.2"/>
+          </g>
+          <circle cx="376" cy="84" r="34" fill="url(#tt-gimbal)" stroke="rgba(240,188,136,0.28)" stroke-width="1.2"/>
+          <circle cx="376" cy="84" r="24" fill="#17110d" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+
+          <!-- Articulated S-shaped tonearm -->
+          <g class="tonearm-pivot-group" data-deg="${deg}" style="transform-origin:376px 84px;--tonearm-play-deg:${deg}deg" filter="url(#tt-arm-shadow)">
+            <!-- Counterweight -->
+            <rect x="362" y="34" width="28" height="24" rx="4" fill="url(#tt-metal)" stroke="#241c16" stroke-width="1"/>
+            <rect x="362" y="42" width="28" height="4" fill="#1c1612" opacity="0.72"/>
+            <rect x="372" y="57" width="8" height="22" rx="2" fill="url(#tt-metal)"/>
+            <!-- S-shaped arm tube -->
+            <path d="M376 84 C376 124, 392 146, 388 182 C384 214, 366 236, 376 266"
+                  fill="none" stroke="#18120e" stroke-width="7.2" stroke-linecap="round"/>
+            <path d="M376 84 C376 124, 392 146, 388 182 C384 214, 366 236, 376 266"
+                  fill="none" stroke="url(#tt-metal)" stroke-width="4.8" stroke-linecap="round"/>
+            <!-- Collar -->
+            <rect x="370.5" y="258" width="11" height="8" rx="1.5" fill="url(#tt-copper)" stroke="#1b120b" stroke-width="0.8"/>
+            <!-- Angled headshell + finger lift + cartridge -->
+            <g transform="translate(376 265) rotate(16)">
+              <path d="M5 10 L17 13" stroke="url(#tt-metal)" stroke-width="2" stroke-linecap="round"/>
+              <rect x="-7.5" y="0" width="15" height="28" rx="2.5" fill="#1c1612" stroke="rgba(240,188,136,0.38)" stroke-width="1"/>
+              <rect x="-5" y="4" width="10" height="3" rx="1" fill="url(#tt-copper)"/>
+              <line x1="-2.8" y1="11" x2="-2.8" y2="21" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" stroke-linecap="round"/>
+              <line x1="2.8" y1="11" x2="2.8" y2="21" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" stroke-linecap="round"/>
+              <circle cx="0" cy="24.5" r="2.2" fill="#f0b27a"/>
+            </g>
+            <!-- Gimbal center cap -->
+            <circle cx="376" cy="84" r="15" fill="url(#tt-metal)" stroke="#231a13" stroke-width="1.5"/>
+            <circle cx="376" cy="84" r="8" fill="#1d1510" stroke="rgba(240,188,136,0.45)" stroke-width="1"/>
+            <circle cx="376" cy="84" r="2.8" fill="#d9a441"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="vinyl-jacket-area">
+        <div class="vinyl-paper-sleeve" aria-hidden="true">
+          <div class="vinyl-paper-hole"></div>
+        </div>
+        <div class="vinyl-jacket-cover">
+          <img src="${esc(cov)}" alt="${esc(albumAlt)}">
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function buildVacuumTubesHtml() {
   const singleTube = (id) => `
     <svg class="vacuum-tube-svg" viewBox="0 0 80 128" aria-hidden="true">
@@ -863,14 +974,16 @@ function renderNowPlaying(force = true) {
     : '';
   const dspOn = Boolean(d?.dsp?.enabled);
 
+  const initialProg = dur > 0 ? Math.min(1, Math.max(0, elap / dur)) : 0.18;
   root.innerHTML = `
-    <section class="np-hero ${isPlaying ? 'is-playing' : ''}">
-      <div class="np-cover-stage ${showVinyl ? 'has-vinyl' : ''}">
-        ${showVinyl ? `<div class="vinyl-disc" aria-hidden="true"><div class="vinyl-label" style="background-image:url('${esc(cov)}')"></div></div>` : ''}
-        <div class="np-cover-wrap">
-          <img src="${esc(cov)}" alt="${esc(track?.album || 'Borító')}">
-        </div>
-      </div>
+    <section class="np-hero ${showVinyl ? 'has-turntable' : ''} ${isPlaying ? 'is-playing' : ''}">
+      ${showVinyl
+        ? buildVinylTurntableStageHtml(cov, track?.album || 'Borító', initialProg)
+        : `<div class="np-cover-stage">
+            <div class="np-cover-wrap">
+              <img src="${esc(cov)}" alt="${esc(track?.album || 'Borító')}">
+            </div>
+          </div>`}
       <div class="np-meta">
         <div class="np-eyebrow">
           ${fmt.badge ? `<span class="tech-badge ${fmt.is_hires ? 'hires' : ''}">${esc(fmt.badge)}</span>` : ''}
