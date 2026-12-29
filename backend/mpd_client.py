@@ -122,7 +122,44 @@ def _split_catalog_suffix(album: str) -> tuple[str, str, int, str] | None:
 
 
 def _album_title_prefix(album: str) -> str:
-    return re.split(r"[:\(]", (album or "").strip(), maxsplit=1)[0].strip()
+    raw = (album or "").strip()
+    return re.split(r"[:\(\[]|\s+[-–]\s+", raw, maxsplit=1)[0].strip(" .:-–")
+
+
+def _album_title_skeleton(album: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", (album or "").lower())
+
+
+def _shared_merged_title(titles: list[str], fallback_prefix: str) -> str:
+    cleaned = [str(t or "").strip() for t in titles if str(t or "").strip()]
+    if not cleaned:
+        return fallback_prefix
+    first = cleaned[0]
+    first_low = first.lower()
+    common_len = len(first)
+    for t in cleaned[1:]:
+        tl = t.lower()
+        limit = min(common_len, len(tl))
+        i = 0
+        while i < limit and first_low[i] == tl[i]:
+            i += 1
+        common_len = i
+    cand = first[:common_len]
+    # Drop any unclosed trailing (...) or [...] group
+    while cand.count("(") > cand.count(")"):
+        idx = cand.rfind("(")
+        if idx == -1:
+            break
+        cand = cand[:idx]
+    while cand.count("[") > cand.count("]"):
+        idx = cand.rfind("[")
+        if idx == -1:
+            break
+        cand = cand[:idx]
+    cand = cand.rstrip(" :–-.,")
+    if len(cand) < len(fallback_prefix):
+        return fallback_prefix
+    return cand
 
 
 def is_compilation_artist(name: str) -> bool:
@@ -604,7 +641,8 @@ class MPDClient:
                     has_explicit_disc = True
                 else:
                     eff_disc = tag_disc or 1
-                    if tag_disc is not None and tag_disc > 1:
+                    raw_disc_str = str(tr.get("disc") or "")
+                    if (tag_disc is not None and tag_disc > 1) or "/" in raw_disc_str:
                         has_explicit_disc = True
 
                 tr["disc"] = str(eff_disc)
@@ -880,6 +918,35 @@ class MPDClient:
                 pass0_entries.append(ent)
             resolved_entries = pass0_entries
 
+            # Pass 0.5: collapse minor punctuation/spacing variants in the exact same folder
+            # e.g. Yello 'Time Lab' vs 'Timelab', Gary Moore 'Have Some Moore: ...' vs '. ...'
+            p05_map: dict[tuple[str, str, str], dict[str, Any]] = {}
+            p05_entries: list[dict[str, Any]] = []
+            for ent in resolved_entries:
+                skel = _album_title_skeleton(ent["alb"])
+                if ent["artist_bucket"] and ent["root_dir"] and len(skel) >= 4:
+                    p05_key = (ent["artist_bucket"], ent["root_dir"].lower(), skel)
+                    existing = p05_map.get(p05_key)
+                    if existing is not None:
+                        if len(ent["tracks"]) > len(existing["tracks"]) or (
+                            len(ent["tracks"]) == len(existing["tracks"])
+                            and len(ent["alb"]) > len(existing["alb"])
+                        ):
+                            existing["alb"] = ent["alb"]
+                            existing["key"] = ent["key"]
+                        existing["tracks"].extend(ent["tracks"])
+                        existing["disc_nums"].update(ent["disc_nums"])
+                        existing["has_explicit_disc"] = (
+                            existing["has_explicit_disc"] or ent["has_explicit_disc"]
+                        )
+                        if ent["has_explicit_aa"] and not existing["has_explicit_aa"]:
+                            existing["has_explicit_aa"] = True
+                            existing["aa"] = ent["aa"]
+                        continue
+                    p05_map[p05_key] = ent
+                p05_entries.append(ent)
+            resolved_entries = p05_entries
+
             # Pass A: merge sequential catalog-numbered box sets in the same folder
             # e.g. Oasis Morning Glory (SICP 4152), (SICP 4153), (SICP 4154)
             cat_buckets: dict[tuple[str, str, str, str], list[tuple[int, int, str, str, str]]] = {}
@@ -933,39 +1000,49 @@ class MPDClient:
                     }
                 )
 
-            # Pass B: merge same-folder deluxe editions with distinct disc numbers & shared title prefix
-            # e.g. Paul McCartney Flowers In The Dirt (2017 Remastered Album) (Disc 1) .. (Disc 4)
-            deluxe_buckets: dict[tuple[str, str, str], list[tuple[int, int, str]]] = {}
+            # Pass B: merge same-folder deluxe editions with disjoint disc numbers & shared title prefix
+            # e.g. U2 Achtung Baby (30th Anniversary Edition) Disc 1 + Discs 2-4, Paul McCartney Flowers In The Dirt
+            deluxe_buckets: dict[tuple[str, str, str], list[tuple[int, str]]] = {}
             for idx, entry in enumerate(resolved_entries):
                 if idx in merged_indices:
                     continue
-                if not entry["root_dir"] or not entry["has_explicit_disc"]:
+                if not entry["root_dir"] or not entry["artist_bucket"]:
                     continue
-                if len(entry["disc_nums"]) != 1:
-                    continue
-                disc_num = next(iter(entry["disc_nums"]))
                 prefix = _album_title_prefix(entry["alb"])
-                if len(prefix) < 6:
+                if len(prefix) < 2:
                     continue
                 dkey = (entry["artist_bucket"], entry["root_dir"].lower(), prefix.lower())
-                deluxe_buckets.setdefault(dkey, []).append((idx, disc_num, prefix))
+                deluxe_buckets.setdefault(dkey, []).append((idx, prefix))
 
             for items in deluxe_buckets.values():
                 if len(items) < 2:
                     continue
-                if len({it[1] for it in items}) != len(items):
+                ents = [resolved_entries[e_idx] for e_idx, _pref in items]
+                if not any(ent["has_explicit_disc"] for ent in ents):
                     continue
-                items.sort(key=lambda x: x[1])
-                first_entry = resolved_entries[items[0][0]]
-                shared_title = items[0][2]
+                all_discs: set[int] = set()
+                total_disc_count = 0
+                for ent in ents:
+                    total_disc_count += len(ent["disc_nums"])
+                    all_discs.update(ent["disc_nums"])
+                if len(all_discs) < 2 or total_disc_count != len(all_discs):
+                    continue
+                items.sort(key=lambda x: min(resolved_entries[x[0]]["disc_nums"]))
+                ents_sorted = [resolved_entries[e_idx] for e_idx, _pref in items]
+                first_entry = ents_sorted[0]
+                prefix = items[0][1]
+                shared_title = _shared_merged_title([e["alb"] for e in ents_sorted], prefix)
                 combined_tracks = []
-                for e_idx, disc_num, pref in items:
+                for e_idx, _pref in items:
                     ent = resolved_entries[e_idx]
                     merged_indices.add(e_idx)
-                    remainder = ent["alb"][len(pref) :].strip(" :–-()")
+                    remainder = ent["alb"][len(shared_title) :].strip(" :–-()[]")
                     for t in ent["tracks"]:
-                        t["disc"] = str(disc_num)
-                        if not t.get("disc_subtitle") and remainder:
+                        if (
+                            not t.get("disc_subtitle")
+                            and len(ent["disc_nums"]) == 1
+                            and remainder
+                        ):
                             t["disc_subtitle"] = remainder
                         combined_tracks.append(t)
                 final_entries.append(
