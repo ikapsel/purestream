@@ -6,7 +6,7 @@ import {
   coverUrl,
   formatTime,
   radioLogoUrl,
-} from './api.js?v=29';
+} from './api.js?v=31';
 import {
   LANGUAGE_OPTIONS,
   applyStaticI18n,
@@ -14,7 +14,7 @@ import {
   getLang,
   setLang,
   t,
-} from './i18n.js?v=30';
+} from './i18n.js?v=31';
 import { LyricsController } from './lyrics.js';
 import {
   DEFAULT_THEME,
@@ -1190,6 +1190,7 @@ async function renderAlbumDetailView(artist, album) {
           <button type="button" class="btn" id="album-info-modal">${esc(t('alb.detailed_info'))}</button>
           ${trRes.has_extras ? `<button type="button" class="btn" id="album-booklet-btn">${esc(t('bk.title'))}</button>` : ''}
           <button type="button" class="btn" id="album-refresh-cover">${esc(t('alb.refresh_cover'))}</button>
+          <button type="button" class="btn" id="album-search-cover">${esc(t('alb.search_cover'))}</button>
         </div>
       </div>
     </div>
@@ -1238,6 +1239,7 @@ async function renderAlbumDetailView(artist, album) {
   document.getElementById('album-zen-btn')?.addEventListener('click', () => zen.open());
   document.getElementById('album-info-modal')?.addEventListener('click', () => openInfoDialog(artist, album));
   document.getElementById('album-booklet-btn')?.addEventListener('click', () => openBookletDialog(artist, album, first?.file || ''));
+  document.getElementById('album-search-cover')?.addEventListener('click', () => openCoverSearchDialog(artist, album, first?.file || ''));
   document.getElementById('album-refresh-cover')?.addEventListener('click', async (ev) => {
     const btn = ev.currentTarget;
     btn.disabled = true;
@@ -1249,13 +1251,7 @@ async function renderAlbumDetailView(artist, album) {
       } else {
         toast(t('toast.cover_not_found'));
       }
-      const track = state.player?.track;
-      if (track && state.player?.source !== 'airplay') {
-        const cov = coverUrl(track, false);
-        el('pb-cover').src = cov;
-        el('pb-cover').dataset.src = cov;
-        el('ambient-bg').style.backgroundImage = `url("${cov}")`;
-      }
+      refreshUiAfterCoverChange(artist, album, first?.file || '');
       renderAlbumDetailView(artist, album);
     } catch (err) {
       toast(t('common.error', { msg: err.message }));
@@ -3836,6 +3832,175 @@ async function openDspDialog() {
   renderDspDialogUI();
 }
 
+function refreshUiAfterCoverChange(artist, album, file = '') {
+  if (
+    state.view === 'album-detail' &&
+    state.selectedAlbum &&
+    state.selectedAlbum.album === album &&
+    state.selectedAlbum.artist === artist
+  ) {
+    const detImg = document.querySelector('.detail-cover');
+    if (detImg) detImg.src = coverUrl({ artist, album, file }, false, true);
+  }
+
+  const cur = state.player?.track;
+  const curArtist = cur ? (cur.album_artist || cur.artist) : '';
+  if (cur && state.player?.source !== 'airplay' && cur.album === album && curArtist === artist) {
+    const cov = coverUrl(cur, false, true);
+    const pbCover = el('pb-cover');
+    if (pbCover) {
+      pbCover.dataset.src = cov;
+      pbCover.src = cov;
+    }
+    const ambBg = el('ambient-bg');
+    if (ambBg) ambBg.style.backgroundImage = `url("${cov}")`;
+    zen.updateState(state.player, cov, state.albumMeta, state.artistMeta);
+    if (state.view === 'now-playing') renderNowPlaying(true);
+  }
+}
+
+// --- Online Cover Art Search & Picker Dialog ---
+function _coverGoogleImagesUrl(query) {
+  const q = `${query || ''} album cover`.trim();
+  return `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(q)}`;
+}
+
+async function openCoverSearchDialog(artist, album, file = '') {
+  const dlg = el('cover-search-dialog');
+  const titleEl = el('cover-search-title');
+  const inputEl = el('cover-search-input');
+  const submitBtn = el('cover-search-submit');
+  const searchForm = el('cover-search-form');
+  const googleLink = el('cover-search-google');
+  const urlForm = el('cover-url-form');
+  const urlInput = el('cover-url-input');
+  const urlSubmit = el('cover-url-submit');
+  const uploadBtn = el('cover-upload-btn');
+  const uploadInput = el('cover-upload-file');
+  const resultsEl = el('cover-search-results');
+
+  if (!dlg || !inputEl || !resultsEl) return;
+
+  titleEl.textContent = `${t('cov.search_title')} — ${album}`;
+  const initialQuery = `${artist} ${album}`.trim();
+  inputEl.value = initialQuery;
+  urlInput.value = '';
+  uploadInput.value = '';
+  googleLink.href = _coverGoogleImagesUrl(initialQuery);
+  resultsEl.innerHTML = '';
+
+  let activeReqId = 0;
+
+  const updateGoogleLink = () => {
+    googleLink.href = _coverGoogleImagesUrl(inputEl.value.trim() || initialQuery);
+  };
+
+  const runSearch = async () => {
+    const q = inputEl.value.trim();
+    updateGoogleLink();
+    if (!q) return;
+    const reqId = ++activeReqId;
+    submitBtn.disabled = true;
+    resultsEl.innerHTML = `<div class="empty-state">${esc(t('cov.searching'))}</div>`;
+    try {
+      const data = await api.searchCovers(q, artist, album);
+      if (reqId !== activeReqId) return;
+      const items = data?.results || [];
+      if (!items.length) {
+        resultsEl.innerHTML = `<div class="empty-state">${esc(t('cov.search_empty'))}</div>`;
+        return;
+      }
+      resultsEl.innerHTML = `
+        <div class="cover-pick-grid">
+          ${items.map((it) => `
+            <div class="cover-pick-card">
+              <div class="cover-pick-thumb">
+                <img src="${esc(it.thumb_url || it.url)}" alt="${esc(it.title || album)}" loading="lazy" referrerpolicy="no-referrer">
+              </div>
+              <div class="cover-pick-title" title="${esc(it.title || '')}">${esc(it.title || album)}</div>
+              <div class="cover-pick-meta">
+                ${it.source ? `<span class="cover-pick-chip">${esc(it.source)}</span>` : ''}
+                ${it.size ? `<span class="cover-pick-chip muted">${esc(it.size)}</span>` : ''}
+              </div>
+              <button type="button" class="btn booklet-set-cover-btn" data-pick-cover-url="${esc(it.url)}" data-pick-cover-src="${esc(it.source || '')}">${esc(t('bk.set_cover'))}</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } catch (err) {
+      if (reqId !== activeReqId) return;
+      resultsEl.innerHTML = `<div class="empty-state">${esc(t('common.error', { msg: err.message }))}</div>`;
+    } finally {
+      if (reqId === activeReqId) submitBtn.disabled = false;
+    }
+  };
+
+  inputEl.oninput = updateGoogleLink;
+
+  searchForm.onsubmit = (ev) => {
+    ev.preventDefault();
+    runSearch();
+  };
+
+  resultsEl.onclick = async (ev) => {
+    const btn = ev.target.closest('[data-pick-cover-url]');
+    if (!btn) return;
+    const imgUrl = btn.dataset.pickCoverUrl;
+    const srcLabel = btn.dataset.pickCoverSrc || 'Internet';
+    btn.disabled = true;
+    try {
+      await api.setCoverFromUrl(artist, album, imgUrl);
+      bumpCoverVersion();
+      refreshUiAfterCoverChange(artist, album, file);
+      toast(t('toast.cover_updated', { src: srcLabel }));
+      if (dlg.open) dlg.close();
+    } catch (err) {
+      toast(t('common.error', { msg: err.message }));
+      btn.disabled = false;
+    }
+  };
+
+  urlForm.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const rawUrl = urlInput.value.trim();
+    if (!rawUrl) return;
+    urlSubmit.disabled = true;
+    try {
+      await api.setCoverFromUrl(artist, album, rawUrl);
+      bumpCoverVersion();
+      refreshUiAfterCoverChange(artist, album, file);
+      toast(t('toast.cover_updated', { src: 'URL' }));
+      if (dlg.open) dlg.close();
+    } catch (err) {
+      toast(t('common.error', { msg: err.message }));
+    } finally {
+      urlSubmit.disabled = false;
+    }
+  };
+
+  uploadBtn.onclick = () => uploadInput.click();
+  uploadInput.onchange = async () => {
+    const pickedFile = uploadInput.files?.[0];
+    if (!pickedFile) return;
+    uploadBtn.disabled = true;
+    try {
+      await api.uploadAlbumCover(artist, album, pickedFile);
+      bumpCoverVersion();
+      refreshUiAfterCoverChange(artist, album, file);
+      toast(t('bk.cover_set_ok', { name: pickedFile.name }));
+      if (dlg.open) dlg.close();
+    } catch (err) {
+      toast(t('common.error', { msg: err.message }));
+    } finally {
+      uploadBtn.disabled = false;
+      uploadInput.value = '';
+    }
+  };
+
+  if (!dlg.open) dlg.showModal();
+  runSearch();
+}
+
 // --- Digital Booklet & Artwork Scans Dialog ---
 async function openBookletDialog(artist, album, file = '') {
   const dlg = el('booklet-dialog');
@@ -3897,30 +4062,7 @@ async function openBookletDialog(artist, album, file = '') {
       btn.classList.add('btn-primary');
       btn.textContent = `✓ ${t('bk.set_cover')}`;
 
-      if (
-        state.view === 'album-detail' &&
-        state.selectedAlbum &&
-        state.selectedAlbum.album === album &&
-        state.selectedAlbum.artist === artist
-      ) {
-        const detImg = document.querySelector('.detail-cover');
-        if (detImg) detImg.src = coverUrl({ artist, album, file }, false, true);
-      }
-
-      const cur = state.player?.track;
-      const curArtist = cur ? (cur.album_artist || cur.artist) : '';
-      if (cur && state.player?.source !== 'airplay' && cur.album === album && curArtist === artist) {
-        const cov = coverUrl(cur, false, true);
-        const pbCover = el('pb-cover');
-        if (pbCover) {
-          pbCover.dataset.src = cov;
-          pbCover.src = cov;
-        }
-        const ambBg = el('ambient-bg');
-        if (ambBg) ambBg.style.backgroundImage = `url("${cov}")`;
-        zen.updateState(state.player, cov, state.albumMeta, state.artistMeta);
-        if (state.view === 'now-playing') renderNowPlaying(true);
-      }
+      refreshUiAfterCoverChange(artist, album, file);
     } catch (err) {
       toast(t('common.error', { msg: err.message }));
       btn.disabled = false;

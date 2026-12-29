@@ -44,7 +44,7 @@
   <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
   <link rel="apple-touch-icon" href="/icons/icon.svg">
   <link rel="stylesheet" href="/css/themes.css?v=22">
-  <link rel="stylesheet" href="/css/app.css?v=29">
+  <link rel="stylesheet" href="/css/app.css?v=31">
 </head>
 <body>
   <div id="ambient-bg" class="ambient-bg" aria-hidden="true"></div>
@@ -975,6 +975,33 @@
     </div>
   </dialog>
 
+  <!-- Online Cover Art Search & Picker Dialog -->
+  <dialog id="cover-search-dialog" class="ps-dialog wide" closedby="any" aria-labelledby="cover-search-title">
+    <div class="dialog-head">
+      <h1 id="cover-search-title" data-i18n="cov.search_title">Borító keresése online</h1>
+      <form method="dialog"><button type="submit" class="icon-btn" data-i18n-aria-label="common.close" aria-label="Bezárás">✕</button></form>
+    </div>
+    <div class="dialog-body">
+      <form id="cover-search-form" class="cover-search-bar">
+        <input type="search" class="input" id="cover-search-input" data-i18n-placeholder="cov.search_ph" placeholder="Előadó és album címe…" autocomplete="off">
+        <button type="submit" class="btn btn-primary" id="cover-search-submit" data-i18n="cov.search_btn">Keresés</button>
+        <a class="btn" id="cover-search-google" href="https://www.google.com/search?tbm=isch" target="_blank" rel="noopener noreferrer" data-i18n="cov.google_btn">Google Képkeresés ↗</a>
+      </form>
+      <div class="cover-manual-row">
+        <form id="cover-url-form" class="cover-url-form">
+          <input type="url" class="input" id="cover-url-input" data-i18n-placeholder="cov.url_ph" placeholder="Kép URL beillesztése (https://…)" autocomplete="off">
+          <button type="submit" class="btn" id="cover-url-submit" data-i18n="cov.url_apply">URL használata</button>
+        </form>
+        <button type="button" class="btn" id="cover-upload-btn" data-i18n="cov.upload_btn">Kép feltöltése…</button>
+        <input type="file" id="cover-upload-file" accept="image/jpeg,image/png,image/webp" hidden>
+      </div>
+      <div id="cover-search-results"></div>
+    </div>
+    <div class="dialog-foot">
+      <form method="dialog"><button type="submit" class="btn" data-i18n="common.close">Bezárás</button></form>
+    </div>
+  </dialog>
+
   <!-- Library Health Dialog -->
   <dialog id="health-dialog" class="ps-dialog wide" closedby="any" aria-labelledby="health-dialog-title">
     <div class="dialog-head">
@@ -1021,6 +1048,6 @@
 
   <div class="toast-region" id="toast-region" popover="manual" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="/js/app.js?v=30"></script>
+  <script type="module" src="/js/app.js?v=31"></script>
 </body>
 </html>

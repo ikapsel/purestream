@@ -141,6 +141,30 @@ export const api = {
     apiFetch('/api/covers/refresh', { method: 'POST', body: { artist, album, file } }),
   setCoverFromExtra: (artist, album, token) =>
     apiFetch('/api/covers/from-extra', { method: 'POST', body: { artist, album, token } }),
+  searchCovers: (q, artist = '', album = '') => {
+    const qs = new URLSearchParams();
+    if (q) qs.set('q', q);
+    if (artist) qs.set('artist', artist);
+    if (album) qs.set('album', album);
+    return apiFetch(`/api/covers/search?${qs.toString()}`);
+  },
+  setCoverFromUrl: (artist, album, url) =>
+    apiFetch('/api/covers/from-url', { method: 'POST', body: { artist, album, url } }),
+  uploadAlbumCover: async (artist, album, file) => {
+    const qs = new URLSearchParams({ artist, album });
+    const resp = await fetch(`/api/covers/upload?${qs.toString()}`, {
+      method: 'POST',
+      headers: { 'Content-Type': file.type || 'application/octet-stream' },
+      body: file,
+    });
+    const ct = resp.headers.get('content-type') || '';
+    const data = ct.includes('application/json') ? await resp.json() : await resp.text();
+    if (!resp.ok) {
+      const msg = typeof data === 'object' && data?.error ? data.error : `HTTP ${resp.status}`;
+      throw new Error(msg);
+    }
+    return data;
+  },
 
   uploadThemeBackground: async (themeId, file) => {
     const resp = await fetch(`/api/backgrounds/${encodeURIComponent(themeId)}`, {

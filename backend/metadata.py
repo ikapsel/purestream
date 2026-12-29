@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import ipaddress
 import logging
 import re
 import time
@@ -9,7 +10,7 @@ import unicodedata
 from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlparse
 
 import httpx
 
@@ -35,6 +36,76 @@ def _detect_cover_mime(data: bytes) -> str:
     if head.startswith((b"<svg", b"<?xml")):
         return "image/svg+xml"
     return "image/jpeg"
+
+
+_MAX_COVER_BYTES = 10 * 1024 * 1024
+_WIKI_SKIP_FILE_TOKENS = (
+    "commons-logo",
+    "wiki",
+    "ambox",
+    "star",
+    "flag",
+    "icon",
+    "logo",
+    "sound",
+    "audio",
+    "symbol",
+    "question_book",
+    "padlock",
+    "disambig",
+    "nuvola",
+    "increase",
+    "decrease",
+    "steady",
+    "edit-",
+    "pencil",
+    "crystal_clear",
+    "gnome-",
+    "mediawiki",
+    "red_x",
+    "green_check",
+)
+
+
+def _is_valid_raster_image(data: bytes) -> bool:
+    if len(data) <= 500:
+        return False
+    if data.startswith(b"\xff\xd8\xff"):
+        return True
+    if data.startswith(b"\x89PNG\r\n\x1a\n") or data.startswith(b"\x89PNG"):
+        return True
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return True
+    return False
+
+
+def _is_safe_public_image_url(url: str) -> bool:
+    raw = (url or "").strip()
+    if not raw or len(raw) > 2048:
+        return False
+    try:
+        parsed = urlparse(raw)
+    except Exception:
+        return False
+    if parsed.scheme not in ("http", "https"):
+        return False
+    host = (parsed.hostname or "").strip().lower().rstrip(".")
+    if not host:
+        return False
+    if host == "localhost" or host.endswith((".localhost", ".local", ".internal")):
+        return False
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return True
+    return not (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_reserved
+        or ip.is_multicast
+        or ip.is_unspecified
+    )
 
 
 _BRACKET_RE = re.compile(r"\s*[\(\[].*?[\)\]]\s*")
@@ -1200,6 +1271,363 @@ class MetadataService:
         self._local_cover_miss_at.pop(album_key, None)
         await self._update_db_cover_path(artist, album, album_key, target.name)
         return target.name
+
+    async def set_cover_from_url(
+        self, artist: str, album: str, image_url: str
+    ) -> str:
+        url = (image_url or "").strip()
+        if not _is_safe_public_image_url(url):
+            raise ValueError("Érvénytelen vagy nem engedélyezett kép URL")
+        buf = bytearray()
+        try:
+            async with self._http.stream(
+                "GET", url, timeout=httpx.Timeout(15.0, connect=5.0)
+            ) as resp:
+                final_url = str(resp.url)
+                if not _is_safe_public_image_url(final_url):
+                    raise ValueError("Nem engedélyezett átirányítási cél")
+                if resp.status_code != 200:
+                    raise ValueError(f"A kép letöltése sikertelen (HTTP {resp.status_code})")
+                cl = resp.headers.get("content-length")
+                if cl and cl.isdigit() and int(cl) > _MAX_COVER_BYTES:
+                    raise ValueError("A kép túl nagy (max. 10 MB)")
+                async for chunk in resp.aiter_bytes():
+                    buf.extend(chunk)
+                    if len(buf) > _MAX_COVER_BYTES:
+                        raise ValueError("A kép túl nagy (max. 10 MB)")
+        except ValueError:
+            raise
+        except Exception as exc:
+            raise ValueError(f"A kép letöltése sikertelen: {exc}") from exc
+
+        data = bytes(buf)
+        if not _is_valid_raster_image(data):
+            raise ValueError("A letöltött fájl nem érvényes kép (JPEG, PNG vagy WebP)")
+        return await self.set_custom_album_cover(artist, album, data)
+
+    async def search_cover_candidates(
+        self, query: str, artist: str = "", album: str = ""
+    ) -> list[dict[str, Any]]:
+        lookup_artist = _lookup_artist_name(artist)
+        clean_q = re.sub(r"\s+", " ", (query or f"{lookup_artist} {album}").strip())
+        if not clean_q:
+            return []
+
+        norm_target = _normalize_match_text(album or clean_q)
+        norm_q = _normalize_match_text(clean_q)
+        q_words = set(norm_q.split())
+
+        async def _search_itunes() -> list[dict[str, Any]]:
+            out: list[dict[str, Any]] = []
+            try:
+                resp = await self._http.get(
+                    "https://itunes.apple.com/search",
+                    params={"term": clean_q, "entity": "album", "limit": 12},
+                    timeout=httpx.Timeout(8.0, connect=4.0),
+                )
+                if resp.status_code != 200:
+                    return out
+                for item in resp.json().get("results", []):
+                    art_url = str(item.get("artworkUrl100") or "")
+                    if not art_url:
+                        continue
+                    hi_url = re.sub(r"\d+x\d+bb\.(jpg|png)$", r"600x600bb.\1", art_url)
+                    if hi_url == art_url:
+                        hi_url = art_url.replace("100x100bb", "600x600bb")
+                    cname = str(item.get("collectionName") or "").strip()
+                    aname = str(item.get("artistName") or "").strip()
+                    title = f"{aname} — {cname}" if (aname and cname) else (cname or aname)
+                    out.append(
+                        {
+                            "url": hi_url,
+                            "thumb_url": hi_url,
+                            "title": title,
+                            "source": "iTunes",
+                            "size": "600×600",
+                            "_match_text": cname or title,
+                            "_w": 600,
+                            "_h": 600,
+                        }
+                    )
+            except Exception as exc:
+                log.debug("Cover search iTunes error (%s): %s", clean_q, exc)
+            return out
+
+        async def _search_deezer() -> list[dict[str, Any]]:
+            out: list[dict[str, Any]] = []
+            try:
+                resp = await self._http.get(
+                    "https://api.deezer.com/search/album",
+                    params={"q": clean_q, "limit": 12},
+                    timeout=httpx.Timeout(8.0, connect=4.0),
+                )
+                if resp.status_code != 200:
+                    return out
+                for item in resp.json().get("data", []):
+                    xl = str(item.get("cover_xl") or "")
+                    big = str(item.get("cover_big") or "")
+                    med = str(item.get("cover_medium") or "")
+                    full_url = xl or big
+                    thumb_url = big or med or full_url
+                    if not full_url:
+                        continue
+                    cname = str(item.get("title") or "").strip()
+                    aname = str((item.get("artist") or {}).get("name") or "").strip()
+                    title = f"{aname} — {cname}" if (aname and cname) else (cname or aname)
+                    is_xl = bool(xl)
+                    out.append(
+                        {
+                            "url": full_url,
+                            "thumb_url": thumb_url,
+                            "title": title,
+                            "source": "Deezer",
+                            "size": "1000×1000" if is_xl else "500×500",
+                            "_match_text": cname or title,
+                            "_w": 1000 if is_xl else 500,
+                            "_h": 1000 if is_xl else 500,
+                        }
+                    )
+            except Exception as exc:
+                log.debug("Cover search Deezer error (%s): %s", clean_q, exc)
+            return out
+
+        async def _search_wikipedia(lang: str) -> list[dict[str, Any]]:
+            out: list[dict[str, Any]] = []
+            try:
+                sr = await self._http.get(
+                    f"https://{lang}.wikipedia.org/w/api.php",
+                    params={
+                        "action": "query",
+                        "generator": "search",
+                        "gsrsearch": clean_q,
+                        "gsrlimit": 4,
+                        "prop": "images",
+                        "imlimit": 25,
+                        "format": "json",
+                    },
+                    timeout=httpx.Timeout(8.0, connect=4.0),
+                )
+                if sr.status_code != 200:
+                    return out
+                pages = (sr.json().get("query") or {}).get("pages") or {}
+                file_titles: list[str] = []
+                seen_files: set[str] = set()
+                for page in pages.values():
+                    for im in page.get("images") or []:
+                        ft = str(im.get("title") or "").strip()
+                        if not ft or ft in seen_files:
+                            continue
+                        low = ft.lower()
+                        if not low.endswith((".jpg", ".jpeg", ".png", ".webp")):
+                            continue
+                        if any(tok in low for tok in _WIKI_SKIP_FILE_TOKENS):
+                            continue
+                        seen_files.add(ft)
+                        file_titles.append(ft)
+
+                if not file_titles:
+                    return out
+
+                # Prioritize files mentioning cover/album/front or query words
+                def _file_prio(ft: str) -> int:
+                    low = ft.lower()
+                    score = 0
+                    if "cover" in low or "borito" in low or "borító" in low:
+                        score += 4
+                    if "album" in low or "front" in low:
+                        score += 2
+                    for w in q_words:
+                        if len(w) >= 3 and w in low:
+                            score += 1
+                    return score
+
+                file_titles.sort(key=_file_prio, reverse=True)
+                batch = file_titles[:20]
+
+                ii = await self._http.get(
+                    f"https://{lang}.wikipedia.org/w/api.php",
+                    params={
+                        "action": "query",
+                        "titles": "|".join(batch),
+                        "prop": "imageinfo",
+                        "iiprop": "url|size|mime",
+                        "format": "json",
+                    },
+                    timeout=httpx.Timeout(8.0, connect=4.0),
+                )
+                if ii.status_code != 200:
+                    return out
+                ii_pages = (ii.json().get("query") or {}).get("pages") or {}
+                src_label = f"Wikipedia ({lang.upper()})"
+                for page in ii_pages.values():
+                    infos = page.get("imageinfo") or []
+                    if not infos:
+                        continue
+                    info = infos[0]
+                    mime = str(info.get("mime") or "").lower()
+                    if mime not in ("image/jpeg", "image/png", "image/webp"):
+                        continue
+                    w = int(info.get("width") or 0)
+                    h = int(info.get("height") or 0)
+                    img_url = str(info.get("url") or "").strip()
+                    if not img_url or w < 180 or h < 180:
+                        continue
+                    ratio = w / h
+                    if ratio < 0.65 or ratio > 1.5:
+                        continue
+                    raw_title = str(page.get("title") or "").strip()
+                    clean_title = re.sub(r"^(File|Fájl):", "", raw_title, flags=re.IGNORECASE)
+                    clean_title = re.sub(r"\.(jpe?g|png|webp)$", "", clean_title, flags=re.IGNORECASE)
+                    clean_title = clean_title.replace("_", " ").strip()
+                    out.append(
+                        {
+                            "url": img_url,
+                            "thumb_url": img_url,
+                            "title": clean_title or raw_title,
+                            "source": src_label,
+                            "size": f"{w}×{h}",
+                            "_match_text": clean_title,
+                            "_w": w,
+                            "_h": h,
+                        }
+                    )
+            except Exception as exc:
+                log.debug("Cover search Wikipedia (%s) error (%s): %s", lang, clean_q, exc)
+            return out
+
+        async def _search_caa() -> list[dict[str, Any]]:
+            out: list[dict[str, Any]] = []
+            try:
+                mb_q = (
+                    f'releasegroup:"{album}" AND artist:"{lookup_artist}"'
+                    if (lookup_artist and album and clean_q.lower() == f"{lookup_artist} {album}".lower())
+                    else clean_q
+                )
+                mb_data = await self._mb_get(
+                    "https://musicbrainz.org/ws/2/release-group/",
+                    {"query": mb_q, "fmt": "json", "limit": 5},
+                )
+                rg_list = (mb_data or {}).get("release-groups", [])[:4]
+                if not rg_list:
+                    return out
+
+                async def _fetch_rg_cover(rg: dict[str, Any]) -> dict[str, Any] | None:
+                    mbid = str(rg.get("id") or "").strip()
+                    if not mbid:
+                        return None
+                    try:
+                        resp = await self._http.get(
+                            f"https://coverartarchive.org/release-group/{mbid}",
+                            timeout=httpx.Timeout(4.0, connect=3.0),
+                        )
+                        if resp.status_code != 200:
+                            return None
+                        images = resp.json().get("images") or []
+                        front = next((i for i in images if i.get("front")), images[0] if images else None)
+                        if not front:
+                            return None
+                        full_url = str(front.get("image") or "").strip()
+                        thumbs = front.get("thumbnails") or {}
+                        thumb_url = str(
+                            thumbs.get("500") or thumbs.get("large") or thumbs.get("250") or full_url
+                        ).strip()
+                        if not full_url:
+                            return None
+                        rg_title = str(rg.get("title") or "").strip()
+                        ac = rg.get("artist-credit") or []
+                        aname = str(ac[0].get("name") or "") if ac and isinstance(ac[0], dict) else ""
+                        title = f"{aname} — {rg_title}" if (aname and rg_title) else (rg_title or aname)
+                        return {
+                            "url": full_url,
+                            "thumb_url": thumb_url,
+                            "title": title,
+                            "source": "Cover Art Archive",
+                            "size": "500×500+",
+                            "_match_text": rg_title or title,
+                            "_w": 500,
+                            "_h": 500,
+                        }
+                    except Exception:
+                        return None
+
+                caa_items = await asyncio.gather(
+                    *(_fetch_rg_cover(rg) for rg in rg_list), return_exceptions=True
+                )
+                for item in caa_items:
+                    if isinstance(item, dict):
+                        out.append(item)
+            except Exception as exc:
+                log.debug("Cover search CAA error (%s): %s", clean_q, exc)
+            return out
+
+        gathered = await asyncio.gather(
+            _search_itunes(),
+            _search_deezer(),
+            _search_wikipedia("en"),
+            _search_wikipedia("hu"),
+            _search_caa(),
+            return_exceptions=True,
+        )
+
+        seen_urls: set[str] = set()
+        candidates: list[tuple[int, dict[str, Any]]] = []
+        for batch in gathered:
+            if not isinstance(batch, list):
+                continue
+            for item in batch:
+                url = str(item.get("url") or "").strip()
+                if not url or not _is_safe_public_image_url(url):
+                    continue
+                canon = url.split("#", 1)[0]
+                if canon in seen_urls:
+                    continue
+                seen_urls.add(canon)
+
+                w = int(item.get("_w") or 0)
+                h = int(item.get("_h") or 0)
+                ratio = (w / h) if (w and h) else 1.0
+                mt = str(item.get("_match_text") or "")
+                mt_norm = _normalize_match_text(mt)
+                mt_words = set(mt_norm.split())
+                full_norm = _normalize_match_text(item.get("title") or "")
+
+                score = 0
+                if norm_target and mt_norm == norm_target:
+                    score += 8
+                elif norm_target and _text_matches(norm_target, mt):
+                    score += 5
+                elif album and _text_matches(album, full_norm):
+                    score += 4
+
+                if q_words and mt_words:
+                    overlap = len(q_words & mt_words)
+                    score += min(4, overlap)
+
+                if 0.85 <= ratio <= 1.18:
+                    score += 3
+                elif 0.75 <= ratio <= 1.35:
+                    score += 1
+
+                if w >= 500 and h >= 500:
+                    score += 2
+                elif w >= 300 and h >= 300:
+                    score += 1
+
+                low_t = str(item.get("title") or "").lower()
+                if "cover" in low_t and item.get("source", "").startswith("Wikipedia"):
+                    score += 2
+
+                clean_item = {
+                    "url": url,
+                    "thumb_url": str(item.get("thumb_url") or url),
+                    "title": str(item.get("title") or ""),
+                    "source": str(item.get("source") or ""),
+                    "size": str(item.get("size") or ""),
+                }
+                candidates.append((score, clean_item))
+
+        candidates.sort(key=lambda pair: pair[0], reverse=True)
+        return [c[1] for c in candidates[:24]]
 
     async def refresh_album_cover(
         self,

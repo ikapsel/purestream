@@ -2981,6 +2981,117 @@ body.zen-open {
   justify-content: center;
 }
 
+/* Online Cover Search & Picker */
+.cover-search-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.65rem;
+}
+
+.cover-search-bar .input {
+  flex: 1 1 240px;
+  min-width: 180px;
+}
+
+.cover-manual-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.65rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  margin-bottom: 0.9rem;
+}
+
+.cover-url-form {
+  display: flex;
+  flex: 1 1 300px;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.cover-url-form .input {
+  flex: 1 1 220px;
+  min-width: 160px;
+}
+
+.cover-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.8rem;
+  max-height: 54vh;
+  overflow-y: auto;
+  padding-right: 0.2rem;
+}
+
+.cover-pick-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  padding: 0.55rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.cover-pick-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.cover-pick-thumb {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.cover-pick-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cover-pick-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.5em;
+}
+
+.cover-pick-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.cover-pick-chip {
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.14rem 0.42rem;
+  border-radius: 999px;
+  background: var(--accent-soft, rgba(255, 255, 255, 0.08));
+  color: var(--accent);
+  border: 1px solid var(--border);
+}
+
+.cover-pick-chip.muted {
+  color: var(--text-muted);
+  background: transparent;
+}
+
 /* Discover, Stats & Roulette */
 .discover-section {
   margin-bottom: 1.5rem;

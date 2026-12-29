@@ -1110,6 +1110,54 @@ def create_app(config: AppConfig) -> Starlette:
         saved_name = await hub.metadata.set_custom_album_cover(artist, album, data)
         return JSONResponse({"ok": True, "filename": saved_name})
 
+    async def api_covers_search(req: Request) -> JSONResponse:
+        q = req.query_params.get("q", "").strip()
+        artist = req.query_params.get("artist", "").strip()
+        album = req.query_params.get("album", "").strip()
+        if not q:
+            q = f"{artist} {album}".strip()
+        if not q:
+            return JSONResponse({"query": "", "results": []})
+        results = await hub.metadata.search_cover_candidates(q, artist=artist, album=album)
+        return JSONResponse({"query": q, "results": results})
+
+    async def api_covers_from_url(req: Request) -> JSONResponse:
+        body = await _json_body(req)
+        artist = str(body.get("artist", "")).strip()
+        album = str(body.get("album", "")).strip()
+        url = str(body.get("url", "")).strip()
+        if not artist or not album or not url:
+            return JSONResponse({"error": "Előadó, album és kép URL szükséges"}, status_code=400)
+        try:
+            saved_name = await hub.metadata.set_cover_from_url(artist, album, url)
+        except ValueError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=400)
+        return JSONResponse({"ok": True, "filename": saved_name})
+
+    async def api_covers_upload(req: Request) -> JSONResponse:
+        artist = req.query_params.get("artist", "").strip()
+        album = req.query_params.get("album", "").strip()
+        if not artist or not album:
+            return JSONResponse({"error": "Előadó és album szükséges"}, status_code=400)
+        raw = await req.body()
+        if not raw or len(raw) > 10 * 1024 * 1024:
+            return JSONResponse({"error": "Érvénytelen fájlméret (max. 10 MB)"}, status_code=400)
+        is_valid = (
+            len(raw) > 500
+            and (
+                raw.startswith(b"\xff\xd8\xff")
+                or raw.startswith(b"\x89PNG\r\n\x1a\n")
+                or raw.startswith(b"\x89PNG")
+                or (len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP")
+            )
+        )
+        if not is_valid:
+            return JSONResponse(
+                {"error": "Csak JPEG, PNG vagy WebP kép tölthető fel"}, status_code=400
+            )
+        saved_name = await hub.metadata.set_custom_album_cover(artist, album, raw)
+        return JSONResponse({"ok": True, "filename": saved_name})
+
     # --- Theme Backgrounds ---
     _BG_MIME_MAP = {
         ".jpg": "image/jpeg",
@@ -1815,6 +1863,9 @@ def create_app(config: AppConfig) -> Starlette:
         Route("/api/covers/fetch-missing/status", api_covers_fetch_missing_status, methods=["GET"]),
         Route("/api/covers/refresh", api_covers_refresh, methods=["POST"]),
         Route("/api/covers/from-extra", api_covers_from_extra, methods=["POST"]),
+        Route("/api/covers/search", api_covers_search, methods=["GET"]),
+        Route("/api/covers/from-url", api_covers_from_url, methods=["POST"]),
+        Route("/api/covers/upload", api_covers_upload, methods=["POST"]),
         Route("/api/backgrounds/{theme_id}", api_bg_upload, methods=["POST"]),
         Route("/api/backgrounds/{theme_id}", api_bg_delete, methods=["DELETE"]),
         Route("/api/backgrounds/{filename}", api_bg_get, methods=["GET"]),
