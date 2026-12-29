@@ -284,6 +284,42 @@ class DemoMPDClient:
         self._ticker_task: asyncio.Task[None] | None = None
         self._stopping = False
         self._updating_db = False
+        self._artist_aliases: dict[str, str] = {}
+
+    def set_artist_aliases(self, aliases: dict[str, str]) -> bool:
+        normalized = {
+            str(k).strip().lower(): str(v).strip()
+            for k, v in (aliases or {}).items()
+            if str(k).strip() and str(v).strip()
+        }
+        if normalized != self._artist_aliases:
+            self._artist_aliases = normalized
+            return True
+        return False
+
+    def _resolve_artist(self, name: str) -> str:
+        s = (name or "").strip()
+        if not s:
+            return s
+        return self._artist_aliases.get(s.lower(), s)
+
+    async def get_raw_artist_albums_map(self) -> tuple[dict[str, list[str]], dict[str, int]]:
+        raw_albums: dict[str, list[str]] = {}
+        raw_tracks: dict[str, int] = {}
+        display_by_low: dict[str, str] = {}
+        seen: dict[str, set[str]] = {}
+        for t in self._catalog:
+            aa = str(t.get("album_artist") or "").strip()
+            if not aa or aa == "Ismeretlen előadó" or is_compilation_artist(aa):
+                continue
+            disp = display_by_low.setdefault(aa.lower(), aa)
+            raw_tracks[disp] = raw_tracks.get(disp, 0) + 1
+            alb = str(t.get("album") or "").strip()
+            ss = seen.setdefault(disp, set())
+            if alb and alb.lower() not in ss:
+                ss.add(alb.lower())
+                raw_albums.setdefault(disp, []).append(alb)
+        return raw_albums, raw_tracks
 
         # Seed initial queue with Pink Floyd album
         pf_tracks = [
@@ -640,7 +676,8 @@ class DemoMPDClient:
     ) -> list[dict[str, Any]]:
         grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
         for t in self._catalog:
-            grouped.setdefault((t["album_artist"], t["album"]), []).append(t)
+            aa = self._resolve_artist(t["album_artist"])
+            grouped.setdefault((aa, t["album"]), []).append(t)
 
         ql = q.strip().lower()
         albums: list[dict[str, Any]] = []
@@ -679,11 +716,16 @@ class DemoMPDClient:
         return albums
 
     async def get_album_tracks(self, artist: str, album: str) -> list[dict[str, Any]]:
+        target_artist = self._resolve_artist(artist).lower() if artist else ""
         matches = [
             self._clean(t)
             for t in self._catalog
             if t["album"].lower() == album.lower()
-            and (not artist or t["album_artist"].lower() == artist.lower())
+            and (
+                not artist
+                or t["album_artist"].lower() == artist.lower()
+                or self._resolve_artist(t["album_artist"]).lower() == target_artist
+            )
         ]
         if not matches:
             matches = [self._clean(t) for t in self._catalog if t["album"].lower() == album.lower()]
@@ -707,7 +749,8 @@ class DemoMPDClient:
                 comp_albums.add((aa.lower(), t["album"].lower()))
                 comp_tracks += 1
             else:
-                counts[aa] = counts.get(aa, 0) + 1
+                resolved = self._resolve_artist(aa)
+                counts[resolved] = counts.get(resolved, 0) + 1
         result: list[dict[str, Any]] = []
         if comp_albums:
             result.append(
@@ -728,7 +771,8 @@ class DemoMPDClient:
         albs = await self.list_albums()
         if artist == COMPILATIONS_ARTIST_KEY or is_compilation_artist(artist):
             return [a for a in albs if is_compilation_artist(a["artist"])]
-        return [a for a in albs if a["artist"].lower() == artist.lower()]
+        target = self._resolve_artist(artist).lower()
+        return [a for a in albs if a["artist"].lower() == target]
 
     async def list_genres(self) -> list[str]:
         return sorted({t["genre"] for t in self._catalog if t.get("genre")}, key=str.lower)

@@ -28,7 +28,7 @@ import {
   syncSliderVars,
 } from './themes.js';
 import { VUMeter } from './vu.js?v=25';
-import { PrecisionSyncClient } from './ws.js?v=25';
+import { PrecisionSyncClient } from './ws.js?v=33';
 import { ZenModeController } from './zen.js?v=23';
 
 const COMPILATIONS_KEY = '__compilations__';
@@ -244,6 +244,15 @@ const sync = new PrecisionSyncClient({
   },
   onHealthJob: (job) => handleHealthJobUpdate(job),
   onVu: (m) => vu.setRealLevels(m.l, m.r, m.pl, m.pr),
+  onLibraryUpdated: () => {
+    state.artistsCache = null;
+    state.artistsCacheAt = 0;
+    state.albumsCache = null;
+    state.albumsCacheAt = 0;
+    if (state.view === 'artists' || state.view === 'albums') {
+      renderView();
+    }
+  },
 });
 
 function updateSeekDisplays(elapsed, duration) {

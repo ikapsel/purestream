@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from difflib import SequenceMatcher
 import hashlib
 import ipaddress
 import logging
@@ -122,6 +123,208 @@ def _lookup_artist_name(artist: str) -> str:
     if m:
         return f"{m.group(2).capitalize()} {m.group(1).strip()}"
     return s
+
+
+_LEADING_ARTICLE_RE = re.compile(r"^(The|A|An)\s+(.+)$", re.IGNORECASE)
+_POSSESSIVE_SUFFIX_RE = re.compile(r"['’]s\b")
+_GENERIC_ALBUM_TITLES = frozenset(
+    {
+        "greatest hits",
+        "best of",
+        "the best of",
+        "live",
+        "gold",
+        "essential",
+        "the essential",
+        "anthology",
+        "collection",
+        "the collection",
+        "hits",
+        "unplugged",
+        "ballads",
+        "singles",
+        "the singles",
+        "ultimate",
+        "very best",
+        "the very best",
+    }
+)
+
+
+def artist_pair_key(a: str, b: str) -> str:
+    x = (a or "").strip().lower()
+    y = (b or "").strip().lower()
+    return f"{x}||{y}" if x <= y else f"{y}||{x}"
+
+
+def _artist_skeleton(name: str) -> str:
+    val = _lookup_artist_name(name)
+    val = unicodedata.normalize("NFKD", val.strip().lower())
+    val = "".join(ch for ch in val if not unicodedata.combining(ch))
+    if val.startswith("the ") and len(val) > 4:
+        val = val[4:]
+    val = val.replace("&", " and ").replace("+", " and ")
+    val = _POSSESSIVE_SUFFIX_RE.sub("", val)
+    return _NON_ALNUM_RE.sub("", val)
+
+
+def find_similar_artist_pairs(artist_names: list[str]) -> list[tuple[str, str]]:
+    unique_by_low: dict[str, str] = {}
+    for raw in artist_names:
+        name = (raw or "").strip()
+        if not name or name == "Ismeretlen előadó" or name == "__compilations__":
+            continue
+        unique_by_low.setdefault(name.lower(), name)
+
+    names = sorted(unique_by_low.values(), key=str.lower)
+    skels = [_artist_skeleton(n) for n in names]
+    pairs: list[tuple[str, str]] = []
+    for i in range(len(names)):
+        si = skels[i]
+        if len(si) < 2:
+            continue
+        for j in range(i + 1, len(names)):
+            sj = skels[j]
+            if len(sj) < 2:
+                continue
+            if si == sj:
+                pairs.append((names[i], names[j]))
+            elif (
+                len(si) >= 5
+                and len(sj) >= 5
+                and abs(len(si) - len(sj)) <= 4
+                and SequenceMatcher(None, si, sj).ratio() >= 0.88
+            ):
+                pairs.append((names[i], names[j]))
+    return pairs
+
+
+def choose_canonical_artist_name(
+    artist_a: str,
+    artist_b: str,
+    count_a: int = 0,
+    count_b: int = 0,
+    api_canonical: str = "",
+) -> str:
+    a = (artist_a or "").strip()
+    b = (artist_b or "").strip()
+    if not a:
+        return b
+    if not b or a.lower() == b.lower():
+        return a
+
+    # 1. Preserve user's trailing-article sort style ('Claypool Lennon Delirium, The')
+    ma_trail = _TRAILING_ARTICLE_RE.match(a)
+    mb_trail = _TRAILING_ARTICLE_RE.match(b)
+    ma_lead = _LEADING_ARTICLE_RE.match(a)
+    mb_lead = _LEADING_ARTICLE_RE.match(b)
+    if ma_trail and mb_lead and not mb_trail:
+        if _artist_skeleton(a) == _artist_skeleton(b):
+            return a
+    if mb_trail and ma_lead and not ma_trail:
+        if _artist_skeleton(a) == _artist_skeleton(b):
+            return b
+
+    # 2. Prefer exact API canonical spelling when it matches one of the variants
+    api_low = (api_canonical or "").strip().lower()
+    if api_low:
+        if a.lower() == api_low and b.lower() != api_low:
+            return a
+        if b.lower() == api_low and a.lower() != api_low:
+            return b
+
+    # 3. Prefer diacritics over stripped ASCII ('Magnus Östrom', 'Béla Fleck...')
+    a_has_nonascii = any(ord(c) > 127 for c in a)
+    b_has_nonascii = any(ord(c) > 127 for c in b)
+    if a_has_nonascii and not b_has_nonascii:
+        return a
+    if b_has_nonascii and not a_has_nonascii:
+        return b
+
+    # 4. Prefer non-possessive form ("Terence Trent D'Arby" over "...D'Arby's")
+    a_poss = bool(re.search(r"['’]s$", a))
+    b_poss = bool(re.search(r"['’]s$", b))
+    if a_poss != b_poss:
+        return b if a_poss else a
+
+    # 5. Higher track count, then shorter string, then lexicographical
+    if count_a != count_b:
+        return a if count_a > count_b else b
+    if len(a) != len(b):
+        return a if len(a) < len(b) else b
+    return a if a.lower() <= b.lower() else b
+
+
+def build_artist_alias_map(
+    merges: list[dict[str, Any]], track_counts: dict[str, int] | None = None
+) -> dict[str, str]:
+    counts_low: dict[str, int] = {}
+    for k, v in (track_counts or {}).items():
+        counts_low[k.strip().lower()] = counts_low.get(k.strip().lower(), 0) + int(v or 0)
+
+    parent: dict[str, str] = {}
+    display: dict[str, str] = {}
+
+    def find(x: str) -> str:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    def union(x: str, y: str) -> None:
+        rx, ry = find(x), find(y)
+        if rx != ry:
+            parent[ry] = rx
+
+    pair_canonical: dict[frozenset[str], str] = {}
+    for row in merges:
+        if not row.get("same_artist"):
+            continue
+        a = str(row.get("artist_a") or "").strip()
+        b = str(row.get("artist_b") or "").strip()
+        if not a or not b:
+            continue
+        al, bl = a.lower(), b.lower()
+        if al not in parent:
+            parent[al] = al
+            display[al] = a
+        if bl not in parent:
+            parent[bl] = bl
+            display[bl] = b
+        union(al, bl)
+        can = str(row.get("canonical_name") or "").strip()
+        if can:
+            pair_canonical[frozenset((al, bl))] = can
+
+    components: dict[str, list[str]] = {}
+    for node in parent:
+        components.setdefault(find(node), []).append(node)
+
+    aliases: dict[str, str] = {}
+    for members in components.values():
+        if len(members) < 2:
+            continue
+        members.sort()
+        member_displays = [display[m] for m in members]
+        chosen = ""
+        if len(members) == 2:
+            stored = pair_canonical.get(frozenset(members), "")
+            if stored and stored.lower() in members:
+                chosen = next(d for d in member_displays if d.lower() == stored.lower())
+        if not chosen:
+            chosen = member_displays[0]
+            best_count = counts_low.get(chosen.lower(), 0)
+            for cand in member_displays[1:]:
+                cand_count = counts_low.get(cand.lower(), 0)
+                new_chosen = choose_canonical_artist_name(
+                    chosen, cand, best_count, cand_count
+                )
+                if new_chosen == cand:
+                    best_count = cand_count
+                chosen = new_chosen
+        for m in members:
+            aliases[m] = chosen
+    return aliases
 
 
 def _normalize_match_text(s: str) -> str:
@@ -2505,3 +2708,205 @@ class MetadataService:
             await self.db.save_track_metadata(result)
             result["fetched_at"] = int(time.time())
             return result
+
+    async def verify_same_artist_online(
+        self,
+        artist_a: str,
+        albums_a: list[str],
+        artist_b: str,
+        albums_b: list[str],
+        track_count_a: int = 0,
+        track_count_b: int = 0,
+    ) -> dict[str, Any]:
+        """Verify online via album catalogs (Deezer, iTunes, MusicBrainz) whether two near-duplicate artist names are the same artist."""
+
+        def _prep_albums(raw_list: list[str]) -> list[str]:
+            seen: set[str] = set()
+            specific: list[str] = []
+            generic: list[str] = []
+            for raw in raw_list:
+                cleaned = _BRACKET_RE.sub(" ", str(raw or "")).strip()
+                cleaned = re.sub(r"\s+", " ", cleaned)
+                if not cleaned or cleaned.lower() == "ismeretlen album":
+                    continue
+                norm = _normalize_match_text(cleaned)
+                if not norm or norm in seen:
+                    continue
+                seen.add(norm)
+                if norm in _GENERIC_ALBUM_TITLES:
+                    generic.append(cleaned)
+                else:
+                    specific.append(cleaned)
+            return (specific + generic)[:3]
+
+        def _album_hit_accepted(
+            side_artist: str, queried_alb: str, cand_artist: str, cand_album: str
+        ) -> bool:
+            if not _text_matches(queried_alb, cand_album):
+                return False
+            if _text_matches(side_artist, cand_artist):
+                return True
+            if (
+                SequenceMatcher(
+                    None, _artist_skeleton(side_artist), _artist_skeleton(cand_artist)
+                ).ratio()
+                >= 0.65
+            ):
+                return True
+            qnorm = _normalize_match_text(queried_alb)
+            if qnorm not in _GENERIC_ALBUM_TITLES and len(qnorm) >= 6:
+                return True
+            return False
+
+        albs_a = _prep_albums(albums_a)
+        albs_b = _prep_albums(albums_b)
+        if not albs_a or not albs_b:
+            return {
+                "same_artist": False,
+                "canonical_name": "",
+                "source": "",
+                "confidence": "unverified",
+            }
+
+        la_a = _lookup_artist_name(artist_a)
+        la_b = _lookup_artist_name(artist_b)
+        saw_disjoint = False
+        last_disjoint_src = ""
+        found_both_in_fast = False
+
+        async def _check_deezer() -> tuple[dict[str, str], dict[str, str]]:
+            map_a: dict[str, str] = {}
+            map_b: dict[str, str] = {}
+            for side_artist, la, albs, target in (
+                (artist_a, la_a, albs_a, map_a),
+                (artist_b, la_b, albs_b, map_b),
+            ):
+                for alb in albs:
+                    try:
+                        resp = await self._http.get(
+                            "https://api.deezer.com/search/album",
+                            params={"q": f"{la} {alb}", "limit": 6},
+                            timeout=httpx.Timeout(8.0, connect=4.0),
+                        )
+                        if resp.status_code != 200:
+                            continue
+                        for item in resp.json().get("data", []):
+                            cand_alb = str(item.get("title") or "")
+                            ar = item.get("artist") or {}
+                            cand_art = str(ar.get("name") or "")
+                            aid = str(ar.get("id") or "")
+                            if aid and _album_hit_accepted(side_artist, alb, cand_art, cand_alb):
+                                target.setdefault(aid, cand_art)
+                    except Exception as exc:
+                        log.debug("Artist verify Deezer error (%s - %s): %s", la, alb, exc)
+            return map_a, map_b
+
+        async def _check_itunes() -> tuple[dict[str, str], dict[str, str]]:
+            map_a: dict[str, str] = {}
+            map_b: dict[str, str] = {}
+            for side_artist, la, albs, target in (
+                (artist_a, la_a, albs_a, map_a),
+                (artist_b, la_b, albs_b, map_b),
+            ):
+                for alb in albs:
+                    try:
+                        resp = await self._http.get(
+                            "https://itunes.apple.com/search",
+                            params={"term": f"{la} {alb}", "entity": "album", "limit": 6},
+                            timeout=httpx.Timeout(8.0, connect=4.0),
+                        )
+                        if resp.status_code != 200:
+                            continue
+                        for item in resp.json().get("results", []):
+                            cand_alb = str(item.get("collectionName") or "")
+                            cand_art = str(item.get("artistName") or "")
+                            aid = str(item.get("artistId") or "")
+                            if aid and _album_hit_accepted(side_artist, alb, cand_art, cand_alb):
+                                target.setdefault(aid, cand_art)
+                    except Exception as exc:
+                        log.debug("Artist verify iTunes error (%s - %s): %s", la, alb, exc)
+            return map_a, map_b
+
+        async def _check_mb() -> tuple[dict[str, str], dict[str, str]]:
+            map_a: dict[str, str] = {}
+            map_b: dict[str, str] = {}
+            for side_artist, la, albs, target in (
+                (artist_a, la_a, albs_a[:2], map_a),
+                (artist_b, la_b, albs_b[:2], map_b),
+            ):
+                for alb in albs:
+                    data = await self._mb_get(
+                        "https://musicbrainz.org/ws/2/release-group/",
+                        {
+                            "query": f'releasegroup:"{alb}" AND artist:"{la}"',
+                            "fmt": "json",
+                            "limit": 5,
+                        },
+                    )
+                    for rg in (data or {}).get("release-groups", []):
+                        cand_alb = str(rg.get("title") or "")
+                        for ac in rg.get("artist-credit") or []:
+                            if not isinstance(ac, dict):
+                                continue
+                            ar = ac.get("artist") or {}
+                            aid = str(ar.get("id") or "")
+                            cand_art = str(ar.get("name") or ac.get("name") or "")
+                            if aid and _album_hit_accepted(side_artist, alb, cand_art, cand_alb):
+                                target.setdefault(aid, cand_art)
+            return map_a, map_b
+
+        for src_name, checker in (
+            ("Deezer", _check_deezer),
+            ("iTunes", _check_itunes),
+        ):
+            map_a, map_b = await checker()
+            shared = set(map_a.keys()) & set(map_b.keys())
+            if shared:
+                shared_id = sorted(shared)[0]
+                api_can = map_a.get(shared_id) or map_b.get(shared_id) or ""
+                canonical = choose_canonical_artist_name(
+                    artist_a, artist_b, track_count_a, track_count_b, api_canonical=api_can
+                )
+                return {
+                    "same_artist": True,
+                    "canonical_name": canonical,
+                    "source": src_name,
+                    "confidence": "album_id_match",
+                }
+            if map_a and map_b:
+                found_both_in_fast = True
+                saw_disjoint = True
+                last_disjoint_src = src_name
+
+        if not found_both_in_fast:
+            map_a, map_b = await _check_mb()
+            shared = set(map_a.keys()) & set(map_b.keys())
+            if shared:
+                shared_id = sorted(shared)[0]
+                api_can = map_a.get(shared_id) or map_b.get(shared_id) or ""
+                canonical = choose_canonical_artist_name(
+                    artist_a, artist_b, track_count_a, track_count_b, api_canonical=api_can
+                )
+                return {
+                    "same_artist": True,
+                    "canonical_name": canonical,
+                    "source": "MusicBrainz",
+                    "confidence": "album_id_match",
+                }
+            if map_a and map_b:
+                saw_disjoint = True
+                last_disjoint_src = "MusicBrainz"
+
+        if saw_disjoint:
+            return {
+                "same_artist": False,
+                "canonical_name": "",
+                "source": last_disjoint_src,
+                "confidence": "distinct_artist_ids",
+            }
+        return {
+            "same_artist": False,
+            "canonical_name": "",
+            "source": "",
+            "confidence": "unverified",
+        }

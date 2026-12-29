@@ -1,6 +1,6 @@
 // Precíziós WebSocket kapcsolat és drift-mentes Progress Bar Óra
 export class PrecisionSyncClient {
-  constructor({ onState, onQueue, onProgress, onConnection, onCoverJob, onCueJob, onTimerEvent, onHealthJob, onVu }) {
+  constructor({ onState, onQueue, onProgress, onConnection, onCoverJob, onCueJob, onTimerEvent, onHealthJob, onVu, onLibraryUpdated }) {
     this.onState = onState;
     this.onQueue = onQueue;
     this.onProgress = onProgress;
@@ -10,6 +10,7 @@ export class PrecisionSyncClient {
     this.onTimerEvent = onTimerEvent;
     this.onHealthJob = onHealthJob;
     this.onVu = onVu;
+    this.onLibraryUpdated = onLibraryUpdated;
 
     this.ws = null;
     this.backoffMs = 800;
@@ -84,6 +85,8 @@ export class PrecisionSyncClient {
         this.onHealthJob?.(msg.data);
       } else if (msg.type === 'vu') {
         this.onVu?.(msg);
+      } else if (msg.type === 'library_updated') {
+        this.onLibraryUpdated?.(msg);
       }
     });
 

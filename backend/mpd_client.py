@@ -285,6 +285,26 @@ class MPDClient:
         self._lib_dirty: bool = False
         self._lib_refresh_task: asyncio.Task[None] | None = None
         self._db_updating: bool = False
+        self._artist_aliases: dict[str, str] = {}
+
+    def set_artist_aliases(self, aliases: dict[str, str]) -> bool:
+        normalized = {
+            str(k).strip().lower(): str(v).strip()
+            for k, v in (aliases or {}).items()
+            if str(k).strip() and str(v).strip()
+        }
+        if normalized != self._artist_aliases:
+            self._artist_aliases = normalized
+            self.invalidate_library_cache(hard=True)
+            return True
+        return False
+
+    async def get_raw_artist_albums_map(self) -> tuple[dict[str, list[str]], dict[str, int]]:
+        cache = await self._load_library_cache()
+        return (
+            {k: list(v) for k, v in (cache.get("raw_artist_albums") or {}).items()},
+            dict(cache.get("raw_artist_tracks") or {}),
+        )
 
     def invalidate_library_cache(self, hard: bool = False) -> None:
         if hard:
@@ -787,10 +807,20 @@ class MPDClient:
                         artist_bucket = COMPILATIONS_ARTIST_KEY
 
                 disc_nums = {_parse_disc_num(t.get("disc")) or 1 for t in tr_list}
+                orig_aa = aa
+                if (
+                    artist_bucket
+                    and artist_bucket != COMPILATIONS_ARTIST_KEY
+                    and artist_bucket in self._artist_aliases
+                ):
+                    canonical = self._artist_aliases[artist_bucket]
+                    aa = canonical
+                    artist_bucket = canonical.lower()
                 resolved_entries.append(
                     {
                         "key": key,
                         "aa": aa,
+                        "orig_aa": orig_aa,
                         "alb": alb,
                         "has_explicit_aa": has_explicit_aa,
                         "has_explicit_disc": bool(explicit_disc_flags.get(key)),
@@ -800,6 +830,28 @@ class MPDClient:
                         "tracks": tr_list,
                     }
                 )
+
+            raw_artist_albums: dict[str, list[str]] = {}
+            raw_artist_tracks: dict[str, int] = {}
+            raw_display_by_low: dict[str, str] = {}
+            raw_alb_seen: dict[str, set[str]] = {}
+            for ent in resolved_entries:
+                orig_name = str(ent.get("orig_aa") or "").strip()
+                if (
+                    not orig_name
+                    or orig_name == "Ismeretlen előadó"
+                    or ent["artist_bucket"] == COMPILATIONS_ARTIST_KEY
+                    or is_compilation_artist(orig_name)
+                ):
+                    continue
+                olow = orig_name.lower()
+                disp = raw_display_by_low.setdefault(olow, orig_name)
+                raw_artist_tracks[disp] = raw_artist_tracks.get(disp, 0) + len(ent["tracks"])
+                seen_set = raw_alb_seen.setdefault(disp, set())
+                alb_title = str(ent["alb"] or "").strip()
+                if alb_title and alb_title.lower() not in seen_set:
+                    seen_set.add(alb_title.lower())
+                    raw_artist_albums.setdefault(disp, []).append(alb_title)
 
             # Pass 0: merge same-folder entries split only because some tracks lack AlbumArtist
             # e.g. Cassandra Wilson / Presser Gábor / Steven Wilson
@@ -873,6 +925,7 @@ class MPDClient:
                     {
                         "key": first_entry["key"],
                         "aa": first_entry["aa"],
+                        "orig_aa": first_entry.get("orig_aa", first_entry["aa"]),
                         "alb": f"{base_title} ({prefix}{first_num_str}–{last_num_str})",
                         "has_explicit_aa": first_entry["has_explicit_aa"],
                         "artist_bucket": first_entry["artist_bucket"],
@@ -919,6 +972,7 @@ class MPDClient:
                     {
                         "key": first_entry["key"],
                         "aa": first_entry["aa"],
+                        "orig_aa": first_entry.get("orig_aa", first_entry["aa"]),
                         "alb": shared_title,
                         "has_explicit_aa": first_entry["has_explicit_aa"],
                         "artist_bucket": first_entry["artist_bucket"],
@@ -977,6 +1031,9 @@ class MPDClient:
                     tracks_by_album.setdefault(("various artists", alb.lower()), clean_tracks)
                 elif aa:
                     tracks_by_album[(aa.lower(), alb.lower())] = clean_tracks
+                orig_aa = str(entry.get("orig_aa") or "").strip()
+                if orig_aa and orig_aa.lower() != aa.lower():
+                    tracks_by_album.setdefault((orig_aa.lower(), alb.lower()), clean_tracks)
                 if alb.lower() not in tracks_by_album_only:
                     tracks_by_album_only[alb.lower()] = clean_tracks
 
@@ -1015,6 +1072,8 @@ class MPDClient:
                 "tracks_by_album_only": tracks_by_album_only,
                 "artists": artists,
                 "genres": sorted(genres_set, key=str.lower),
+                "raw_artist_albums": raw_artist_albums,
+                "raw_artist_tracks": raw_artist_tracks,
             }
             self._lib_cache = cache
             self._lib_cache_at = time.monotonic()
@@ -1387,6 +1446,11 @@ class MPDClient:
                 found = cache["tracks_by_album"].get((artist.lower(), alow))
                 if found:
                     return list(found)
+                aliased = self._artist_aliases.get(artist.lower())
+                if aliased:
+                    found = cache["tracks_by_album"].get((aliased.lower(), alow))
+                    if found:
+                        return list(found)
             found = cache["tracks_by_album_only"].get(alow)
             if found:
                 return list(found)
@@ -1439,6 +1503,7 @@ class MPDClient:
                 ]
             else:
                 low = (artist or "").lower()
+                low = self._artist_aliases.get(low, low).lower()
                 out = [
                     {k: v for k, v in a.items() if not k.startswith("_")}
                     for a in cache["albums"]

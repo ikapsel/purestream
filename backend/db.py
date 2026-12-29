@@ -195,6 +195,17 @@ class Database:
 
             CREATE INDEX IF NOT EXISTS idx_play_history_played_at
                 ON play_history(played_at DESC);
+
+            CREATE TABLE IF NOT EXISTS artist_merges (
+                pair_key TEXT PRIMARY KEY,
+                artist_a TEXT NOT NULL,
+                artist_b TEXT NOT NULL,
+                same_artist INTEGER NOT NULL,
+                canonical_name TEXT DEFAULT '',
+                source TEXT DEFAULT '',
+                confidence TEXT DEFAULT '',
+                checked_at INTEGER NOT NULL
+            );
             """
         )
         try:
@@ -1720,6 +1731,71 @@ class Database:
                 """,
                 (key, json.dumps(value, ensure_ascii=False), int(time.time())),
             )
+            self._conn.commit()
+
+        await self.run(_w)
+
+    # --- Artist Merge Cache ---
+    async def get_all_artist_merges(self) -> list[dict[str, Any]]:
+        def _q() -> list[dict[str, Any]]:
+            rows = self._conn.execute(
+                "SELECT pair_key, artist_a, artist_b, same_artist, canonical_name, source, confidence, checked_at "
+                "FROM artist_merges ORDER BY artist_a COLLATE NOCASE, artist_b COLLATE NOCASE"
+            ).fetchall()
+            out: list[dict[str, Any]] = []
+            for r in rows:
+                out.append(
+                    {
+                        "pair_key": r["pair_key"],
+                        "artist_a": r["artist_a"],
+                        "artist_b": r["artist_b"],
+                        "same_artist": bool(r["same_artist"]),
+                        "canonical_name": r["canonical_name"] or "",
+                        "source": r["source"] or "",
+                        "confidence": r["confidence"] or "",
+                        "checked_at": int(r["checked_at"] or 0),
+                    }
+                )
+            return out
+
+        return await self.run(_q)
+
+    async def save_artist_merge(
+        self,
+        pair_key: str,
+        artist_a: str,
+        artist_b: str,
+        same_artist: bool,
+        canonical_name: str = "",
+        source: str = "",
+        confidence: str = "",
+    ) -> None:
+        def _w() -> None:
+            self._conn.execute(
+                """
+                INSERT OR REPLACE INTO artist_merges (
+                    pair_key, artist_a, artist_b, same_artist,
+                    canonical_name, source, confidence, checked_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    pair_key,
+                    artist_a,
+                    artist_b,
+                    1 if same_artist else 0,
+                    canonical_name,
+                    source,
+                    confidence,
+                    int(time.time()),
+                ),
+            )
+            self._conn.commit()
+
+        await self.run(_w)
+
+    async def clear_artist_merges(self) -> None:
+        def _w() -> None:
+            self._conn.execute("DELETE FROM artist_merges")
             self._conn.commit()
 
         await self.run(_w)

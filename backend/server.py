@@ -31,7 +31,12 @@ from .dsp import DSPService, parse_rew_filters
 from .health import LibraryHealthService
 from .history import HistoryService
 from .loudness import LoudnessService
-from .metadata import MetadataService
+from .metadata import (
+    MetadataService,
+    artist_pair_key,
+    build_artist_alias_map,
+    find_similar_artist_pairs,
+)
 from .mpd_client import MPDClient
 from .radio import RadioService
 from .scheduler import SchedulerService
@@ -105,6 +110,8 @@ class PureStreamHub:
         self.ws_clients: set[WebSocket] = set()
         self._sync_task: asyncio.Task[None] | None = None
         self._boot_mount_task: asyncio.Task[None] | None = None
+        self._artist_dedup_task: asyncio.Task[None] | None = None
+        self._artist_dedup_lock = asyncio.Lock()
         self._booklet_cache: dict[tuple[str, str, str], tuple[float, dict[str, Any]]] = {}
         self._stopping = False
 
@@ -134,6 +141,13 @@ class PureStreamHub:
     async def start(self) -> None:
         self._stopping = False
         await self.dsp.get_config()
+        try:
+            cached_merges = await self.db.get_all_artist_merges()
+            alias_map = build_artist_alias_map(cached_merges)
+            if hasattr(self.player, "set_artist_aliases"):
+                self.player.set_artist_aliases(alias_map)
+        except Exception as exc:
+            log.debug("Failed to load cached artist merges on boot: %s", exc)
         await self.player.start()
         if self.config.demo_mode:
             await self._seed_demo_playlists()
@@ -145,6 +159,102 @@ class PureStreamHub:
             )
         await self.scheduler.start()
         self._sync_task = asyncio.create_task(self._periodic_sync(), name="ws-sync")
+        self._schedule_artist_dedup(delay=4.0)
+
+    def _schedule_artist_dedup(self, delay: float = 3.0) -> None:
+        if self._stopping:
+            return
+        if self._artist_dedup_task and not self._artist_dedup_task.done():
+            return
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return
+
+        async def _runner() -> None:
+            try:
+                if delay > 0:
+                    await asyncio.sleep(delay)
+                if not self._stopping:
+                    await self.reconcile_similar_artists(force=False)
+            except asyncio.CancelledError:
+                pass
+            except Exception as exc:
+                log.debug("Background artist reconciliation failed: %s", exc)
+
+        self._artist_dedup_task = loop.create_task(_runner(), name="artist-dedup")
+
+    async def reconcile_similar_artists(self, force: bool = False) -> dict[str, Any]:
+        async with self._artist_dedup_lock:
+            if not hasattr(self.player, "get_raw_artist_albums_map"):
+                return {"candidates": 0, "checked": 0, "merged_aliases": 0, "aliases": {}}
+            try:
+                raw_albums, raw_tracks = await self.player.get_raw_artist_albums_map()
+            except Exception as exc:
+                log.debug("Failed to load raw artist map for dedup: %s", exc)
+                return {"candidates": 0, "checked": 0, "merged_aliases": 0, "aliases": {}}
+
+            pairs = find_similar_artist_pairs(list(raw_albums.keys()))
+            existing_rows = await self.db.get_all_artist_merges()
+            by_key = {r["pair_key"]: r for r in existing_rows}
+            now_ts = int(time.time())
+            newly_checked = 0
+
+            for a, b in pairs:
+                if self._stopping:
+                    break
+                pk = artist_pair_key(a, b)
+                cached = by_key.get(pk)
+                if cached and not force:
+                    conf = cached.get("confidence", "")
+                    ttl = 60 * 60 * 24 * 30 if conf in ("album_id_match", "distinct_artist_ids") else 60 * 60 * 24
+                    if (now_ts - int(cached.get("checked_at") or 0)) < ttl:
+                        continue
+                res = await self.metadata.verify_same_artist_online(
+                    a,
+                    raw_albums.get(a, []),
+                    b,
+                    raw_albums.get(b, []),
+                    track_count_a=raw_tracks.get(a, 0),
+                    track_count_b=raw_tracks.get(b, 0),
+                )
+                await self.db.save_artist_merge(
+                    pk,
+                    a,
+                    b,
+                    bool(res["same_artist"]),
+                    str(res.get("canonical_name") or ""),
+                    str(res.get("source") or ""),
+                    str(res.get("confidence") or ""),
+                )
+                newly_checked += 1
+
+            all_merges = await self.db.get_all_artist_merges()
+            alias_map = build_artist_alias_map(all_merges, track_counts=raw_tracks)
+            changed = False
+            if hasattr(self.player, "set_artist_aliases"):
+                changed = bool(self.player.set_artist_aliases(alias_map))
+            if changed:
+                try:
+                    await self.player.list_artists()
+                except Exception as exc:
+                    log.debug("Failed to refresh artists cache after alias update: %s", exc)
+                await self.broadcast({"type": "library_updated", "reason": "artist_merges"})
+
+            if newly_checked or changed:
+                log.info(
+                    "Artist dedup done: %d candidates, %d checked, %d aliases (changed=%s)",
+                    len(pairs),
+                    newly_checked,
+                    len(alias_map),
+                    changed,
+                )
+            return {
+                "candidates": len(pairs),
+                "checked": newly_checked,
+                "merged_aliases": len(alias_map),
+                "aliases": alias_map,
+            }
 
     async def _auto_mount_nas_on_boot(self) -> None:
         """Automatically mount enabled NAS shares after Raspberry Pi boot with retries."""
@@ -338,6 +448,12 @@ class PureStreamHub:
                 await self._boot_mount_task
             except asyncio.CancelledError:
                 pass
+        if self._artist_dedup_task:
+            self._artist_dedup_task.cancel()
+            try:
+                await self._artist_dedup_task
+            except asyncio.CancelledError:
+                pass
         if self._sync_task:
             self._sync_task.cancel()
             try:
@@ -455,6 +571,8 @@ class PureStreamHub:
         if "playlist" in subsystems:
             queue = await self.player.get_queue()
             await self.broadcast({"type": "queue", "data": queue})
+        if "database" in subsystems:
+            self._schedule_artist_dedup(delay=6.0)
 
     async def _on_shairport_change(self) -> None:
         state = await self.get_full_state()
@@ -740,6 +858,24 @@ def create_app(config: AppConfig) -> Starlette:
         name = req.query_params.get("name", "")
         albums = await hub.player.get_artist_albums(name)
         return JSONResponse({"name": name, "albums": albums})
+
+    async def api_library_artist_merges(_req: Request) -> JSONResponse:
+        return JSONResponse(
+            {
+                "merges": await hub.db.get_all_artist_merges(),
+                "aliases": dict(getattr(hub.player, "_artist_aliases", {})),
+            }
+        )
+
+    async def api_library_artist_merges_reconcile(req: Request) -> JSONResponse:
+        force = False
+        try:
+            body = await _json_body(req)
+            force = bool(body.get("force", False))
+        except Exception:
+            force = False
+        summary = await hub.reconcile_similar_artists(force=force)
+        return JSONResponse(summary)
 
     async def api_library_genres(_req: Request) -> JSONResponse:
         return JSONResponse({"genres": await hub.player.list_genres()})
@@ -1819,6 +1955,8 @@ def create_app(config: AppConfig) -> Starlette:
         Route("/api/library/album", api_library_album),
         Route("/api/library/artists", api_library_artists),
         Route("/api/library/artist", api_library_artist),
+        Route("/api/library/artist-merges", api_library_artist_merges, methods=["GET"]),
+        Route("/api/library/artist-merges/reconcile", api_library_artist_merges_reconcile, methods=["POST"]),
         Route("/api/library/genres", api_library_genres),
         Route("/api/library/folders", api_library_folders),
         Route("/api/library/search", api_library_search),
