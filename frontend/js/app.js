@@ -14,7 +14,7 @@ import {
   getLang,
   setLang,
   t,
-} from './i18n.js?v=29';
+} from './i18n.js?v=30';
 import { LyricsController } from './lyrics.js';
 import {
   DEFAULT_THEME,
@@ -79,6 +79,7 @@ const state = {
   lastSeekSliderAt: 0,
   genres: [],
   selectedAlbum: null,
+  albumBackContext: null,
   selectedArtist: null,
   albumFilter: { q: '', hires: false, genre: '', decade: '', unplayed: false, dr_min: 0, favorites_only: false, sort: 'album' },
   availableDecades: [],
@@ -1076,6 +1077,7 @@ async function renderAlbumsView() {
       const a = state.albums[Number(card.dataset.albIdx)];
       if (a) {
         state.selectedAlbum = a;
+        state.albumBackContext = null;
         setView('album-detail', a.album);
       }
     });
@@ -1161,9 +1163,15 @@ async function renderAlbumDetailView(artist, album) {
     })
     .join('');
 
+  const backCtx = state.albumBackContext;
+  const fromArtistDetail = backCtx?.from === 'artist-detail';
+  const backLabel = fromArtistDetail
+    ? (backCtx.artistAlbumCount > 1 ? t('alb.back_artist_albums') : t('art.back'))
+    : t('alb.back');
+
   root.innerHTML = `
     <div style="margin-bottom:0.85rem">
-      <button type="button" class="btn" id="back-to-albums">${esc(t('alb.back'))}</button>
+      <button type="button" class="btn" id="back-to-albums">${esc(backLabel)}</button>
     </div>
     <div class="detail-head">
       <img class="detail-cover" src="${esc(coverUrl(first, false, true))}" alt="${esc(album)}">
@@ -1210,7 +1218,19 @@ async function renderAlbumDetailView(artist, album) {
     }
   }).catch(() => {});
 
-  document.getElementById('back-to-albums')?.addEventListener('click', () => setView('albums'));
+  document.getElementById('back-to-albums')?.addEventListener('click', () => {
+    if (fromArtistDetail && backCtx.artistAlbumCount > 1) {
+      state.selectedArtist = backCtx.artistName;
+      setView(
+        'artist-detail',
+        backCtx.artistName === COMPILATIONS_KEY ? t('art.compilations') : backCtx.artistName
+      );
+    } else if (fromArtistDetail) {
+      setView('artists');
+    } else {
+      setView('albums');
+    }
+  });
   document.getElementById('play-full-album')?.addEventListener('click', async () => {
     await api.queuePlayAlbum(artist, album, 0);
     toast(t('toast.playing', { name: album }));
@@ -1517,6 +1537,7 @@ async function renderArtistDetailView(name) {
       const a = albums[Number(b.dataset.artAlb)];
       if (a) {
         state.selectedAlbum = a;
+        state.albumBackContext = { from: 'artist-detail', artistName: name, artistAlbumCount: albums.length };
         setView('album-detail', a.album);
       }
     });
@@ -1554,6 +1575,7 @@ async function renderArtistDetailView(name) {
     const a = albums[Number(b.dataset.artAlb)];
     if (a) {
       state.selectedAlbum = a;
+      state.albumBackContext = { from: 'artist-detail', artistName: name, artistAlbumCount: albums.length };
       setView('album-detail', a.album);
     }
   });
@@ -2636,6 +2658,7 @@ function renderSearchView() {
       box.querySelectorAll('[data-s-alb]').forEach((b) => {
         b.addEventListener('click', () => {
           state.selectedAlbum = res.albums[Number(b.dataset.sAlb)];
+          state.albumBackContext = null;
           setView('album-detail', state.selectedAlbum.album);
         });
       });
@@ -3623,6 +3646,7 @@ async function renderDiscoverView() {
       const a = picks[Number(b.dataset.roulIdx)];
       if (a) {
         state.selectedAlbum = a;
+        state.albumBackContext = null;
         setView('album-detail', a.album);
       }
     });
