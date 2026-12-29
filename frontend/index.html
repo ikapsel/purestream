@@ -44,7 +44,7 @@
   <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
   <link rel="apple-touch-icon" href="/icons/icon.svg">
   <link rel="stylesheet" href="/css/themes.css?v=39">
-  <link rel="stylesheet" href="/css/app.css?v=39">
+  <link rel="stylesheet" href="/css/app.css?v=40">
 </head>
 <body>
   <div id="ambient-bg" class="ambient-bg" aria-hidden="true"></div>
@@ -864,7 +864,7 @@
         </h3>
         <div id="alarms-list" class="list-stack" style="margin-bottom:0.9rem"></div>
 
-        <form id="alarm-form" class="form-grid" style="padding:0.85rem;border-radius:var(--radius-sm);background:var(--bg-elevated);border:1px solid var(--border)">
+        <form id="alarm-form" class="form-grid alarm-form-grid" style="padding:0.85rem;border-radius:var(--radius-sm);background:var(--bg-elevated);border:1px solid var(--border)">
           <label class="field">
             <span data-i18n="tim.time">Időpont</span>
             <input type="time" class="input" id="alarm-time" value="07:00" required>
@@ -886,10 +886,18 @@
               <option value="radio" data-i18n="tim.src_radio">Kedvenc webrádió</option>
             </select>
           </label>
-          <label class="field">
-            <span data-i18n="tim.src_select">Kiválasztott forrás</span>
-            <select class="select" id="alarm-source-select" required></select>
-          </label>
+          <div class="field alarm-source-field">
+            <label for="alarm-source-input" data-i18n="tim.src_select">Kiválasztott forrás</label>
+            <div class="alarm-combobox" id="alarm-source-combobox">
+              <div class="alarm-combobox-input-wrap">
+                <svg class="ui-ico alarm-combobox-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                <input type="text" class="input alarm-combobox-input" id="alarm-source-input" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="alarm-source-listbox" autocomplete="off" spellcheck="false" placeholder="Kezdj el gépelni (előadó, album vagy év)...">
+                <button type="button" class="alarm-combobox-clear" id="alarm-source-clear" hidden data-i18n-aria-label="common.delete" aria-label="Törlés">✕</button>
+              </div>
+              <input type="hidden" id="alarm-source-value" value="">
+              <div class="alarm-combobox-listbox" id="alarm-source-listbox" role="listbox" hidden></div>
+            </div>
+          </div>
           <div style="grid-column:1 / -1;display:flex;justify-content:flex-end">
             <button type="submit" class="btn btn-primary">
               <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3 2 6M19 3l3 3"/></svg>
@@ -1119,6 +1127,6 @@
 
   <div class="toast-region" id="toast-region" popover="manual" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="/js/app.js?v=39"></script>
+  <script type="module" src="/js/app.js?v=40"></script>
 </body>
 </html>

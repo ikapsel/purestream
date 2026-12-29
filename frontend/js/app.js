@@ -14,7 +14,7 @@ import {
   getLang,
   setLang,
   t,
-} from './i18n.js?v=37';
+} from './i18n.js?v=40';
 import { LyricsController } from './lyrics.js';
 import {
   DEFAULT_THEME,
@@ -2376,34 +2376,215 @@ function renderTimersIndicators() {
   });
 }
 
-function populateAlarmSourceSelect(type) {
-  const sel = el('alarm-source-select');
-  if (!sel) return;
-  if (type === 'album') {
-    if (!state.timerSourceAlbums.length) {
-      sel.innerHTML = `<option value="">${esc(t('tim.no_album'))}</option>`;
-      return;
+const ALARM_COMBO_MAX_SHOWN = 40;
+const alarmComboState = {
+  type: 'album',
+  items: [],
+  matches: [],
+  activeIdx: -1,
+  open: false,
+};
+
+function normalizeAlarmSearch(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+function escapeRegExp(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function filterAlarmSourceItems(query) {
+  const q = normalizeAlarmSearch(query);
+  if (!q) return alarmComboState.items.slice();
+  const tokens = q.split(/\s+/).filter(Boolean);
+  if (!tokens.length) return alarmComboState.items.slice();
+
+  const wordRegexes = tokens.map((tok) => new RegExp(`(?:^|[\\s\\-_/(&.,:])${escapeRegExp(tok)}`));
+  const tier0 = [];
+  const tier1 = [];
+  const tier2 = [];
+
+  for (const item of alarmComboState.items) {
+    let allMatch = true;
+    for (const tok of tokens) {
+      if (!item.searchAll.includes(tok)) {
+        allMatch = false;
+        break;
+      }
     }
-    sel.innerHTML = state.timerSourceAlbums
-      .map((a, i) => `<option value="${i}">${esc(a.artist)} — ${esc(a.album)}</option>`)
-      .join('');
-  } else if (type === 'playlist') {
-    if (!state.timerSourcePlaylists.length) {
-      sel.innerHTML = `<option value="">${esc(t('tim.no_playlist'))}</option>`;
-      return;
+    if (!allMatch) continue;
+    if (item.searchTitle.startsWith(q) || item.searchArtist.startsWith(q)) {
+      tier0.push(item);
+    } else if (wordRegexes.every((re) => re.test(item.searchTitle) || re.test(item.searchArtist))) {
+      tier1.push(item);
+    } else {
+      tier2.push(item);
     }
-    sel.innerHTML = state.timerSourcePlaylists
-      .map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(t('art.count', { count: p.track_count }))})</option>`)
-      .join('');
-  } else if (type === 'radio') {
-    if (!state.timerSourceRadios.length) {
-      sel.innerHTML = `<option value="">${esc(t('tim.no_radio'))}</option>`;
-      return;
-    }
-    sel.innerHTML = state.timerSourceRadios
-      .map((r, i) => `<option value="${i}">${esc(r.name)}</option>`)
-      .join('');
   }
+  return tier0.concat(tier1, tier2);
+}
+
+function closeAlarmCombobox() {
+  const listbox = el('alarm-source-listbox');
+  const input = el('alarm-source-input');
+  alarmComboState.open = false;
+  alarmComboState.activeIdx = -1;
+  if (listbox) listbox.hidden = true;
+  if (input) input.setAttribute('aria-expanded', 'false');
+}
+
+function updateAlarmComboboxActiveOption(scroll = false) {
+  const listbox = el('alarm-source-listbox');
+  if (!listbox) return;
+  const opts = listbox.querySelectorAll('.alarm-opt');
+  opts.forEach((node, idx) => {
+    const active = idx === alarmComboState.activeIdx;
+    node.classList.toggle('is-active', active);
+    if (active && scroll) {
+      node.scrollIntoView({ block: 'nearest' });
+    }
+  });
+}
+
+function selectAlarmSourceItem(item) {
+  const input = el('alarm-source-input');
+  const valEl = el('alarm-source-value');
+  const clearBtn = el('alarm-source-clear');
+  if (!item) return;
+  if (valEl) valEl.value = item.value;
+  if (input) input.value = item.label;
+  if (clearBtn) clearBtn.hidden = false;
+  closeAlarmCombobox();
+}
+
+function renderAlarmComboboxList(open = true, useFullList = false) {
+  const listbox = el('alarm-source-listbox');
+  const input = el('alarm-source-input');
+  const valEl = el('alarm-source-value');
+  if (!listbox || !input) return;
+
+  if (!open || input.disabled) {
+    closeAlarmCombobox();
+    return;
+  }
+
+  const rawQuery = useFullList ? '' : input.value;
+  const matches = filterAlarmSourceItems(rawQuery);
+  alarmComboState.matches = matches;
+  const shown = matches.slice(0, ALARM_COMBO_MAX_SHOWN);
+  const selectedVal = valEl?.value || '';
+
+  if (shown.length === 0) {
+    alarmComboState.activeIdx = -1;
+    listbox.innerHTML = `<div class="alarm-opt-empty">${esc(t('tim.no_matches'))}</div>`;
+  } else {
+    const selectedShownIdx = selectedVal ? shown.findIndex((x) => x.value === selectedVal) : -1;
+    alarmComboState.activeIdx = selectedShownIdx >= 0 ? selectedShownIdx : 0;
+    let html = shown
+      .map((item, idx) => {
+        const isSel = selectedVal && item.value === selectedVal;
+        const isAct = idx === alarmComboState.activeIdx;
+        const thumbHtml = item.thumb
+          ? `<img class="alarm-opt-thumb" src="${esc(item.thumb)}" loading="lazy" alt="">`
+          : '';
+        return `<button type="button" role="option" class="alarm-opt${isAct ? ' is-active' : ''}" aria-selected="${isSel ? 'true' : 'false'}" data-opt-idx="${idx}">${thumbHtml}<span class="alarm-opt-text"><span class="alarm-opt-title">${esc(item.title)}</span>${item.sub ? `<span class="alarm-opt-sub">${esc(item.sub)}</span>` : ''}</span></button>`;
+      })
+      .join('');
+    if (matches.length > ALARM_COMBO_MAX_SHOWN) {
+      html += `<div class="alarm-opt-footer">${esc(t('tim.more_results', { shown: ALARM_COMBO_MAX_SHOWN, total: matches.length }))}</div>`;
+    }
+    listbox.innerHTML = html;
+  }
+
+  alarmComboState.open = true;
+  listbox.hidden = false;
+  input.setAttribute('aria-expanded', 'true');
+  listbox.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function populateAlarmSourceSelect(type, { preserve = false } = {}) {
+  const input = el('alarm-source-input');
+  const valEl = el('alarm-source-value');
+  const clearBtn = el('alarm-source-clear');
+  if (!input || !valEl) return;
+
+  let items = [];
+  let phKey = 'tim.search_album_ph';
+  let emptyKey = 'tim.no_album';
+
+  if (type === 'album') {
+    items = state.timerSourceAlbums.map((a, i) => ({
+      value: String(i),
+      label: `${a.artist} — ${a.album}`,
+      title: a.album,
+      sub: a.year ? `${a.artist} • ${a.year}` : a.artist,
+      thumb: coverUrl(a.artist, a.album, a.sample_file),
+      searchArtist: normalizeAlarmSearch(a.artist),
+      searchTitle: normalizeAlarmSearch(a.album),
+      searchAll: normalizeAlarmSearch(`${a.artist} ${a.album} ${a.year || ''}`),
+    }));
+  } else if (type === 'playlist') {
+    phKey = 'tim.search_playlist_ph';
+    emptyKey = 'tim.no_playlist';
+    items = state.timerSourcePlaylists.map((p) => ({
+      value: String(p.id),
+      label: p.name,
+      title: p.name,
+      sub: t('art.count', { count: p.track_count }),
+      thumb: '',
+      searchArtist: '',
+      searchTitle: normalizeAlarmSearch(p.name),
+      searchAll: normalizeAlarmSearch(p.name),
+    }));
+  } else if (type === 'radio') {
+    phKey = 'tim.search_radio_ph';
+    emptyKey = 'tim.no_radio';
+    items = state.timerSourceRadios.map((r, i) => ({
+      value: String(i),
+      label: r.name,
+      title: r.name,
+      sub: r.country || r.tags || '',
+      thumb: r.favicon ? radioLogoUrl(r.favicon) : '',
+      searchArtist: '',
+      searchTitle: normalizeAlarmSearch(r.name),
+      searchAll: normalizeAlarmSearch(`${r.name} ${r.tags || ''} ${r.country || ''}`),
+    }));
+  }
+
+  alarmComboState.type = type;
+  alarmComboState.items = items;
+  alarmComboState.matches = items;
+
+  if (!items.length) {
+    input.disabled = true;
+    input.placeholder = t(emptyKey);
+    input.value = '';
+    valEl.value = '';
+    if (clearBtn) clearBtn.hidden = true;
+    closeAlarmCombobox();
+    return;
+  }
+
+  input.disabled = false;
+  input.placeholder = t(phKey);
+
+  if (preserve && valEl.value !== '') {
+    const existing = items.find((x) => x.value === valEl.value);
+    if (existing) {
+      input.value = existing.label;
+      if (clearBtn) clearBtn.hidden = false;
+      return;
+    }
+  }
+
+  input.value = '';
+  valEl.value = '';
+  if (clearBtn) clearBtn.hidden = true;
+  closeAlarmCombobox();
 }
 
 function renderTimersDialogContent() {
@@ -3747,7 +3928,7 @@ async function applyLanguageChange(lang, saveToServer = true) {
   setView(state.view);
   if (el('timers-dialog')?.open) {
     renderTimersDialogContent();
-    populateAlarmSourceSelect(el('alarm-source-type')?.value || 'album');
+    populateAlarmSourceSelect(el('alarm-source-type')?.value || 'album', { preserve: true });
   }
   if (el('settings-dialog')?.open) {
     openSettingsDialog();
@@ -4979,14 +5160,106 @@ function init() {
   el('alarm-source-type').addEventListener('change', (ev) => {
     populateAlarmSourceSelect(ev.target.value);
   });
+  {
+    const srcInput = el('alarm-source-input');
+    const srcVal = el('alarm-source-value');
+    const srcClear = el('alarm-source-clear');
+    const srcList = el('alarm-source-listbox');
+    const srcCombo = el('alarm-source-combobox');
+    const timersDlg = el('timers-dialog');
+
+    srcInput.addEventListener('input', () => {
+      srcVal.value = '';
+      srcClear.hidden = !srcInput.value;
+      renderAlarmComboboxList(true, false);
+    });
+    srcInput.addEventListener('focus', () => {
+      renderAlarmComboboxList(true, srcVal.value !== '');
+    });
+    srcInput.addEventListener('click', () => {
+      if (!alarmComboState.open) {
+        renderAlarmComboboxList(true, srcVal.value !== '');
+      }
+    });
+    srcInput.addEventListener('keydown', (ev) => {
+      const shownLen = Math.min(alarmComboState.matches.length, ALARM_COMBO_MAX_SHOWN);
+      if (ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        if (!alarmComboState.open) {
+          renderAlarmComboboxList(true, srcVal.value !== '');
+          return;
+        }
+        if (shownLen > 0) {
+          alarmComboState.activeIdx = (alarmComboState.activeIdx + 1) % shownLen;
+          updateAlarmComboboxActiveOption(true);
+        }
+      } else if (ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        if (!alarmComboState.open) {
+          renderAlarmComboboxList(true, srcVal.value !== '');
+          return;
+        }
+        if (shownLen > 0) {
+          alarmComboState.activeIdx = (alarmComboState.activeIdx - 1 + shownLen) % shownLen;
+          updateAlarmComboboxActiveOption(true);
+        }
+      } else if (ev.key === 'Enter') {
+        if (alarmComboState.open && alarmComboState.activeIdx >= 0 && alarmComboState.activeIdx < shownLen) {
+          ev.preventDefault();
+          selectAlarmSourceItem(alarmComboState.matches[alarmComboState.activeIdx]);
+        }
+      } else if (ev.key === 'Escape') {
+        if (alarmComboState.open) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          closeAlarmCombobox();
+        }
+      }
+    });
+    srcList.addEventListener('pointerdown', (ev) => {
+      if (ev.target.closest('.alarm-opt')) {
+        ev.preventDefault();
+      }
+    });
+    srcList.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('.alarm-opt');
+      if (!btn) return;
+      const idx = Number(btn.dataset.optIdx);
+      const item = alarmComboState.matches[idx];
+      if (item) selectAlarmSourceItem(item);
+    });
+    srcClear.addEventListener('click', () => {
+      srcInput.value = '';
+      srcVal.value = '';
+      srcClear.hidden = true;
+      srcInput.focus();
+      renderAlarmComboboxList(true, true);
+    });
+    timersDlg.addEventListener('click', (ev) => {
+      if (alarmComboState.open && !srcCombo.contains(ev.target)) {
+        closeAlarmCombobox();
+      }
+    });
+  }
   el('alarm-form').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const time_hhmm = el('alarm-time').value;
     const days = daysFromRepeatKey(el('alarm-repeat').value);
     const source_type = el('alarm-source-type').value;
-    const selVal = el('alarm-source-select').value;
+    let selVal = el('alarm-source-value').value;
+    if (selVal === '') {
+      const q = el('alarm-source-input').value.trim();
+      if (q) {
+        const matches = filterAlarmSourceItems(q);
+        if (matches.length === 1) {
+          selectAlarmSourceItem(matches[0]);
+          selVal = matches[0].value;
+        }
+      }
+    }
     if (!time_hhmm || selVal === '') {
       toast(t('toast.alarm_no_source'));
+      el('alarm-source-input').focus();
       return;
     }
     const payload = { time_hhmm, days, source_type };
@@ -5010,6 +5283,10 @@ function init() {
     try {
       await api.createAlarm(payload);
       toast(t('toast.alarm_set', { time: time_hhmm, label: payload.source_label }));
+      el('alarm-source-input').value = '';
+      el('alarm-source-value').value = '';
+      el('alarm-source-clear').hidden = true;
+      closeAlarmCombobox();
     } catch (err) {
       toast(`Hiba: ${err.message}`);
     }
