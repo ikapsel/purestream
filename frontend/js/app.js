@@ -6,7 +6,7 @@ import {
   coverUrl,
   formatTime,
   radioLogoUrl,
-} from './api.js?v=25';
+} from './api.js?v=29';
 import {
   LANGUAGE_OPTIONS,
   applyStaticI18n,
@@ -14,7 +14,7 @@ import {
   getLang,
   setLang,
   t,
-} from './i18n.js?v=28';
+} from './i18n.js?v=29';
 import { LyricsController } from './lyrics.js';
 import {
   DEFAULT_THEME,
@@ -3841,15 +3841,67 @@ async function openBookletDialog(artist, album, file = '') {
         <h3 style="margin:0 0 0.55rem;font-size:0.95rem">${esc(t('bk.scans'))}</h3>
         <div class="booklet-gallery">
           ${imgs.map((im) => `
-            <a class="booklet-img-card" href="${esc(im.url)}" target="_blank" rel="noopener noreferrer">
-              <img src="${esc(im.url)}" alt="${esc(im.name)}" loading="lazy">
-              <span style="font-size:0.78rem;color:var(--text-muted);text-overflow:ellipsis;overflow:hidden;white-space:nowrap">${esc(im.name)}</span>
-            </a>
+            <div class="booklet-img-card">
+              <a class="booklet-img-link" href="${esc(im.url)}" target="_blank" rel="noopener noreferrer">
+                <img src="${esc(im.url)}" alt="${esc(im.name)}" loading="lazy">
+                <span style="font-size:0.78rem;color:var(--text-muted);text-overflow:ellipsis;overflow:hidden;white-space:nowrap">${esc(im.name)}</span>
+              </a>
+              <button type="button" class="btn booklet-set-cover-btn" data-set-cover-token="${esc(im.token)}" data-set-cover-name="${esc(im.name)}">${esc(t('bk.set_cover'))}</button>
+            </div>
           `).join('')}
         </div>
       </section>
     ` : ''}
   `;
+
+  body.onclick = async (ev) => {
+    const btn = ev.target.closest('[data-set-cover-token]');
+    if (!btn) return;
+    const token = btn.dataset.setCoverToken;
+    const name = btn.dataset.setCoverName || '';
+    btn.disabled = true;
+    try {
+      await api.setCoverFromExtra(artist, album, token);
+      bumpCoverVersion();
+      toast(t('bk.cover_set_ok', { name }));
+
+      body.querySelectorAll('[data-set-cover-token]').forEach((b) => {
+        b.classList.remove('btn-primary');
+        b.textContent = t('bk.set_cover');
+        b.disabled = false;
+      });
+      btn.classList.add('btn-primary');
+      btn.textContent = `✓ ${t('bk.set_cover')}`;
+
+      if (
+        state.view === 'album-detail' &&
+        state.selectedAlbum &&
+        state.selectedAlbum.album === album &&
+        state.selectedAlbum.artist === artist
+      ) {
+        const detImg = document.querySelector('.detail-cover');
+        if (detImg) detImg.src = coverUrl({ artist, album, file }, false, true);
+      }
+
+      const cur = state.player?.track;
+      const curArtist = cur ? (cur.album_artist || cur.artist) : '';
+      if (cur && state.player?.source !== 'airplay' && cur.album === album && curArtist === artist) {
+        const cov = coverUrl(cur, false, true);
+        const pbCover = el('pb-cover');
+        if (pbCover) {
+          pbCover.dataset.src = cov;
+          pbCover.src = cov;
+        }
+        const ambBg = el('ambient-bg');
+        if (ambBg) ambBg.style.backgroundImage = `url("${cov}")`;
+        zen.updateState(state.player, cov, state.albumMeta, state.artistMeta);
+        if (state.view === 'now-playing') renderNowPlaying(true);
+      }
+    } catch (err) {
+      toast(t('common.error', { msg: err.message }));
+      btn.disabled = false;
+    }
+  };
 }
 
 // --- Library Health Dialog ---

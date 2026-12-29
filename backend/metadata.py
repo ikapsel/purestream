@@ -26,6 +26,17 @@ def _slug_key(*parts: str) -> str:
     return hashlib.sha1(joined.encode("utf-8")).hexdigest()[:20]
 
 
+def _detect_cover_mime(data: bytes) -> str:
+    if data.startswith(b"\x89PNG"):
+        return "image/png"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    head = data[:128].lstrip().lower()
+    if head.startswith((b"<svg", b"<?xml")):
+        return "image/svg+xml"
+    return "image/jpeg"
+
+
 _BRACKET_RE = re.compile(r"\s*[\(\[].*?[\)\]]\s*")
 _SUFFIX_RE = re.compile(r"\s*-\s*(ep|single|remaster(ed)?|deluxe.*|anniversary.*)\s*$", re.IGNORECASE)
 _NON_ALNUM_RE = re.compile(r"[^a-z0-9]+")
@@ -1179,6 +1190,17 @@ class MetadataService:
 
         return "not_found", ""
 
+    async def set_custom_album_cover(
+        self, artist: str, album: str, data: bytes
+    ) -> str:
+        album_key = _slug_key("album", artist, album)
+        target = self.covers_dir / f"{album_key}.jpg"
+        target.write_bytes(data)
+        self._cover_miss_at.pop(album_key, None)
+        self._local_cover_miss_at.pop(album_key, None)
+        await self._update_db_cover_path(artist, album, album_key, target.name)
+        return target.name
+
     async def refresh_album_cover(
         self,
         artist: str,
@@ -1320,8 +1342,7 @@ class MetadataService:
         cached_file = self.covers_dir / f"{album_key}.jpg"
         if cached_file.exists() and cached_file.stat().st_size > 500:
             data = cached_file.read_bytes()
-            mime = "image/png" if data.startswith(b"\x89PNG") else "image/jpeg"
-            return data, mime
+            return data, _detect_cover_mime(data)
 
         # 2. Player-provided cover art (MPD readpicture/albumart or embedded FLAC)
         local_miss = self._local_cover_miss_at.get(album_key, 0.0)
@@ -1346,8 +1367,7 @@ class MetadataService:
                 p = self.covers_dir / cached_meta["cover_path"]
                 if p.exists() and p.stat().st_size > 500:
                     data = p.read_bytes()
-                    mime = "image/png" if data.startswith(b"\x89PNG") else "image/jpeg"
-                    return data, mime
+                    return data, _detect_cover_mime(data)
 
             # 4. Remote lookup: non-blocking background fetch for grids; fast Deezer->iTunes for hero views
             if not allow_remote:

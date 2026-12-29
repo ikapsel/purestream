@@ -1094,6 +1094,22 @@ def create_app(config: AppConfig) -> Starlette:
             {"ok": status in ("downloaded", "local"), "status": status, "source": source}
         )
 
+    async def api_covers_from_extra(req: Request) -> JSONResponse:
+        body = await _json_body(req)
+        artist = str(body.get("artist", "")).strip()
+        album = str(body.get("album", "")).strip()
+        token = str(body.get("token", "")).strip()
+        if not artist or not album or not token:
+            return JSONResponse({"error": "Előadó, album és token szükséges"}, status_code=400)
+        found = await asyncio.to_thread(hub.booklets.get_extra_bytes, token)
+        if not found:
+            return JSONResponse({"error": "A kiválasztott fájl nem található"}, status_code=404)
+        data, mime, _fname = found
+        if not mime.startswith("image/") or len(data) < 100:
+            return JSONResponse({"error": "Csak érvényes kép állítható be borítóként"}, status_code=400)
+        saved_name = await hub.metadata.set_custom_album_cover(artist, album, data)
+        return JSONResponse({"ok": True, "filename": saved_name})
+
     # --- Theme Backgrounds ---
     _BG_MIME_MAP = {
         ".jpg": "image/jpeg",
@@ -1798,6 +1814,7 @@ def create_app(config: AppConfig) -> Starlette:
         Route("/api/covers/fetch-missing/cancel", api_covers_fetch_missing_cancel, methods=["POST"]),
         Route("/api/covers/fetch-missing/status", api_covers_fetch_missing_status, methods=["GET"]),
         Route("/api/covers/refresh", api_covers_refresh, methods=["POST"]),
+        Route("/api/covers/from-extra", api_covers_from_extra, methods=["POST"]),
         Route("/api/backgrounds/{theme_id}", api_bg_upload, methods=["POST"]),
         Route("/api/backgrounds/{theme_id}", api_bg_delete, methods=["DELETE"]),
         Route("/api/backgrounds/{filename}", api_bg_get, methods=["GET"]),

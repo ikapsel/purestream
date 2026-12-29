@@ -139,6 +139,8 @@ export const api = {
   getCoverJobStatus: () => apiFetch('/api/covers/fetch-missing/status'),
   refreshAlbumCover: (artist, album, file = '') =>
     apiFetch('/api/covers/refresh', { method: 'POST', body: { artist, album, file } }),
+  setCoverFromExtra: (artist, album, token) =>
+    apiFetch('/api/covers/from-extra', { method: 'POST', body: { artist, album, token } }),
 
   uploadThemeBackground: async (themeId, file) => {
     const resp = await fetch(`/api/backgrounds/${encodeURIComponent(themeId)}`, {

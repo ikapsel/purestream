@@ -2965,6 +2965,22 @@ body.zen-open {
   border-radius: 6px;
 }
 
+.booklet-img-link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.booklet-set-cover-btn {
+  width: 100%;
+  height: 30px;
+  font-size: 0.78rem;
+  margin-top: auto;
+  justify-content: center;
+}
+
 /* Discover, Stats & Roulette */
 .discover-section {
   margin-bottom: 1.5rem;
