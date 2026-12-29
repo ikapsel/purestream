@@ -12,7 +12,11 @@ log = logging.getLogger("purestream.mpd")
 COMPILATIONS_ARTIST_KEY = "__compilations__"
 
 _DISC_SUBDIR_RE = re.compile(
-    r"^(?:(?:cd|disc|disk|vol\.?|side|part)\s*0*(\d{1,2})(?:\s*[-–:_]\s*(.+)|\s+(.+))?|0*(\d{1,2}))$",
+    r"^(?:(?:cd|disc|disk|vol\.?|side|part)[\s\-_]*0*(\d{1,2})(?:\s*[-–:_]\s*(.+)|\s+(.+))?|0*(\d{1,2}))$",
+    re.IGNORECASE,
+)
+_LEAF_DISC_SUFFIX_RE = re.compile(
+    r"(?:^|[\s\-_\(\[])(?:cd|disc|disk)[\s\-_]*0*(\d{1,2})[\)\]]?\s*$",
     re.IGNORECASE,
 )
 _TITLE_DISC_PAREN_RE = re.compile(
@@ -59,21 +63,34 @@ def _parse_disc_num(disc_val: Any) -> int | None:
     return None
 
 
+def _cue_physical_dir(file_uri: str) -> tuple[bool, str]:
+    low = (file_uri or "").lower()
+    idx = low.find(".cue/")
+    if idx != -1:
+        cue_path = file_uri[: idx + 4]
+        phys_dir = cue_path.rsplit("/", 1)[0] if "/" in cue_path else ""
+        return True, phys_dir
+    return False, file_uri.rsplit("/", 1)[0] if "/" in file_uri else ""
+
+
 def _extract_folder_disc(file_uri: str) -> tuple[str, int | None, str]:
-    folder_dir = file_uri.rsplit("/", 1)[0] if "/" in file_uri else ""
+    _is_cue, folder_dir = _cue_physical_dir(file_uri)
     if "/" not in folder_dir:
         return folder_dir, None, ""
     parent_dir, leaf = folder_dir.rsplit("/", 1)
-    if leaf.lower().endswith(".cue"):
-        return folder_dir, None, ""
-    m = _DISC_SUBDIR_RE.match(leaf.strip())
-    if not m:
-        return folder_dir, None, ""
-    num = int(m.group(1) or m.group(4))
-    if not (1 <= num <= 30):
-        return folder_dir, None, ""
-    sub = (m.group(2) or m.group(3) or "").strip(" -–:_")
-    return parent_dir, num, sub
+    leaf_clean = leaf.strip()
+    m = _DISC_SUBDIR_RE.match(leaf_clean)
+    if m:
+        num = int(m.group(1) or m.group(4))
+        if 1 <= num <= 30:
+            sub = (m.group(2) or m.group(3) or "").strip(" -–:_")
+            return parent_dir, num, sub
+    m2 = _LEAF_DISC_SUFFIX_RE.search(leaf_clean)
+    if m2:
+        num = int(m2.group(1))
+        if 1 <= num <= 30:
+            return parent_dir, num, ""
+    return folder_dir, None, ""
 
 
 def _strip_title_disc(album: str) -> tuple[str, int | None]:
@@ -142,21 +159,32 @@ def parse_audio_spec(spec: str) -> dict[str, Any]:
 def build_format_info(
     file_uri: str, audio_spec: str, bitrate: int | str | None
 ) -> dict[str, Any]:
-    ext = file_uri.rsplit(".", 1)[-1].upper() if "." in file_uri else "AUDIO"
-    codec_map = {
-        "FLAC": "FLAC",
-        "WAV": "WAV",
-        "AIFF": "AIFF",
-        "AIF": "AIFF",
-        "ALAC": "ALAC",
-        "M4A": "ALAC/AAC",
-        "DSF": "DSD",
-        "DFF": "DSD",
-        "MP3": "MP3",
-        "OGG": "OGG",
-        "OPUS": "OPUS",
-    }
-    codec = codec_map.get(ext, ext)
+    low_uri = (file_uri or "").lower()
+    if ".cue/" in low_uri:
+        if ".flac.cue/" in low_uri:
+            codec = "FLAC"
+        elif ".ape.cue/" in low_uri:
+            codec = "APE"
+        elif ".wv.cue/" in low_uri:
+            codec = "WV"
+        else:
+            codec = "CUE"
+    else:
+        ext = file_uri.rsplit(".", 1)[-1].upper() if "." in file_uri else "AUDIO"
+        codec_map = {
+            "FLAC": "FLAC",
+            "WAV": "WAV",
+            "AIFF": "AIFF",
+            "AIF": "AIFF",
+            "ALAC": "ALAC",
+            "M4A": "ALAC/AAC",
+            "DSF": "DSD",
+            "DFF": "DSD",
+            "MP3": "MP3",
+            "OGG": "OGG",
+            "OPUS": "OPUS",
+        }
+        codec = codec_map.get(ext, ext)
     parsed = parse_audio_spec(audio_spec)
     sr = parsed["sample_rate"]
     bits = parsed["bits"]
@@ -527,6 +555,8 @@ class MPDClient:
 
             reader: asyncio.StreamReader | None = None
             writer: asyncio.StreamWriter | None = None
+            raw_tracks: list[dict[str, Any]] = []
+            real_files_per_dir: dict[str, int] = {}
             grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
             display_names: dict[tuple[str, str], tuple[str, str]] = {}
             explicit_aa_flags: dict[tuple[str, str], bool] = {}
@@ -649,7 +679,15 @@ class MPDClient:
                     raise MPDConnectionError(f"Unexpected EOF from MPD during: {cmd}")
                 # Commit only complete responses so partial failures never corrupt or duplicate cache
                 for t_raw in buffered_tracks:
-                    _flush_track(t_raw)
+                    uri = str(t_raw.get("file") or "")
+                    base = uri.rsplit("/", 1)[-1]
+                    if base.startswith("._"):
+                        continue
+                    is_cue, phys_dir = _cue_physical_dir(uri)
+                    if not is_cue:
+                        dkey = phys_dir.lower()
+                        real_files_per_dir[dkey] = real_files_per_dir.get(dkey, 0) + 1
+                    raw_tracks.append(t_raw)
                 if collect_dirs is not None:
                     collect_dirs.extend(buffered_dirs)
 
@@ -692,7 +730,7 @@ class MPDClient:
                                     collect_dirs=sub_dirs,
                                 )
                                 stack.extend(reversed(sub_dirs))
-                elif not grouped:
+                elif not raw_tracks:
                     # Fallback for flat libraries or simple mock MPD servers
                     await _parse_stream(reader, writer, "listallinfo")
             except Exception as exc:
@@ -700,6 +738,14 @@ class MPDClient:
                 raise
             finally:
                 await _close_lib_conn(writer)
+
+            # Skip redundant virtual .cue/trackXXXX entries when the folder already has split audio files
+            for t_raw in raw_tracks:
+                uri = str(t_raw.get("file") or "")
+                is_cue, phys_dir = _cue_physical_dir(uri)
+                if is_cue and real_files_per_dir.get(phys_dir.lower(), 0) >= 2:
+                    continue
+                _flush_track(t_raw)
 
             def _track_sort_key(t: dict[str, Any]) -> tuple[int, int, str]:
                 d = str(t.get("disc", "1")).split("/")[0]
@@ -754,6 +800,33 @@ class MPDClient:
                         "tracks": tr_list,
                     }
                 )
+
+            # Pass 0: merge same-folder entries split only because some tracks lack AlbumArtist
+            # e.g. Cassandra Wilson / Presser Gábor / Steven Wilson
+            pass0_map: dict[tuple[str, str, str], dict[str, Any]] = {}
+            pass0_entries: list[dict[str, Any]] = []
+            for ent in resolved_entries:
+                if ent["artist_bucket"] and ent["root_dir"]:
+                    p0_key = (
+                        ent["artist_bucket"],
+                        ent["root_dir"].lower(),
+                        ent["alb"].lower(),
+                    )
+                    existing = pass0_map.get(p0_key)
+                    if existing is not None:
+                        existing["tracks"].extend(ent["tracks"])
+                        existing["disc_nums"].update(ent["disc_nums"])
+                        existing["has_explicit_disc"] = (
+                            existing["has_explicit_disc"] or ent["has_explicit_disc"]
+                        )
+                        if ent["has_explicit_aa"] and not existing["has_explicit_aa"]:
+                            existing["has_explicit_aa"] = True
+                            existing["aa"] = ent["aa"]
+                            existing["key"] = ent["key"]
+                        continue
+                    pass0_map[p0_key] = ent
+                pass0_entries.append(ent)
+            resolved_entries = pass0_entries
 
             # Pass A: merge sequential catalog-numbered box sets in the same folder
             # e.g. Oasis Morning Glory (SICP 4152), (SICP 4153), (SICP 4154)
