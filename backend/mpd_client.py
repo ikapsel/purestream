@@ -11,8 +11,33 @@ log = logging.getLogger("purestream.mpd")
 
 COMPILATIONS_ARTIST_KEY = "__compilations__"
 
+_WORD_DISC_MAP = {
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+}
+_ROMAN_DISC_MAP = {
+    "i": 1,
+    "ii": 2,
+    "iii": 3,
+    "iv": 4,
+    "v": 5,
+    "vi": 6,
+    "vii": 7,
+    "viii": 8,
+    "ix": 9,
+    "x": 10,
+}
+_DISC_TOKEN_PATTERN = r"(?:0*\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|viii|vii|iii|ix|iv|vi|ii|i|v|x)"
 _DISC_SUBDIR_RE = re.compile(
-    r"^(?:(?:cd|disc|disk|vol\.?|side|part)[\s\-_]*0*(\d{1,2})(?:\s*[-–:_]\s*(.+)|\s+(.+))?|0*(\d{1,2}))$",
+    rf"^(?:(cd|disc|disk|vol\.?|side|part|act)[\s\-_]*({_DISC_TOKEN_PATTERN})(?:\s*[-–:_~,]\s*(.+)|\s+(.+))?|0*(\d{{1,2}}))$",
     re.IGNORECASE,
 )
 _LEAF_DISC_SUFFIX_RE = re.compile(
@@ -23,11 +48,41 @@ _TITLE_DISC_PAREN_RE = re.compile(
     r"\s*[\(\[]\s*(?:cd|disc|disk)\s*0*(\d{1,2})\s*[\)\]]\s*$",
     re.IGNORECASE,
 )
+_TITLE_DISC_IN_BRACKET_RE = re.compile(
+    r"(\s*[\(\[][^\)\]]*?)\s*[,\-–]\s*(?:cd|disc|disk)\s*0*(\d{1,2})\s*([\)\]])\s*$",
+    re.IGNORECASE,
+)
 _TITLE_DISC_SUFFIX_RE = re.compile(
     r"(?:\s*[-–:,]\s*|\s+)(?<![A-Za-z])(?:cd|disc|disk)\s*0*(\d{1,2})\s*$",
     re.IGNORECASE,
 )
+_TITLE_ACT_SUFFIX_RE = re.compile(
+    r"(?:\s*[-–:,]\s*|\s+)act\s+([1-9]|viii|vii|iii|iv|vi|ii|i|v)\s*$",
+    re.IGNORECASE,
+)
+_BONUS_DISC_TITLE_RE = re.compile(
+    r"^(.+?)\s*(?:[\(\[\-–:,]\s*|\s+)((?:(?:uk|us|jp|japan|eu|deluxe|special|limited|extra|2nd|second)\s+)?bonus\s+(?:disc|cd|disk)\b.*)$",
+    re.IGNORECASE,
+)
+_COLON_SERIES_RE = re.compile(
+    r"^(.+?)\s*:\s*(.+?)\s+(viii|vii|iii|ix|iv|vi|ii|i|v|x|[1-9])\s*$",
+    re.IGNORECASE,
+)
 _CAT_SUFFIX_RE = re.compile(r"^(.*?)\s*[\(\[]([A-Za-z]{2,8}[\s\-_]?)(\d{2,6})[\)\]]\s*$")
+
+
+def _parse_disc_token(token: str, allow_roman: bool = False) -> int | None:
+    s = (token or "").strip().lower()
+    if not s:
+        return None
+    if s.isdigit():
+        n = int(s)
+        return n if 1 <= n <= 30 else None
+    if s in _WORD_DISC_MAP:
+        return _WORD_DISC_MAP[s]
+    if allow_roman and s in _ROMAN_DISC_MAP:
+        return _ROMAN_DISC_MAP[s]
+    return None
 
 
 def _first_tag(val: Any, default: str = "") -> str:
@@ -81,9 +136,14 @@ def _extract_folder_disc(file_uri: str) -> tuple[str, int | None, str]:
     leaf_clean = leaf.strip()
     m = _DISC_SUBDIR_RE.match(leaf_clean)
     if m:
-        num = int(m.group(1) or m.group(4))
-        if 1 <= num <= 30:
-            sub = (m.group(2) or m.group(3) or "").strip(" -–:_")
+        prefix_word = (m.group(1) or "").strip().lower()
+        raw_tok = m.group(2) or m.group(5) or ""
+        allow_roman = prefix_word in ("act", "part", "vol", "vol.", "disc", "disk", "cd")
+        num = _parse_disc_token(raw_tok, allow_roman=allow_roman)
+        if num is not None and 1 <= num <= 30:
+            sub = (m.group(3) or m.group(4) or "").strip(" -–:_~,")
+            if not sub and prefix_word == "act":
+                sub = f"Act {m.group(2).upper()}"
             return parent_dir, num, sub
     m2 = _LEAF_DISC_SUFFIX_RE.search(leaf_clean)
     if m2:
@@ -100,11 +160,22 @@ def _strip_title_disc(album: str) -> tuple[str, int | None]:
         cleaned = raw[: m.start()].strip(" -–:,")
         if cleaned:
             return cleaned, int(m.group(1))
+    m = _TITLE_DISC_IN_BRACKET_RE.search(raw)
+    if m:
+        cleaned = (raw[: m.start()] + m.group(1).rstrip(" ,-–") + m.group(3)).strip()
+        if cleaned:
+            return cleaned, int(m.group(2))
     m = _TITLE_DISC_SUFFIX_RE.search(raw)
     if m:
         cleaned = raw[: m.start()].strip(" -–:,")
         if cleaned:
             return cleaned, int(m.group(1))
+    m = _TITLE_ACT_SUFFIX_RE.search(raw)
+    if m:
+        num = _parse_disc_token(m.group(1), allow_roman=True)
+        cleaned = raw[: m.start()].strip(" -–:,")
+        if cleaned and num is not None:
+            return cleaned, num
     return raw, None
 
 
@@ -1051,6 +1122,94 @@ class MPDClient:
                         "aa": first_entry["aa"],
                         "orig_aa": first_entry.get("orig_aa", first_entry["aa"]),
                         "alb": shared_title,
+                        "has_explicit_aa": first_entry["has_explicit_aa"],
+                        "artist_bucket": first_entry["artist_bucket"],
+                        "tracks": combined_tracks,
+                    }
+                )
+
+            # Pass C1: merge same-folder Bonus Disc entries (e.g. Yes Magnification + Magnification UK Bonus Disc)
+            for idx, entry in enumerate(resolved_entries):
+                if idx in merged_indices or not entry["root_dir"] or not entry["artist_bucket"]:
+                    continue
+                mb = _BONUS_DISC_TITLE_RE.match(entry["alb"].strip())
+                if not mb:
+                    continue
+                base_name = mb.group(1).strip(" -–:,([")
+                bonus_label = mb.group(2).strip(" ()[]-–:")
+                if not base_name or not bonus_label:
+                    continue
+                base_low = base_name.lower()
+                rdir_low = entry["root_dir"].lower()
+                target_idx: int | None = None
+                for j, cand in enumerate(resolved_entries):
+                    if j == idx or j in merged_indices:
+                        continue
+                    if cand["artist_bucket"] != entry["artist_bucket"]:
+                        continue
+                    if cand["root_dir"].lower() != rdir_low:
+                        continue
+                    if (
+                        cand["alb"].lower() == base_low
+                        or _album_title_prefix(cand["alb"]).lower() == base_low
+                    ):
+                        target_idx = j
+                        break
+                if target_idx is None:
+                    continue
+                base_ent = resolved_entries[target_idx]
+                next_disc = max(base_ent["disc_nums"]) + 1 if base_ent["disc_nums"] else 2
+                for t in entry["tracks"]:
+                    t["disc"] = str(next_disc)
+                    if not t.get("disc_subtitle"):
+                        t["disc_subtitle"] = bonus_label
+                base_ent["tracks"].extend(entry["tracks"])
+                base_ent["disc_nums"].add(next_disc)
+                base_ent["has_explicit_disc"] = True
+                merged_indices.add(idx)
+
+            # Pass C2: merge same-folder colon-prefixed sequential Roman/numbered series
+            # e.g. Queen 'The Platinum Collection: Greatest Hits II' & 'III'
+            series_buckets: dict[tuple[str, str, str], list[tuple[int, int, str, str]]] = {}
+            for idx, entry in enumerate(resolved_entries):
+                if idx in merged_indices or not entry["root_dir"] or not entry["artist_bucket"]:
+                    continue
+                ms = _COLON_SERIES_RE.match(entry["alb"].strip())
+                if not ms:
+                    continue
+                base_before = ms.group(1).strip()
+                sub_base = ms.group(2).strip()
+                tok = ms.group(3).strip()
+                num = _parse_disc_token(tok, allow_roman=True)
+                if len(base_before) < 4 or num is None:
+                    continue
+                sub_label = f"{sub_base} {tok}".strip()
+                skey = (entry["artist_bucket"], entry["root_dir"].lower(), base_before.lower())
+                series_buckets.setdefault(skey, []).append((idx, num, base_before, sub_label))
+
+            for items in series_buckets.values():
+                if len(items) < 2:
+                    continue
+                if len({it[1] for it in items}) != len(items):
+                    continue
+                items.sort(key=lambda x: x[1])
+                first_entry = resolved_entries[items[0][0]]
+                base_title = items[0][2]
+                combined_tracks = []
+                for disc_idx, (e_idx, _num, _bt, sub_label) in enumerate(items, start=1):
+                    ent = resolved_entries[e_idx]
+                    merged_indices.add(e_idx)
+                    for t in ent["tracks"]:
+                        t["disc"] = str(disc_idx)
+                        if not t.get("disc_subtitle"):
+                            t["disc_subtitle"] = sub_label
+                        combined_tracks.append(t)
+                final_entries.append(
+                    {
+                        "key": first_entry["key"],
+                        "aa": first_entry["aa"],
+                        "orig_aa": first_entry.get("orig_aa", first_entry["aa"]),
+                        "alb": base_title,
                         "has_explicit_aa": first_entry["has_explicit_aa"],
                         "artist_bucket": first_entry["artist_bucket"],
                         "tracks": combined_tracks,
