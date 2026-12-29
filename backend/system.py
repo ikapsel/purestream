@@ -267,6 +267,10 @@ def _build_cifs_options_list(mount: dict[str, Any]) -> tuple[list[str], bool]:
     opts = [rw_flag]
     if "iocharset" not in extra_keys:
         opts.append("iocharset=utf8")
+    if "cache" not in extra_keys:
+        opts.append("cache=strict")
+    if "actimeo" not in extra_keys:
+        opts.append("actimeo=60")
     if writable:
         if "file_mode" not in extra_keys:
             opts.append("file_mode=0666")

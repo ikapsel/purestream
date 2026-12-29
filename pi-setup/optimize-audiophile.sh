@@ -15,6 +15,8 @@ if [[ "${EUID}" -ne 0 ]]; then
   exit 1
 fi
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 MODE="apply"
 if [[ "${1:-}" == "--revert" ]]; then
   MODE="revert"
@@ -67,11 +69,19 @@ if [[ "${MODE}" == "revert" ]]; then
   fi
   systemctl enable wpa_supplicant.service >/dev/null 2>&1 || true
   systemctl enable bluetooth.service hciuart.service >/dev/null 2>&1 || true
+  systemctl disable purestream-cpufreq.service >/dev/null 2>&1 || true
+  rm -f /etc/systemd/system/purestream-cpufreq.service
+  for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+    if [[ -f "${g}" ]]; then
+      echo ondemand > "${g}" 2>/dev/null || true
+    fi
+  done
+  systemctl daemon-reload >/dev/null 2>&1 || true
   echo "KÉSZ! A Wi-Fi és Bluetooth visszaállításához futtasd: sudo reboot"
   exit 0
 fi
 
-echo "==> 1/4: Boot config.txt RF és felesleges hardverek tiltása..."
+echo "==> 1/5: Boot config.txt RF és felesleges hardverek tiltása..."
 if [[ -f "${BOOT_CFG}" ]]; then
   cp "${BOOT_CFG}" "${BOOT_CFG}.purestream.opt.bak.$(date +%Y%m%d%H%M%S)"
   _ensure_cfg_line "dtparam=audio=off"
@@ -86,7 +96,7 @@ else
   echo "   FIGYELEM: config.txt nem található!"
 fi
 
-echo "==> 2/4: UTP Ethernet ellenőrzés és Wi-Fi / Bluetooth rádiók kezelése..."
+echo "==> 2/5: UTP Ethernet ellenőrzés és Wi-Fi / Bluetooth rádiók kezelése..."
 ETH_UP="false"
 if _is_ethernet_up; then
   ETH_UP="true"
@@ -100,7 +110,7 @@ else
   echo "   Újraindítás ELŐTT dugd be az UTP kábelt a Raspberry Pi-be!"
 fi
 
-echo "==> 3/4: Felesleges szolgáltatások és háttér-időzítők letiltása..."
+echo "==> 3/5: Felesleges szolgáltatások és háttér-időzítők letiltása..."
 # Wi-Fi és Bluetooth szolgáltatások
 if [[ "${ETH_UP}" == "true" ]]; then
   _disable_unit "wpa_supplicant.service" "true"
@@ -141,12 +151,15 @@ _disable_unit "e2scrub_all.timer" "true"
 _disable_unit "fstrim.timer" "true"
 _disable_unit "rpi-eeprom-update.service" "true"
 
-echo "==> 4/4: Low-jitter kernel és RAM journald beállítások..."
+echo "==> 4/5: Low-jitter kernel, TCP puffer és RAM journald beállítások..."
 mkdir -p /etc/sysctl.d /etc/systemd/journald.conf.d
 cat > /etc/sysctl.d/99-purestream-audio.conf <<'EOF'
-# PureStream audiofil hangolás — minimális SD-kártya írás és alacsony késleltetés
+# PureStream audiofil hangolás — minimális SD-kártya írás, alacsony késleltetés és nagy TCP puffer
 vm.swappiness=1
 vm.dirty_writeback_centisecs=1500
+net.core.rmem_max=16777216
+net.core.rmem_default=262144
+net.ipv4.tcp_rmem=4096 262144 16777216
 EOF
 sysctl --system >/dev/null 2>&1 || true
 
@@ -156,6 +169,86 @@ Storage=volatile
 RuntimeMaxUse=16M
 EOF
 systemctl restart systemd-journald >/dev/null 2>&1 || true
+
+echo "==> 5/5: MPD 24-bit/Hi-Res hangolás, prioritás és CPU performance governor..."
+# 5a) CPU performance governor (megszünteti a 600->1400 MHz felpörgési akadást számváltáskor)
+cat > /etc/systemd/system/purestream-cpufreq.service <<'EOF'
+[Unit]
+Description=PureStream CPU performance governor
+After=multi-user.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do [ -f "$g" ] && echo performance > "$g" || true; done'
+
+[Install]
+WantedBy=multi-user.target
+EOF
+for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+  if [[ -f "${g}" ]]; then
+    echo performance > "${g}" 2>/dev/null || true
+  fi
+done
+systemctl daemon-reload >/dev/null 2>&1 || true
+systemctl enable purestream-cpufreq.service >/dev/null 2>&1 || true
+
+# 5b) MPD magasabb CPU/IO prioritás
+mkdir -p /etc/systemd/system/mpd.service.d
+cat > /etc/systemd/system/mpd.service.d/purestream-audio.conf <<'EOF'
+[Service]
+Nice=-15
+IOSchedulingClass=best-effort
+IOSchedulingPriority=0
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+EOF
+
+# 5c) /etc/mpd.conf biztonságos frissítése (automatikus rollback hiba esetén)
+MPD_TPL="${SCRIPT_DIR}/mpd.conf.template"
+if [[ -f "${MPD_TPL}" ]]; then
+  ALSA_DEV=""
+  if [[ -f /etc/mpd.conf ]]; then
+    ALSA_DEV="$(sed -nE 's/^[[:space:]]*device[[:space:]]+"([^"]+)".*/\1/p' /etc/mpd.conf | head -n1 || true)"
+  fi
+  if [[ -z "${ALSA_DEV}" ]] && command -v aplay >/dev/null 2>&1 && aplay -l 2>/dev/null | grep -qi "digione"; then
+    CARD_NUM="$(aplay -l | grep -i "digione" | head -n1 | sed -E 's/^card ([0-9]+):.*/\1/' || true)"
+    if [[ -n "${CARD_NUM}" ]]; then
+      ALSA_DEV="hw:${CARD_NUM},0"
+    fi
+  fi
+  if [[ -z "${ALSA_DEV}" ]]; then
+    ALSA_DEV="hw:CARD=sndallodigione,DEV=0"
+  fi
+
+  MPD_BAK=""
+  if [[ -f /etc/mpd.conf ]]; then
+    MPD_BAK="/etc/mpd.conf.purestream.bak.$(date +%Y%m%d%H%M%S)"
+    cp /etc/mpd.conf "${MPD_BAK}"
+  fi
+
+  if [[ ! -p /tmp/mpd.fifo ]]; then
+    mkfifo -m 644 /tmp/mpd.fifo || true
+  fi
+  chown mpd:audio /tmp/mpd.fifo >/dev/null 2>&1 || true
+
+  sed "s|__ALSA_DEVICE__|${ALSA_DEV}|g" "${MPD_TPL}" > /etc/mpd.conf
+  echo "   Frissítve: /etc/mpd.conf (ALSA: ${ALSA_DEV}, 16 MB buffer, 128 MB input_cache, internal FIFO resampler)"
+
+  systemctl daemon-reload >/dev/null 2>&1 || true
+  if ! systemctl restart mpd >/dev/null 2>&1; then
+    echo "   FIGYELEM: Az MPD újraindítása sikertelen az új konfiggal — visszaállítás a biztonsági mentésből..."
+    if [[ -n "${MPD_BAK}" && -f "${MPD_BAK}" ]]; then
+      cp "${MPD_BAK}" /etc/mpd.conf
+      systemctl restart mpd >/dev/null 2>&1 || true
+    fi
+  else
+    echo "   MPD újraindítva az új audiofil beállításokkal."
+  fi
+else
+  systemctl daemon-reload >/dev/null 2>&1 || true
+  systemctl restart mpd >/dev/null 2>&1 || true
+fi
 
 echo ""
 echo "=================================================================="

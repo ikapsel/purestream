@@ -17,9 +17,19 @@ metadata_to_use     "artist,album,title,track,name,genre,date,composer,performer
 follow_outside_symlinks "yes"
 follow_inside_symlinks  "yes"
 
-# Bit-perfect nagy hangpuffer (RAM-barát Pi 3B+-hoz)
-audio_buffer_size   "8192"
-buffer_before_play  "15%"
+# Bit-perfect nagy hangpuffer + RAM bemeneti gyorsítótár 24-bit/192kHz FLAC-hez (Pi 3B+ 1 GB RAM-ra méretezve)
+audio_buffer_size   "16384"
+
+input_cache {
+    size            "128 MB"
+}
+
+# Az ALSA kimenet auto_resample="no" (100% bit-perfect), a resampler kizárólag a VU-méter FIFO-t
+# szolgálja ki 24-bit/96-192kHz esetén — az "internal" <0.5% CPU-val, indulási akadás nélkül fut.
+resampler {
+    plugin          "internal"
+}
+
 filesystem_charset  "UTF-8"
 # Nagy FLAC gyűjteményekhez (8 MB alapértelmezett korlát helyett 64 MB)
 max_output_buffer_size "65536"
@@ -44,6 +54,8 @@ audio_output {
     auto_channels   "no"
     auto_format     "no"
     dop             "yes"
+    buffer_time     "500000"
+    period_time     "50000"
 }
 
 # Párhuzamos FIFO leágazás a VALÓS jobb/bal VU-méterhez (az ALSA bit-perfect jelet nem érinti!)
