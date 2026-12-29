@@ -2747,7 +2747,8 @@ body.zen-open {
   .vinyl-disc,
   .tube-filament-glow,
   .zen-live-dot,
-  .eq-bars i {
+  .eq-bars i,
+  .artists-main-col [data-artist].is-return-focus {
     animation: none !important;
   }
   .eq-bars i:nth-child(1) { transform: scaleY(0.45); }
@@ -3249,6 +3250,25 @@ body.zen-open {
 
 .artist-alpha-section {
   scroll-margin-top: 0.5rem;
+}
+
+.artists-main-col [data-artist] {
+  scroll-margin-top: 0.75rem;
+}
+
+.artists-main-col [data-artist].is-return-focus {
+  animation: ps-artist-return-flash 1.3s ease-out 1;
+}
+
+@keyframes ps-artist-return-flash {
+  0% {
+    background: color-mix(in srgb, var(--accent) 22%, var(--bg-elevated));
+    border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  }
+  100% {
+    background: transparent;
+    border-color: transparent;
+  }
 }
 
 .artist-alpha-section:nth-child(n + 5) {

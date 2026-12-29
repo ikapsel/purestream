@@ -81,6 +81,7 @@ const state = {
   selectedAlbum: null,
   albumBackContext: null,
   selectedArtist: null,
+  artistsReturnTo: null,
   albumFilter: { q: '', hires: false, genre: '', decade: '', unplayed: false, dr_min: 0, favorites_only: false, sort: 'album' },
   availableDecades: [],
   folderPath: '',
@@ -1227,6 +1228,7 @@ async function renderAlbumDetailView(artist, album) {
         backCtx.artistName === COMPILATIONS_KEY ? t('art.compilations') : backCtx.artistName
       );
     } else if (fromArtistDetail) {
+      state.artistsReturnTo = backCtx.artistName || artist;
       setView('artists');
     } else {
       setView('albums');
@@ -1279,6 +1281,8 @@ async function renderAlbumDetailView(artist, album) {
 
 async function renderArtistsView() {
   _cleanupArtistsScrollTracking();
+  const returnArtist = state.artistsReturnTo;
+  state.artistsReturnTo = null;
   const root = el('view-root');
   if (state.artistsCache) {
     state.artists = state.artistsCache;
@@ -1380,9 +1384,9 @@ async function renderArtistsView() {
   const rail = document.getElementById('alpha-index-rail');
   const hud = document.getElementById('alpha-scrub-hud');
   const scrollContainer = el('main-content');
-  if (!rail || !activeLetters.length) return;
 
   const setActiveLetter = (ltr) => {
+    if (!rail || !ltr) return;
     rail.querySelectorAll('a[data-alpha-jump]').forEach((link) => {
       const isActive = link.dataset.alphaJump === ltr;
       link.classList.toggle('target-current', isActive);
@@ -1391,6 +1395,7 @@ async function renderArtistsView() {
   };
 
   const resolveNearestLetter = (ltr) => {
+    if (!activeLetters.length) return '';
     if (buckets.has(ltr)) return ltr;
     const idx = ALPHA_INDEX_ORDER.indexOf(ltr);
     if (idx < 0) return activeLetters[0];
@@ -1405,6 +1410,40 @@ async function renderArtistsView() {
     }
     return best;
   };
+
+  const restoreReturnPosition = () => {
+    if (returnArtist) {
+      const listEl = document.getElementById('artists-list');
+      const targetRow = listEl
+        ? Array.from(listEl.querySelectorAll('[data-artist]')).find(
+            (row) => row.dataset.artist === returnArtist
+          )
+        : null;
+      if (targetRow) {
+        const targetLetter =
+          returnArtist === COMPILATIONS_KEY
+            ? (activeLetters[0] || '')
+            : resolveNearestLetter(_artistIndexBucket(returnArtist));
+        const alignTarget = () => {
+          if (state.view !== 'artists' || !targetRow.isConnected) return;
+          targetRow.scrollIntoView({ block: 'start', behavior: 'instant' });
+          setActiveLetter(targetLetter);
+        };
+        targetRow.classList.add('is-return-focus');
+        alignTarget();
+        requestAnimationFrame(() => {
+          alignTarget();
+          requestAnimationFrame(alignTarget);
+        });
+        return;
+      }
+    }
+    if (scrollContainer) scrollContainer.scrollTop = 0;
+    setActiveLetter(activeLetters[0] || '');
+  };
+
+  restoreReturnPosition();
+  if (!rail || !activeLetters.length) return;
 
   let hudTimer = null;
   let lastJumped = '';
@@ -1467,7 +1506,6 @@ async function renderArtistsView() {
   const supportsScrollTargetGroup =
     typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('scroll-target-group: auto');
 
-  setActiveLetter(activeLetters[0]);
   if (supportsScrollTargetGroup && scrollContainer) {
     _artistsScrollEndHandler = () => {
       const currentLink = rail.querySelector('a:target-current');
@@ -1500,6 +1538,8 @@ async function renderArtistsView() {
 
 async function renderArtistDetailView(name) {
   const root = el('view-root');
+  const sc = el('main-content');
+  if (sc) sc.scrollTop = 0;
   const isComp = name === COMPILATIONS_KEY;
   if (isComp) {
     const albsRes = await api.getArtistAlbums(name).catch(() => ({ albums: [] }));
@@ -1526,7 +1566,10 @@ async function renderArtistDetailView(name) {
         `).join('')}
       </div>
     `;
-    document.getElementById('back-to-artists')?.addEventListener('click', () => setView('artists'));
+    document.getElementById('back-to-artists')?.addEventListener('click', () => {
+      state.artistsReturnTo = name;
+      setView('artists');
+    });
     root.querySelector('.album-grid')?.addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-art-alb]');
       if (!b) return;
@@ -1564,7 +1607,10 @@ async function renderArtistDetailView(name) {
       `).join('')}
     </div>
   `;
-  document.getElementById('back-to-artists')?.addEventListener('click', () => setView('artists'));
+  document.getElementById('back-to-artists')?.addEventListener('click', () => {
+    state.artistsReturnTo = name;
+    setView('artists');
+  });
   root.querySelector('.album-grid')?.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-art-alb]');
     if (!b) return;
