@@ -102,7 +102,7 @@ export function applyTheme(settings, persist = true) {
     } else if (merged.theme === 'vinyl-lounge') {
       themeMeta.content = '#110c09';
     } else {
-      themeMeta.content = '#191613';
+      themeMeta.content = '#cbc4b5';
     }
   }
 

@@ -61,21 +61,25 @@
   --card-min: 205px;
 }
 
-/* 1. Retro Csöves & Analóg VU (Walnut + Brushed Champagne-Titanium) */
+/* 1. Retro Csöves & Analóg VU (1970s AKAI Brushed Champagne-Silver + Walnut) */
 :root[data-theme="retro-tube"] {
-  --bg: #171411;
-  --bg-elevated: #231f1a;
-  --bg-panel: #1b1714;
-  --bg-hover: rgba(255, 236, 200, 0.07);
-  --bg-active: color-mix(in srgb, var(--accent) 20%, transparent);
-  --border: rgba(232, 198, 124, 0.14);
-  --border-strong: rgba(232, 198, 124, 0.28);
-  --text: #f5efe4;
-  --text-muted: #b5a795;
-  --text-subtle: #827668;
-  --track-color: rgba(232, 198, 124, 0.22);
-  --backdrop-opacity: 0.08;
-  --glass-bg: rgba(27, 23, 20, 0.94);
+  color-scheme: light;
+  --bg: #cdc6b8;
+  --bg-elevated: rgba(247, 244, 237, 0.58);
+  --bg-panel: #dcd6c9;
+  --bg-hover: rgba(26, 22, 18, 0.075);
+  --bg-active: rgba(154, 94, 18, 0.16);
+  --border: rgba(26, 22, 18, 0.22);
+  --border-strong: rgba(26, 22, 18, 0.36);
+  --text: #161411;
+  --text-muted: #433d35;
+  --text-subtle: #4e473d;
+  --danger: #b42d26;
+  --success: #147040;
+  --track-color: rgba(26, 22, 18, 0.24);
+  --backdrop-opacity: 0;
+  --glass-bg: rgba(210, 203, 190, 0.92);
+  --shadow: 0 16px 38px rgba(24, 18, 12, 0.22);
   --font-display: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
 }
 
@@ -135,7 +139,7 @@
 }
 
 /* Honor explicit light mode when user switches color-scheme dropdown */
-:root:has(> head > meta[name="color-scheme"][content="light"]):not([data-theme="mcintosh-vu"]) {
+:root:has(> head > meta[name="color-scheme"][content="light"]):not([data-theme="mcintosh-vu"]):not([data-theme="retro-tube"]) {
   --bg: #f3f1ec;
   --bg-elevated: #ffffff;
   --bg-panel: #e9e6e0;
@@ -174,6 +178,13 @@
   --bg-panel: rgba(244, 242, 238, 0.82);
   --glass-bg: rgba(248, 246, 242, 0.78);
   --backdrop-opacity: 0.25;
+}
+
+:root[data-theme="retro-tube"][data-has-custom-bg="true"] {
+  --bg-elevated: rgba(246, 242, 234, 0.8);
+  --bg-panel: rgba(226, 220, 208, 0.88);
+  --glass-bg: rgba(218, 211, 198, 0.82);
+  --backdrop-opacity: 0.24;
 }
 
 /* Toggle options visibility */

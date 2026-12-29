@@ -2205,18 +2205,32 @@ body.zen-open {
   width: 100%;
 }
 
-/* --- 1. RETRO CSÖVES & ANALÓG VU --- */
+/* --- 1. RETRO CSÖVES & ANALÓG VU (1970s AKAI Brushed Champagne-Silver + Walnut) --- */
 :root[data-theme="retro-tube"] .app-shell {
   padding-inline: 18px;
   background:
     repeating-linear-gradient(
       180deg,
-      rgba(255, 235, 195, 0.018) 0px,
-      rgba(255, 235, 195, 0.018) 1px,
-      transparent 1px,
-      transparent 3px
+      rgba(255, 253, 246, 0.22) 0px,
+      rgba(255, 253, 246, 0.22) 1px,
+      rgba(32, 26, 18, 0.045) 1px,
+      rgba(32, 26, 18, 0.045) 2px,
+      transparent 2px,
+      transparent 4px
     ),
-    linear-gradient(180deg, #211d18 0%, #16130f 100%);
+    linear-gradient(
+      118deg,
+      rgba(255, 253, 247, 0.34) 0%,
+      rgba(255, 253, 247, 0.04) 26%,
+      rgba(45, 38, 28, 0.08) 52%,
+      rgba(255, 252, 244, 0.24) 76%,
+      rgba(40, 34, 24, 0.09) 100%
+    ),
+    linear-gradient(180deg, #dad4c8 0%, #ccc5b7 52%, #bfb7a7 100%);
+}
+
+:root[data-theme="retro-tube"][data-has-custom-bg="true"] .app-shell {
+  background: rgba(205, 198, 184, 0.42);
 }
 
 :root[data-theme="retro-tube"] .app-shell::before,
@@ -2231,42 +2245,165 @@ body.zen-open {
   background:
     repeating-linear-gradient(
       90deg,
-      rgba(20, 9, 3, 0.25) 0px,
+      rgba(26, 12, 5, 0.24) 0px,
       transparent 2px,
-      rgba(120, 62, 24, 0.2) 5px,
+      rgba(132, 74, 36, 0.24) 5px,
       transparent 9px
     ),
-    linear-gradient(90deg, #3c1f0e 0%, #6b3b1e 35%, #4a2612 72%, #241108 100%);
+    linear-gradient(90deg, #4a2815 0%, #744225 36%, #552f19 72%, #2b150a 100%);
 }
 
 :root[data-theme="retro-tube"] .app-shell::before {
   left: 0;
-  box-shadow: inset -2px 0 6px rgba(0, 0, 0, 0.68), 2px 0 8px rgba(0, 0, 0, 0.45);
+  box-shadow: inset -2px 0 6px rgba(0, 0, 0, 0.56), 2px 0 8px rgba(24, 14, 6, 0.38);
 }
 
 :root[data-theme="retro-tube"] .app-shell::after {
   right: 0;
-  box-shadow: inset 2px 0 6px rgba(0, 0, 0, 0.68), -2px 0 8px rgba(0, 0, 0, 0.45);
+  box-shadow: inset 2px 0 6px rgba(0, 0, 0, 0.56), -2px 0 8px rgba(24, 14, 6, 0.38);
 }
 
 :root[data-theme="retro-tube"] .sidebar,
-:root[data-theme="retro-tube"] .player-bar,
-:root[data-theme="retro-tube"] .topbar {
+:root[data-theme="retro-tube"] .topbar,
+:root[data-theme="retro-tube"] .sidepanel,
+:root[data-theme="retro-tube"] .mobile-nav {
   background:
     repeating-linear-gradient(
       180deg,
-      rgba(255, 240, 210, 0.022) 0px,
-      rgba(255, 240, 210, 0.022) 1px,
-      transparent 1px,
-      transparent 3px
+      rgba(255, 253, 246, 0.16) 0px,
+      rgba(255, 253, 246, 0.16) 1px,
+      rgba(32, 26, 18, 0.035) 1px,
+      rgba(32, 26, 18, 0.035) 2px,
+      transparent 2px,
+      transparent 4px
     ),
-    var(--glass-bg);
+    linear-gradient(180deg, rgba(220, 214, 202, 0.94) 0%, rgba(202, 195, 181, 0.94) 100%);
+  border-color: rgba(26, 22, 18, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 253, 246, 0.65);
 }
 
 :root[data-theme="retro-tube"] .np-title {
   font-family: var(--font-display);
   font-weight: 600;
   letter-spacing: -0.01em;
+  color: #161411;
+}
+
+:root[data-theme="retro-tube"] .np-artist,
+:root[data-theme="retro-tube"] .artist-alpha-heading,
+:root[data-theme="retro-tube"] .lyric-line.active,
+:root[data-theme="retro-tube"] .nav-btn.active svg,
+:root[data-theme="retro-tube"] .nav-btn[data-open="true"] svg,
+:root[data-theme="retro-tube"] .icon-btn.active,
+:root[data-theme="retro-tube"] .icon-btn[data-open="true"],
+:root[data-theme="retro-tube"] .alpha-scrub-hud {
+  color: #6a3a05;
+}
+
+:root[data-theme="retro-tube"] .nav-btn.active,
+:root[data-theme="retro-tube"] .nav-btn[data-open="true"] {
+  background: rgba(26, 22, 18, 0.11);
+  border: 1px solid rgba(26, 22, 18, 0.24);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+  color: #161411;
+}
+
+:root[data-theme="retro-tube"] .tab-indicator {
+  background: #9a5c0e;
+}
+
+:root[data-theme="retro-tube"] .btn {
+  background: linear-gradient(180deg, rgba(250, 247, 241, 0.88) 0%, rgba(226, 220, 208, 0.9) 100%);
+  border: 1px solid rgba(26, 22, 18, 0.34);
+  color: #161411;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78), 0 1px 2px rgba(20, 16, 10, 0.14);
+}
+
+:root[data-theme="retro-tube"] .btn:hover {
+  background: linear-gradient(180deg, rgba(255, 253, 249, 0.96) 0%, rgba(235, 229, 218, 0.96) 100%);
+  border-color: rgba(26, 22, 18, 0.46);
+}
+
+:root[data-theme="retro-tube"] .btn-primary {
+  background: linear-gradient(180deg, #e7b54f 0%, #c98f24 100%);
+  border: 1px solid rgba(112, 72, 10, 0.55);
+  color: #16120b;
+  box-shadow: inset 0 1px 0 rgba(255, 245, 218, 0.65), 0 2px 8px rgba(176, 118, 18, 0.26);
+}
+
+:root[data-theme="retro-tube"] .btn-primary:hover {
+  background: linear-gradient(180deg, #eebf5c 0%, #d39a2e 100%);
+  filter: none;
+}
+
+:root[data-theme="retro-tube"] .btn-danger {
+  background: rgba(180, 45, 38, 0.13);
+  border-color: rgba(180, 45, 38, 0.45);
+  color: #8c1e18;
+}
+
+:root[data-theme="retro-tube"] .tech-badge {
+  background: rgba(247, 244, 237, 0.58);
+  border-color: rgba(26, 22, 18, 0.3);
+  color: #2b2620;
+}
+
+:root[data-theme="retro-tube"] .tech-badge.bitperfect {
+  color: #105e33;
+  background: rgba(20, 138, 72, 0.14);
+  border-color: rgba(18, 118, 62, 0.44);
+}
+
+:root[data-theme="retro-tube"] .tech-badge.hires {
+  color: #6a3a05;
+  background: rgba(164, 98, 16, 0.14);
+  border-color: rgba(140, 82, 10, 0.44);
+}
+
+:root[data-theme="retro-tube"] .tech-badge.leveling {
+  color: #1d4ed8;
+  background: rgba(37, 99, 235, 0.11);
+  border-color: rgba(37, 99, 235, 0.36);
+}
+
+:root[data-theme="retro-tube"] .info-card,
+:root[data-theme="retro-tube"] .album-card,
+:root[data-theme="retro-tube"] .pl-card {
+  background: rgba(248, 245, 238, 0.54);
+  border-color: rgba(26, 22, 18, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 253, 247, 0.72);
+}
+
+:root[data-theme="retro-tube"] .np-cover-wrap {
+  box-shadow: 0 14px 32px rgba(24, 18, 10, 0.34), 0 0 0 1px rgba(24, 20, 14, 0.32);
+}
+
+:root[data-theme="retro-tube"] .input,
+:root[data-theme="retro-tube"] .select,
+:root[data-theme="retro-tube"] textarea {
+  background: rgba(252, 250, 246, 0.88);
+  border-color: rgba(26, 22, 18, 0.32);
+  color: #161411;
+}
+
+:root[data-theme="retro-tube"] dialog.ps-dialog {
+  background: linear-gradient(180deg, #e2dcd0 0%, #d6cfc1 100%);
+  border-color: rgba(26, 22, 18, 0.36);
+  color: #161411;
+}
+
+:root[data-theme="retro-tube"] .alpha-index-rail {
+  background: rgba(218, 211, 198, 0.9);
+  border-color: rgba(26, 22, 18, 0.28);
+}
+
+:root[data-theme="retro-tube"] .alpha-index-item {
+  color: #2b2620;
+}
+
+:root[data-theme="retro-tube"] .alpha-index-item:is(:target-current, .target-current) {
+  background: #d89e30;
+  color: #16120b;
 }
 
 .hifi-deck {
@@ -2279,12 +2416,12 @@ body.zen-open {
   padding: 0.9rem 1rem;
   border-radius: calc(var(--radius) + 2px);
   background:
-    linear-gradient(180deg, #100d0a 0%, #19140f 52%, #0e0b09 100%);
-  border: 1px solid rgba(226, 188, 118, 0.28);
+    linear-gradient(180deg, #161412 0%, #1d1916 55%, #110f0d 100%);
+  border: 1.5px solid rgba(22, 18, 14, 0.68);
   box-shadow:
-    inset 0 8px 22px rgba(0, 0, 0, 0.72),
-    inset 0 1px 0 rgba(255, 232, 185, 0.08),
-    0 12px 30px rgba(0, 0, 0, 0.48);
+    0 1px 0 rgba(255, 253, 246, 0.78),
+    0 10px 26px rgba(24, 18, 12, 0.22),
+    inset 0 8px 22px rgba(0, 0, 0, 0.84);
 }
 
 .tube-chamber {
@@ -2406,6 +2543,29 @@ body.zen-open {
   height: 156px;
 }
 
+/* Matte-Black Anodized AKAI Front Transport Console */
+:root[data-theme="retro-tube"] .player-bar {
+  --text: #f3eee4;
+  --text-muted: #b8afa2;
+  --text-subtle: #8c8377;
+  --bg-hover: rgba(255, 248, 232, 0.09);
+  --border-strong: rgba(232, 198, 124, 0.3);
+  --track-color: rgba(255, 242, 215, 0.24);
+  color: var(--text);
+  background:
+    linear-gradient(180deg, #272421 0%, #181614 14%, #13110f 100%);
+  border-top: 2px solid #2b2722;
+  box-shadow:
+    0 -1px 0 rgba(255, 253, 246, 0.65),
+    inset 0 1px 0 rgba(255, 250, 240, 0.14);
+}
+
+:root[data-theme="retro-tube"] .player-bar .icon-btn.active,
+:root[data-theme="retro-tube"] .player-bar .icon-btn[data-open="true"] {
+  color: #e8b854;
+  background: rgba(232, 184, 84, 0.16);
+}
+
 :root[data-theme="retro-tube"] .icon-btn.play-main {
   background:
     radial-gradient(circle at 35% 30%, #f5e2ba 0%, #c99d4a 58%, #8f6726 100%);
@@ -2419,21 +2579,40 @@ body.zen-open {
 :root[data-theme="retro-tube"] #btn-random,
 :root[data-theme="retro-tube"] #btn-repeat {
   background: linear-gradient(180deg, #322c24 0%, #1c1814 100%);
+  color: #f3eee4;
   border: 1px solid rgba(232, 198, 124, 0.28);
   box-shadow: inset 0 1px 0 rgba(255, 240, 210, 0.14), 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+:root[data-theme="retro-tube"] #btn-prev:hover,
+:root[data-theme="retro-tube"] #btn-next:hover,
+:root[data-theme="retro-tube"] #btn-random:hover,
+:root[data-theme="retro-tube"] #btn-repeat:hover {
+  background: linear-gradient(180deg, #3d362d 0%, #24201a 100%);
 }
 
 :root[data-theme="retro-tube"] .seek-row {
   padding-inline: 0.2rem;
 }
 
-:root[data-theme="retro-tube"] input[type="range"].ps-slider#pb-seek,
+:root[data-theme="retro-tube"] input[type="range"].ps-slider#pb-seek {
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(232, 198, 124, 0.26) 0px,
+      rgba(232, 198, 124, 0.26) 1px,
+      transparent 1px,
+      transparent 10px
+    )
+    center / 100% 10px no-repeat;
+}
+
 :root[data-theme="retro-tube"] input[type="range"].ps-slider#np-mob-seek {
   background:
     repeating-linear-gradient(
       90deg,
-      rgba(232, 198, 124, 0.22) 0px,
-      rgba(232, 198, 124, 0.22) 1px,
+      rgba(26, 22, 18, 0.28) 0px,
+      rgba(26, 22, 18, 0.28) 1px,
       transparent 1px,
       transparent 10px
     )
@@ -2942,9 +3121,11 @@ body.zen-open {
 .theme-swatch.swatch-retro-tube {
   background:
     linear-gradient(90deg, #5c3116 0 10%, transparent 10% 90%, #5c3116 90% 100%),
-    radial-gradient(circle at 28% 58%, #ff9d3b 0%, transparent 22%),
-    radial-gradient(circle at 68% 58%, #f2d38a 0%, #c99646 26%, transparent 32%),
-    linear-gradient(135deg, #1b1714 0%, #26201a 100%);
+    radial-gradient(circle at 36% 42%, #ff9d3b 0%, transparent 16%),
+    radial-gradient(circle at 64% 42%, #f2d38a 0%, #c99646 18%, transparent 26%),
+    linear-gradient(180deg, transparent 0 20%, #161412 20% 62%, transparent 62% 100%) center / 66% 100% no-repeat,
+    linear-gradient(180deg, transparent 0 80%, #151311 80% 100%),
+    linear-gradient(135deg, #dad4c8 0%, #c4bcae 100%);
 }
 
 .theme-swatch.swatch-mcintosh-vu {

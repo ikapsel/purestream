@@ -26,7 +26,7 @@ import {
   loadStoredTheme,
   normalizeThemeId,
   syncSliderVars,
-} from './themes.js';
+} from './themes.js?v=39';
 import { VUMeter } from './vu.js?v=38';
 import { PrecisionSyncClient } from './ws.js?v=33';
 import { ZenModeController } from './zen.js?v=23';
