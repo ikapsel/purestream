@@ -14,7 +14,7 @@ import {
   getLang,
   setLang,
   t,
-} from './i18n.js?v=27';
+} from './i18n.js?v=28';
 import { LyricsController } from './lyrics.js';
 import {
   DEFAULT_THEME,
@@ -984,7 +984,7 @@ function _albumCardHtml(a, idx) {
       </div>
       <div class="album-title">${esc(a.album)}</div>
       <div class="album-artist">${esc(a.artist)}</div>
-      <div class="album-sub">${esc(a.year || '—')} • ${esc(a.format?.badge || 'FLAC')}</div>
+      <div class="album-sub">${esc(a.year || '—')}${a.disc_count > 1 ? ` • ${esc(t('alb.discs_badge', { n: a.disc_count }))}` : ''} • ${esc(a.format?.badge || 'FLAC')}</div>
     </button>`;
 }
 
@@ -1128,6 +1128,39 @@ async function renderAlbumDetailView(artist, album) {
   const tracks = trRes.tracks || [];
   const first = tracks[0] || state.selectedAlbum;
 
+  const discNumOf = (tr) => {
+    const p = String(tr?.disc || '1').split('/')[0].trim();
+    const n = parseInt(p, 10);
+    return Number.isFinite(n) && n > 0 ? n : 1;
+  };
+  const distinctDiscs = [...new Set(tracks.map(discNumOf))];
+  const isMultiDisc = distinctDiscs.length > 1;
+  let lastDisc = null;
+  const trackListHtml = tracks
+    .map((tItem, i) => {
+      const dNum = discNumOf(tItem);
+      let headerHtml = '';
+      if (isMultiDisc && dNum !== lastDisc) {
+        lastDisc = dNum;
+        const sub = tItem.disc_subtitle ? ` — ${esc(tItem.disc_subtitle)}` : '';
+        headerHtml = `<div class="disc-section-header">${esc(t('alb.disc_header', { n: dNum }))}${sub}</div>`;
+      }
+      return `${headerHtml}
+        <div class="list-row">
+          <span class="row-dur" style="width:26px;text-align:center">${esc(tItem.track || i + 1)}</span>
+          <button type="button" class="row-main" style="text-align:left" data-play-idx="${i}">
+            <div class="row-title">${esc(tItem.title)}</div>
+            <div class="row-sub">${esc(tItem.artist)} • ${esc(tItem.format?.badge || '')}</div>
+          </button>
+          <span class="row-dur">${formatTime(tItem.duration)}</span>
+          <div class="row-actions">
+            <button type="button" class="icon-btn" data-pl-add-idx="${i}" title="${esc(t('pb.add_playlist'))}">${uiIcon('playlist-add')}</button>
+            <button type="button" class="icon-btn" data-add-uri="${esc(tItem.file)}" title="${esc(t('alb.add_queue'))}">+</button>
+          </div>
+        </div>`;
+    })
+    .join('');
+
   root.innerHTML = `
     <div style="margin-bottom:0.85rem">
       <button type="button" class="btn" id="back-to-albums">${esc(t('alb.back'))}</button>
@@ -1137,6 +1170,7 @@ async function renderAlbumDetailView(artist, album) {
       <div>
         <div class="np-eyebrow">
           ${first?.format?.badge ? `<span class="tech-badge ${first.format.is_hires ? 'hires' : ''}">${esc(first.format.badge)}</span>` : ''}
+          ${isMultiDisc ? `<span class="tech-badge">${esc(t('alb.discs_badge', { n: distinctDiscs.length }))}</span>` : ''}
           ${trRes.dr_score ? `<span class="dr-badge ${trRes.dr_score >= 10 ? 'dr-high' : (trRes.dr_score >= 7 ? 'dr-medium' : 'dr-low')}">DR${esc(trRes.dr_score)}</span>` : ''}
           <span id="album-label-badge-slot"></span>
         </div>
@@ -1153,20 +1187,7 @@ async function renderAlbumDetailView(artist, album) {
     </div>
     <div id="album-meta-slot"></div>
     <div class="list-stack">
-      ${tracks.map((tItem, i) => `
-        <div class="list-row">
-          <span class="row-dur" style="width:26px;text-align:center">${esc(tItem.track || i + 1)}</span>
-          <button type="button" class="row-main" style="text-align:left" data-play-idx="${i}">
-            <div class="row-title">${esc(tItem.title)}</div>
-            <div class="row-sub">${esc(tItem.artist)} • ${esc(tItem.format?.badge || '')}</div>
-          </button>
-          <span class="row-dur">${formatTime(tItem.duration)}</span>
-          <div class="row-actions">
-            <button type="button" class="icon-btn" data-pl-add-idx="${i}" title="${esc(t('pb.add_playlist'))}">${uiIcon('playlist-add')}</button>
-            <button type="button" class="icon-btn" data-add-uri="${esc(tItem.file)}" title="${esc(t('alb.add_queue'))}">+</button>
-          </div>
-        </div>
-      `).join('')}
+      ${trackListHtml}
     </div>
   `;
 
@@ -1484,7 +1505,7 @@ async function renderArtistDetailView(name) {
             <div class="album-cover-box"><img loading="lazy" decoding="async" src="${esc(coverUrl(a))}" alt="${esc(a.album)}"></div>
             <div class="album-title">${esc(a.album)}</div>
             <div class="album-artist">${esc(a.artist)}</div>
-            <div class="album-sub">${esc(a.year || '—')} • ${esc(a.format?.badge || '')}</div>
+            <div class="album-sub">${esc(a.year || '—')}${a.disc_count > 1 ? ` • ${esc(t('alb.discs_badge', { n: a.disc_count }))}` : ''} • ${esc(a.format?.badge || '')}</div>
           </button>
         `).join('')}
       </div>
@@ -1521,7 +1542,7 @@ async function renderArtistDetailView(name) {
         <button type="button" class="album-card" data-art-alb="${idx}">
           <div class="album-cover-box"><img loading="lazy" decoding="async" src="${esc(coverUrl(a))}" alt="${esc(a.album)}"></div>
           <div class="album-title">${esc(a.album)}</div>
-          <div class="album-sub">${esc(a.year || '—')} • ${esc(a.format?.badge || '')}</div>
+          <div class="album-sub">${esc(a.year || '—')}${a.disc_count > 1 ? ` • ${esc(t('alb.discs_badge', { n: a.disc_count }))}` : ''} • ${esc(a.format?.badge || '')}</div>
         </button>
       `).join('')}
     </div>
@@ -3532,7 +3553,7 @@ async function renderDiscoverView() {
               <div class="album-cover-box"><img src="${esc(coverUrl(a))}" alt="${esc(a.album)}"></div>
               <div class="album-title">${esc(a.album)}</div>
               <div class="album-artist">${esc(a.artist)}</div>
-              <div class="album-sub">${esc(a.year || '—')} • ${esc(a.format?.badge || 'FLAC')}</div>
+              <div class="album-sub">${esc(a.year || '—')}${a.disc_count > 1 ? ` • ${esc(t('alb.discs_badge', { n: a.disc_count }))}` : ''} • ${esc(a.format?.badge || 'FLAC')}</div>
             </button>
           `).join('')}
         </div>

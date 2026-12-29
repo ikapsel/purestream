@@ -200,6 +200,8 @@ export const TRANSLATIONS = {
     'alb.detailed_info': 'Részletes infó',
     'alb.refresh_cover': 'Borító újratöltése',
     'alb.desc': 'Album leírás',
+    'alb.disc_header': '{n}. lemez',
+    'alb.discs_badge': '{n} CD',
     'alb.add_queue': 'Hozzáadás a sorhoz',
 
     'art.count': '{count} dal',
@@ -754,6 +756,8 @@ export const TRANSLATIONS = {
     'alb.detailed_info': 'Detailed info',
     'alb.refresh_cover': 'Refresh cover',
     'alb.desc': 'Album description',
+    'alb.disc_header': 'Disc {n}',
+    'alb.discs_badge': '{n} CD',
     'alb.add_queue': 'Add to queue',
 
     'art.count': '{count} tracks',
@@ -1308,6 +1312,8 @@ export const TRANSLATIONS = {
     'alb.detailed_info': 'Details',
     'alb.refresh_cover': 'Cover neu laden',
     'alb.desc': 'Albumbeschreibung',
+    'alb.disc_header': 'CD {n}',
+    'alb.discs_badge': '{n} CD',
     'alb.add_queue': 'Zur Liste hinzufügen',
 
     'art.count': '{count} Titel',
@@ -1862,6 +1868,8 @@ export const TRANSLATIONS = {
     'alb.detailed_info': 'Info detallada',
     'alb.refresh_cover': 'Recargar portada',
     'alb.desc': 'Descripción del álbum',
+    'alb.disc_header': 'Disco {n}',
+    'alb.discs_badge': '{n} CD',
     'alb.add_queue': 'Añadir a la cola',
 
     'art.count': '{count} pistas',
@@ -2416,6 +2424,8 @@ export const TRANSLATIONS = {
     'alb.detailed_info': 'Подробнее',
     'alb.refresh_cover': 'Обновить обложку',
     'alb.desc': 'Описание альбома',
+    'alb.disc_header': 'Диск {n}',
+    'alb.discs_badge': '{n} CD',
     'alb.add_queue': 'В очередь',
 
     'art.count': '{count} треков',
@@ -2970,6 +2980,8 @@ export const TRANSLATIONS = {
     'alb.detailed_info': 'Szczegóły',
     'alb.refresh_cover': 'Odśwież okładkę',
     'alb.desc': 'Opis albumu',
+    'alb.disc_header': 'Płyta {n}',
+    'alb.discs_badge': '{n} CD',
     'alb.add_queue': 'Dodaj do kolejki',
 
     'art.count': '{count} utworów',

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import time
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -9,6 +10,102 @@ from typing import Any
 log = logging.getLogger("purestream.mpd")
 
 COMPILATIONS_ARTIST_KEY = "__compilations__"
+
+_DISC_SUBDIR_RE = re.compile(
+    r"^(?:(?:cd|disc|disk|vol\.?|side|part)\s*0*(\d{1,2})(?:\s*[-–:_]\s*(.+)|\s+(.+))?|0*(\d{1,2}))$",
+    re.IGNORECASE,
+)
+_TITLE_DISC_PAREN_RE = re.compile(
+    r"\s*[\(\[]\s*(?:cd|disc|disk)\s*0*(\d{1,2})\s*[\)\]]\s*$",
+    re.IGNORECASE,
+)
+_TITLE_DISC_SUFFIX_RE = re.compile(
+    r"(?:\s*[-–:,]\s*|\s+)(?<![A-Za-z])(?:cd|disc|disk)\s*0*(\d{1,2})\s*$",
+    re.IGNORECASE,
+)
+_CAT_SUFFIX_RE = re.compile(r"^(.*?)\s*[\(\[]([A-Za-z]{2,8}[\s\-_]?)(\d{2,6})[\)\]]\s*$")
+
+
+def _first_tag(val: Any, default: str = "") -> str:
+    if isinstance(val, list):
+        for x in val:
+            s = str(x or "").strip()
+            if s:
+                return s
+        return default
+    s = str(val or "").strip()
+    return s or default
+
+
+def _dedup_join_tag(val: Any) -> str:
+    if isinstance(val, list):
+        seen: set[str] = set()
+        out: list[str] = []
+        for x in val:
+            s = str(x or "").strip()
+            if s and s.lower() not in seen:
+                seen.add(s.lower())
+                out.append(s)
+        return ", ".join(out)
+    return str(val or "").strip()
+
+
+def _parse_disc_num(disc_val: Any) -> int | None:
+    s = str(disc_val or "").strip().split("/")[0].strip()
+    if s.isdigit():
+        n = int(s)
+        if 1 <= n <= 50:
+            return n
+    return None
+
+
+def _extract_folder_disc(file_uri: str) -> tuple[str, int | None, str]:
+    folder_dir = file_uri.rsplit("/", 1)[0] if "/" in file_uri else ""
+    if "/" not in folder_dir:
+        return folder_dir, None, ""
+    parent_dir, leaf = folder_dir.rsplit("/", 1)
+    if leaf.lower().endswith(".cue"):
+        return folder_dir, None, ""
+    m = _DISC_SUBDIR_RE.match(leaf.strip())
+    if not m:
+        return folder_dir, None, ""
+    num = int(m.group(1) or m.group(4))
+    if not (1 <= num <= 30):
+        return folder_dir, None, ""
+    sub = (m.group(2) or m.group(3) or "").strip(" -–:_")
+    return parent_dir, num, sub
+
+
+def _strip_title_disc(album: str) -> tuple[str, int | None]:
+    raw = (album or "").strip()
+    m = _TITLE_DISC_PAREN_RE.search(raw)
+    if m:
+        cleaned = raw[: m.start()].strip(" -–:,")
+        if cleaned:
+            return cleaned, int(m.group(1))
+    m = _TITLE_DISC_SUFFIX_RE.search(raw)
+    if m:
+        cleaned = raw[: m.start()].strip(" -–:,")
+        if cleaned:
+            return cleaned, int(m.group(1))
+    return raw, None
+
+
+def _split_catalog_suffix(album: str) -> tuple[str, str, int, str] | None:
+    raw = (album or "").strip()
+    m = _CAT_SUFFIX_RE.match(raw)
+    if not m:
+        return None
+    base = m.group(1).strip()
+    prefix = m.group(2)
+    num_str = m.group(3)
+    if not base or prefix.strip().lower() in ("cd", "disc", "disk"):
+        return None
+    return base, prefix, int(num_str), num_str
+
+
+def _album_title_prefix(album: str) -> str:
+    return re.split(r"[:\(]", (album or "").strip(), maxsplit=1)[0].strip()
 
 
 def is_compilation_artist(name: str) -> bool:
@@ -433,33 +530,53 @@ class MPDClient:
             grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
             display_names: dict[tuple[str, str], tuple[str, str]] = {}
             explicit_aa_flags: dict[tuple[str, str], bool] = {}
+            explicit_disc_flags: dict[tuple[str, str], bool] = {}
+            group_root_dirs: dict[tuple[str, str], str] = {}
             genres_set: set[str] = set()
 
             def _flush_track(cur: dict[str, Any] | None) -> None:
                 if not cur or not cur.get("file"):
                     return
-                raw_aa_val = cur.get("albumartist")
-                if isinstance(raw_aa_val, list):
-                    raw_aa = ", ".join(str(x).strip() for x in raw_aa_val if str(x).strip())
-                else:
-                    raw_aa = str(raw_aa_val or "").strip()
+                raw_aa = _dedup_join_tag(cur.get("albumartist"))
                 has_explicit_aa = bool(raw_aa)
 
                 tr = self._normalize_track(cur)
-                alb = tr["album"] or "Ismeretlen album"
+                root_dir, folder_disc, folder_disc_sub = _extract_folder_disc(tr["file"])
+                clean_alb, title_disc = _strip_title_disc(tr["album"] or "Ismeretlen album")
+                tag_disc = _parse_disc_num(tr.get("disc"))
+
+                has_explicit_disc = False
+                if title_disc is not None and (tag_disc is None or tag_disc == 1):
+                    eff_disc = title_disc
+                    has_explicit_disc = True
+                elif folder_disc is not None and (tag_disc is None or tag_disc == 1):
+                    eff_disc = folder_disc
+                    has_explicit_disc = True
+                else:
+                    eff_disc = tag_disc or 1
+                    if tag_disc is not None and tag_disc > 1:
+                        has_explicit_disc = True
+
+                tr["disc"] = str(eff_disc)
+                if folder_disc_sub:
+                    tr["disc_subtitle"] = folder_disc_sub
+                tr["_root_dir"] = root_dir
+
                 if has_explicit_aa:
                     aa = raw_aa
-                    key = (aa.lower(), alb.lower())
+                    key = (aa.lower(), clean_alb.lower())
                 else:
-                    # Keep albums without AlbumArtist intact by grouping on folder path
-                    folder_dir = tr["file"].rsplit("/", 1)[0] if "/" in tr["file"] else ""
+                    # Keep albums without AlbumArtist intact while merging CD1/CD2 subfolders
                     aa = tr["artist"] or "Ismeretlen előadó"
-                    key = (f"__no_aa__:{folder_dir.lower()}", alb.lower())
+                    key = (f"__no_aa__:{root_dir.lower()}", clean_alb.lower())
 
                 if key not in display_names:
-                    display_names[key] = (aa, alb)
+                    display_names[key] = (aa, clean_alb)
+                    group_root_dirs[key] = root_dir
                 if has_explicit_aa:
                     explicit_aa_flags[key] = True
+                if has_explicit_disc:
+                    explicit_disc_flags[key] = True
                 grouped.setdefault(key, []).append(tr)
                 if tr.get("genre"):
                     genres_set.add(tr["genre"])
@@ -589,17 +706,9 @@ class MPDClient:
                 tr_no = str(t.get("track", "0")).split("/")[0]
                 return (int(d) if d.isdigit() else 1, int(tr_no) if tr_no.isdigit() else 0, t["file"])
 
-            albums: list[dict[str, Any]] = []
-            tracks_by_album: dict[tuple[str, str], list[dict[str, Any]]] = {}
-            tracks_by_album_only: dict[str, list[dict[str, Any]]] = {}
-            artist_track_counts: dict[str, int] = {}
-            artist_album_counts: dict[str, int] = {}
-            artist_display: dict[str, str] = {}
-            comp_album_count = 0
-            comp_track_count = 0
-
+            # Pre-resolve album entries so multi-disc box sets & deluxe editions can merge cleanly
+            resolved_entries: list[dict[str, Any]] = []
             for key, tr_list in grouped.items():
-                tr_list.sort(key=_track_sort_key)
                 aa, alb = display_names[key]
                 has_explicit_aa = bool(explicit_aa_flags.get(key))
                 artist_bucket = ""
@@ -631,17 +740,158 @@ class MPDClient:
                         aa = "Various Artists"
                         artist_bucket = COMPILATIONS_ARTIST_KEY
 
-                first = tr_list[0]
+                disc_nums = {_parse_disc_num(t.get("disc")) or 1 for t in tr_list}
+                resolved_entries.append(
+                    {
+                        "key": key,
+                        "aa": aa,
+                        "alb": alb,
+                        "has_explicit_aa": has_explicit_aa,
+                        "has_explicit_disc": bool(explicit_disc_flags.get(key)),
+                        "artist_bucket": artist_bucket,
+                        "root_dir": group_root_dirs.get(key, ""),
+                        "disc_nums": disc_nums,
+                        "tracks": tr_list,
+                    }
+                )
+
+            # Pass A: merge sequential catalog-numbered box sets in the same folder
+            # e.g. Oasis Morning Glory (SICP 4152), (SICP 4153), (SICP 4154)
+            cat_buckets: dict[tuple[str, str, str, str], list[tuple[int, int, str, str, str]]] = {}
+            for idx, entry in enumerate(resolved_entries):
+                if not entry["root_dir"]:
+                    continue
+                parsed_cat = _split_catalog_suffix(entry["alb"])
+                if not parsed_cat:
+                    continue
+                base_title, prefix, num, num_str = parsed_cat
+                bkey = (
+                    entry["artist_bucket"],
+                    entry["root_dir"].lower(),
+                    base_title.lower(),
+                    prefix.lower(),
+                )
+                cat_buckets.setdefault(bkey, []).append((idx, num, num_str, base_title, prefix))
+
+            merged_indices: set[int] = set()
+            final_entries: list[dict[str, Any]] = []
+            for items in cat_buckets.values():
+                if len(items) < 2:
+                    continue
+                if len({it[1] for it in items}) < 2:
+                    continue
+                items.sort(key=lambda x: x[1])
+                first_entry = resolved_entries[items[0][0]]
+                base_title = items[0][3]
+                prefix = items[0][4]
+                first_num_str = items[0][2]
+                last_num_str = items[-1][2]
+                combined_tracks: list[dict[str, Any]] = []
+                for disc_idx, (e_idx, _num, num_str, _bt, pref) in enumerate(items, start=1):
+                    ent = resolved_entries[e_idx]
+                    merged_indices.add(e_idx)
+                    cat_label = f"{pref}{num_str}".strip()
+                    for t in ent["tracks"]:
+                        t["disc"] = str(disc_idx)
+                        if not t.get("disc_subtitle"):
+                            t["disc_subtitle"] = cat_label
+                        combined_tracks.append(t)
+                final_entries.append(
+                    {
+                        "key": first_entry["key"],
+                        "aa": first_entry["aa"],
+                        "alb": f"{base_title} ({prefix}{first_num_str}–{last_num_str})",
+                        "has_explicit_aa": first_entry["has_explicit_aa"],
+                        "artist_bucket": first_entry["artist_bucket"],
+                        "tracks": combined_tracks,
+                    }
+                )
+
+            # Pass B: merge same-folder deluxe editions with distinct disc numbers & shared title prefix
+            # e.g. Paul McCartney Flowers In The Dirt (2017 Remastered Album) (Disc 1) .. (Disc 4)
+            deluxe_buckets: dict[tuple[str, str, str], list[tuple[int, int, str]]] = {}
+            for idx, entry in enumerate(resolved_entries):
+                if idx in merged_indices:
+                    continue
+                if not entry["root_dir"] or not entry["has_explicit_disc"]:
+                    continue
+                if len(entry["disc_nums"]) != 1:
+                    continue
+                disc_num = next(iter(entry["disc_nums"]))
+                prefix = _album_title_prefix(entry["alb"])
+                if len(prefix) < 6:
+                    continue
+                dkey = (entry["artist_bucket"], entry["root_dir"].lower(), prefix.lower())
+                deluxe_buckets.setdefault(dkey, []).append((idx, disc_num, prefix))
+
+            for items in deluxe_buckets.values():
+                if len(items) < 2:
+                    continue
+                if len({it[1] for it in items}) != len(items):
+                    continue
+                items.sort(key=lambda x: x[1])
+                first_entry = resolved_entries[items[0][0]]
+                shared_title = items[0][2]
+                combined_tracks = []
+                for e_idx, disc_num, pref in items:
+                    ent = resolved_entries[e_idx]
+                    merged_indices.add(e_idx)
+                    remainder = ent["alb"][len(pref) :].strip(" :–-()")
+                    for t in ent["tracks"]:
+                        t["disc"] = str(disc_num)
+                        if not t.get("disc_subtitle") and remainder:
+                            t["disc_subtitle"] = remainder
+                        combined_tracks.append(t)
+                final_entries.append(
+                    {
+                        "key": first_entry["key"],
+                        "aa": first_entry["aa"],
+                        "alb": shared_title,
+                        "has_explicit_aa": first_entry["has_explicit_aa"],
+                        "artist_bucket": first_entry["artist_bucket"],
+                        "tracks": combined_tracks,
+                    }
+                )
+
+            for idx, entry in enumerate(resolved_entries):
+                if idx not in merged_indices:
+                    final_entries.append(entry)
+
+            albums: list[dict[str, Any]] = []
+            tracks_by_album: dict[tuple[str, str], list[dict[str, Any]]] = {}
+            tracks_by_album_only: dict[str, list[dict[str, Any]]] = {}
+            artist_track_counts: dict[str, int] = {}
+            artist_album_counts: dict[str, int] = {}
+            artist_display: dict[str, str] = {}
+            comp_album_count = 0
+            comp_track_count = 0
+
+            for entry in final_entries:
+                tr_list = entry["tracks"]
+                tr_list.sort(key=_track_sort_key)
+                clean_tracks = [
+                    {k: v for k, v in t.items() if not k.startswith("_")}
+                    for t in tr_list
+                ]
+                aa = entry["aa"]
+                alb = entry["alb"]
+                key = entry["key"]
+                has_explicit_aa = entry["has_explicit_aa"]
+                artist_bucket = entry["artist_bucket"]
+                disc_count = len({_parse_disc_num(t.get("disc")) or 1 for t in clean_tracks}) or 1
+
+                first = clean_tracks[0]
                 alb_genre = first.get("genre", "")
                 alb_year = first.get("date", "")[:4] if first.get("date") else ""
-                is_hires = any(t["format"].get("is_hires") for t in tr_list)
+                is_hires = any(t["format"].get("is_hires") for t in clean_tracks)
                 alb_obj = {
                     "artist": aa,
                     "album": alb,
                     "year": alb_year,
                     "genre": alb_genre,
-                    "track_count": len(tr_list),
-                    "total_duration": round(sum(t["duration"] for t in tr_list), 2),
+                    "track_count": len(clean_tracks),
+                    "disc_count": disc_count,
+                    "total_duration": round(sum(t["duration"] for t in clean_tracks), 2),
                     "cover_file": first["file"],
                     "format": first["format"],
                     "is_hires": is_hires,
@@ -649,23 +899,22 @@ class MPDClient:
                     "_artist_bucket": artist_bucket,
                 }
                 albums.append(alb_obj)
-                tracks_by_album[key] = tr_list
-                if not has_explicit_aa:
-                    if artist_bucket == COMPILATIONS_ARTIST_KEY and aa == "Various Artists":
-                        tracks_by_album.setdefault(("various artists", alb.lower()), tr_list)
-                    elif aa:
-                        tracks_by_album[(aa.lower(), alb.lower())] = tr_list
+                tracks_by_album[key] = clean_tracks
+                if artist_bucket == COMPILATIONS_ARTIST_KEY and aa == "Various Artists":
+                    tracks_by_album.setdefault(("various artists", alb.lower()), clean_tracks)
+                elif aa:
+                    tracks_by_album[(aa.lower(), alb.lower())] = clean_tracks
                 if alb.lower() not in tracks_by_album_only:
-                    tracks_by_album_only[alb.lower()] = tr_list
+                    tracks_by_album_only[alb.lower()] = clean_tracks
 
                 if not artist_bucket:
                     continue
                 if artist_bucket == COMPILATIONS_ARTIST_KEY:
                     comp_album_count += 1
-                    comp_track_count += len(tr_list)
+                    comp_track_count += len(clean_tracks)
                 else:
                     artist_display.setdefault(artist_bucket, aa)
-                    artist_track_counts[artist_bucket] = artist_track_counts.get(artist_bucket, 0) + len(tr_list)
+                    artist_track_counts[artist_bucket] = artist_track_counts.get(artist_bucket, 0) + len(clean_tracks)
                     artist_album_counts[artist_bucket] = artist_album_counts.get(artist_bucket, 0) + 1
 
             artists: list[dict[str, Any]] = []
@@ -771,28 +1020,29 @@ class MPDClient:
     def _normalize_track(self, raw: dict[str, Any]) -> dict[str, Any]:
         file_uri = str(raw.get("file", ""))
         is_stream = file_uri.startswith(("http://", "https://"))
-        station_name = str(raw.get("name") or "") if is_stream else ""
-        artist = raw.get("artist") or raw.get("albumartist") or (station_name or "Webrádió" if is_stream else "Ismeretlen előadó")
-        if isinstance(artist, list):
-            artist = ", ".join(artist)
-        album_artist = raw.get("albumartist") or artist
-        if isinstance(album_artist, list):
-            album_artist = ", ".join(album_artist)
+        station_name = _first_tag(raw.get("name")) if is_stream else ""
+        artist = (
+            _dedup_join_tag(raw.get("artist"))
+            or _dedup_join_tag(raw.get("albumartist"))
+            or (station_name or "Webrádió" if is_stream else "Ismeretlen előadó")
+        )
+        album_artist = _dedup_join_tag(raw.get("albumartist")) or artist
         if is_stream:
-            title = raw.get("title") or station_name or file_uri
-            album = raw.get("album") or station_name or "Élő webrádió"
+            title = _first_tag(raw.get("title")) or station_name or file_uri
+            album = _first_tag(raw.get("album")) or station_name or "Élő webrádió"
         else:
-            title = raw.get("title") or (file_uri.rsplit("/", 1)[-1].rsplit(".", 1)[0] if file_uri else "")
-            album = raw.get("album") or "Ismeretlen album"
-        genre = raw.get("genre") or ""
-        if isinstance(genre, list):
-            genre = ", ".join(genre)
+            title = _first_tag(raw.get("title")) or (file_uri.rsplit("/", 1)[-1].rsplit(".", 1)[0] if file_uri else "")
+            album = _first_tag(raw.get("album")) or "Ismeretlen album"
+        genre = _dedup_join_tag(raw.get("genre"))
+        date_val = _first_tag(raw.get("date"))
+        track_val = _first_tag(raw.get("track"))
+        disc_val = _first_tag(raw.get("disc"))
         dur = 0.0
         try:
-            dur = float(raw.get("duration") or raw.get("time") or 0.0)
+            dur = float(_first_tag(raw.get("duration")) or _first_tag(raw.get("time")) or 0.0)
         except Exception:
             dur = 0.0
-        fmt_raw = str(raw.get("format", ""))
+        fmt_raw = _first_tag(raw.get("format"))
         fmt_info = build_format_info(file_uri, fmt_raw, None)
         return {
             "file": file_uri,
@@ -800,10 +1050,10 @@ class MPDClient:
             "artist": str(artist),
             "album_artist": str(album_artist),
             "album": str(album),
-            "date": str(raw.get("date", "")),
+            "date": date_val,
             "genre": str(genre),
-            "track": str(raw.get("track", "")),
-            "disc": str(raw.get("disc", "")),
+            "track": track_val,
+            "disc": disc_val,
             "duration": dur,
             "id": int(raw["id"]) if "id" in raw and str(raw["id"]).isdigit() else None,
             "pos": int(raw["pos"]) if "pos" in raw and str(raw["pos"]).isdigit() else None,
