@@ -14,7 +14,7 @@ import {
   getLang,
   setLang,
   t,
-} from './i18n.js?v=22';
+} from './i18n.js?v=27';
 import { LyricsController } from './lyrics.js';
 import {
   DEFAULT_THEME,
@@ -32,6 +32,33 @@ import { PrecisionSyncClient } from './ws.js?v=25';
 import { ZenModeController } from './zen.js?v=23';
 
 const COMPILATIONS_KEY = '__compilations__';
+const ALPHA_INDEX_ORDER = [
+  '#', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M',
+  'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z',
+];
+let _artistsScrollObserver = null;
+let _artistsScrollEndHandler = null;
+
+function _artistIndexBucket(name) {
+  const clean = String(name || '')
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase();
+  const ch = clean.charAt(0);
+  return ch >= 'A' && ch <= 'Z' ? ch : '#';
+}
+
+function _cleanupArtistsScrollTracking() {
+  if (_artistsScrollObserver) {
+    _artistsScrollObserver.disconnect();
+    _artistsScrollObserver = null;
+  }
+  if (_artistsScrollEndHandler) {
+    el('main-content')?.removeEventListener('scrollend', _artistsScrollEndHandler);
+    _artistsScrollEndHandler = null;
+  }
+}
 
 const state = {
   view: 'now-playing',
@@ -527,6 +554,9 @@ async function fetchLyricsForTrack(track) {
 
 // --- Views ---
 function setView(viewName, titleOverride = null) {
+  if (state.view === 'artists' && viewName !== 'artists') {
+    _cleanupArtistsScrollTracking();
+  }
   state.view = viewName;
   state.npRenderSig = '';
   document.querySelectorAll('[data-view]').forEach((btn) => {
@@ -1211,6 +1241,7 @@ async function renderAlbumDetailView(artist, album) {
 }
 
 async function renderArtistsView() {
+  _cleanupArtistsScrollTracking();
   const root = el('view-root');
   if (state.artistsCache) {
     state.artists = state.artistsCache;
@@ -1228,35 +1259,79 @@ async function renderArtistsView() {
     state.artistsCache = state.artists;
     state.artistsCacheAt = Date.now();
   }
-  root.innerHTML = state.artists.length ? `
-    <div class="list-stack" id="artists-list">
-      ${state.artists.map((a) => {
-        const isComp = Boolean(a.is_compilation || a.name === COMPILATIONS_KEY);
-        if (isComp) {
-          return `
-            <button type="button" class="list-row compilation-row" style="text-align:left" data-artist="${esc(COMPILATIONS_KEY)}">
-              <span class="artist-folder-avatar" aria-hidden="true">${uiIcon('folder')}</span>
-              <div class="row-main">
-                <div class="row-title">${esc(t('art.compilations'))}</div>
-                <div class="row-sub">${a.album_count ? esc(t('art.comp_albums', { count: a.album_count })) : esc(t('art.comp_sub'))}</div>
-              </div>
-              <span class="row-dur">→</span>
-            </button>
-          `;
-        }
-        return `
-          <button type="button" class="list-row" style="text-align:left" data-artist="${esc(a.name)}">
-            <img class="row-thumb artist-avatar" loading="lazy" decoding="async" src="${esc(artistImageUrl(a.name))}" alt="${esc(a.name)}">
-            <div class="row-main">
-              <div class="row-title">${esc(a.name)}</div>
-              <div class="row-sub">${a.track_count ? esc(t('art.count', { count: a.track_count })) : esc(t('art.artist'))}</div>
-            </div>
-            <span class="row-dur">→</span>
-          </button>
-        `;
-      }).join('')}
+
+  if (!state.artists.length) {
+    root.innerHTML = `<div class="empty-state">${esc(t('art.empty'))}</div>`;
+    return;
+  }
+
+  let compilationItem = null;
+  const buckets = new Map();
+  for (const a of state.artists) {
+    if (a.is_compilation || a.name === COMPILATIONS_KEY) {
+      compilationItem = a;
+      continue;
+    }
+    const letter = _artistIndexBucket(a.name);
+    if (!buckets.has(letter)) buckets.set(letter, []);
+    buckets.get(letter).push(a);
+  }
+  for (const arr of buckets.values()) {
+    arr.sort((x, y) => String(x.name || '').localeCompare(String(y.name || ''), undefined, { sensitivity: 'base' }));
+  }
+
+  const activeLetters = ALPHA_INDEX_ORDER.filter((ltr) => buckets.has(ltr));
+  const secIdFor = (ltr) => `artist-sec-${ltr === '#' ? 'num' : ltr}`;
+
+  const compHtml = compilationItem ? `
+    <div class="list-stack" style="margin-bottom:0.35rem">
+      <button type="button" class="list-row compilation-row" style="text-align:left" data-artist="${esc(COMPILATIONS_KEY)}">
+        <span class="artist-folder-avatar" aria-hidden="true">${uiIcon('folder')}</span>
+        <div class="row-main">
+          <div class="row-title">${esc(t('art.compilations'))}</div>
+          <div class="row-sub">${compilationItem.album_count ? esc(t('art.comp_albums', { count: compilationItem.album_count })) : esc(t('art.comp_sub'))}</div>
+        </div>
+        <span class="row-dur">→</span>
+      </button>
     </div>
-  ` : `<div class="empty-state">${esc(t('art.empty'))}</div>`;
+  ` : '';
+
+  const sectionsHtml = activeLetters.map((ltr) => {
+    const rows = buckets.get(ltr).map((a) => `
+      <button type="button" class="list-row" style="text-align:left" data-artist="${esc(a.name)}">
+        <img class="row-thumb artist-avatar" loading="lazy" decoding="async" src="${esc(artistImageUrl(a.name))}" alt="${esc(a.name)}">
+        <div class="row-main">
+          <div class="row-title">${esc(a.name)}</div>
+          <div class="row-sub">${a.track_count ? esc(t('art.count', { count: a.track_count })) : esc(t('art.artist'))}</div>
+        </div>
+        <span class="row-dur">→</span>
+      </button>
+    `).join('');
+    return `
+      <section class="artist-alpha-section" id="${secIdFor(ltr)}" data-alpha-sec="${ltr}" tabindex="-1">
+        <div class="artist-alpha-heading">${ltr}</div>
+        <div class="list-stack">${rows}</div>
+      </section>
+    `;
+  }).join('');
+
+  const railHtml = ALPHA_INDEX_ORDER.map((ltr) => {
+    if (buckets.has(ltr)) {
+      return `<a href="#${secIdFor(ltr)}" class="alpha-index-item" data-alpha-jump="${ltr}" data-alpha-letter="${ltr}">${ltr}</a>`;
+    }
+    return `<span class="alpha-index-item is-empty" data-alpha-letter="${ltr}" aria-hidden="true">${ltr}</span>`;
+  }).join('');
+
+  root.innerHTML = `
+    <div class="artists-layout">
+      <div class="artists-main-col" id="artists-list">
+        ${compHtml}
+        ${sectionsHtml}
+      </div>
+      <nav class="alpha-index-rail" id="alpha-index-rail" aria-label="${esc(t('art.alpha_nav'))}">${railHtml}</nav>
+      <div class="alpha-scrub-hud" id="alpha-scrub-hud" aria-hidden="true"></div>
+    </div>
+  `;
 
   document.getElementById('artists-list')?.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-artist]');
@@ -1264,6 +1339,126 @@ async function renderArtistsView() {
     state.selectedArtist = b.dataset.artist;
     setView('artist-detail', b.dataset.artist === COMPILATIONS_KEY ? t('art.compilations') : b.dataset.artist);
   });
+
+  const rail = document.getElementById('alpha-index-rail');
+  const hud = document.getElementById('alpha-scrub-hud');
+  const scrollContainer = el('main-content');
+  if (!rail || !activeLetters.length) return;
+
+  const setActiveLetter = (ltr) => {
+    rail.querySelectorAll('a[data-alpha-jump]').forEach((link) => {
+      const isActive = link.dataset.alphaJump === ltr;
+      link.classList.toggle('target-current', isActive);
+      link.setAttribute('aria-current', isActive ? 'true' : 'false');
+    });
+  };
+
+  const resolveNearestLetter = (ltr) => {
+    if (buckets.has(ltr)) return ltr;
+    const idx = ALPHA_INDEX_ORDER.indexOf(ltr);
+    if (idx < 0) return activeLetters[0];
+    let best = activeLetters[0];
+    let bestDist = 999;
+    for (const candidate of activeLetters) {
+      const dist = Math.abs(ALPHA_INDEX_ORDER.indexOf(candidate) - idx);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = candidate;
+      }
+    }
+    return best;
+  };
+
+  let hudTimer = null;
+  let lastJumped = '';
+  const jumpToLetter = (rawLetter, instant = false) => {
+    const ltr = resolveNearestLetter(rawLetter);
+    if (hud) {
+      hud.textContent = ltr;
+      hud.classList.add('is-visible');
+      clearTimeout(hudTimer);
+      hudTimer = setTimeout(() => hud.classList.remove('is-visible'), 450);
+    }
+    if (instant && ltr === lastJumped) return;
+    lastJumped = ltr;
+    const sec = document.getElementById(secIdFor(ltr));
+    if (sec) {
+      sec.scrollIntoView({ block: 'start', behavior: instant ? 'instant' : 'smooth' });
+      setActiveLetter(ltr);
+    }
+  };
+
+  rail.addEventListener('click', (ev) => {
+    const link = ev.target.closest('a[data-alpha-jump]');
+    if (!link) return;
+    ev.preventDefault();
+    lastJumped = '';
+    jumpToLetter(link.dataset.alphaJump, false);
+  });
+
+  let dragging = false;
+  const scrubFromClientY = (clientY) => {
+    const rect = rail.getBoundingClientRect();
+    const clampedY = Math.max(rect.top + 2, Math.min(rect.bottom - 2, clientY));
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, clampedY);
+    const ltr = hit?.closest?.('[data-alpha-letter]')?.dataset?.alphaLetter;
+    if (ltr) jumpToLetter(ltr, true);
+  };
+
+  rail.addEventListener('pointerdown', (ev) => {
+    if (ev.button && ev.button !== 0) return;
+    dragging = true;
+    lastJumped = '';
+    try { rail.setPointerCapture(ev.pointerId); } catch {}
+    scrubFromClientY(ev.clientY);
+  });
+  rail.addEventListener('pointermove', (ev) => {
+    if (!dragging) return;
+    scrubFromClientY(ev.clientY);
+  });
+  const endDrag = (ev) => {
+    if (!dragging) return;
+    dragging = false;
+    try { rail.releasePointerCapture(ev.pointerId); } catch {}
+    clearTimeout(hudTimer);
+    hudTimer = setTimeout(() => hud?.classList.remove('is-visible'), 450);
+  };
+  rail.addEventListener('pointerup', endDrag);
+  rail.addEventListener('pointercancel', endDrag);
+
+  // Scrollspy: native scroll-target-group + aria-current sync, with IntersectionObserver fallback
+  const supportsScrollTargetGroup =
+    typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('scroll-target-group: auto');
+
+  setActiveLetter(activeLetters[0]);
+  if (supportsScrollTargetGroup && scrollContainer) {
+    _artistsScrollEndHandler = () => {
+      const currentLink = rail.querySelector('a:target-current');
+      if (currentLink) {
+        rail.querySelectorAll('a[data-alpha-jump]').forEach((link) => {
+          const isCur = link === currentLink;
+          link.classList.toggle('target-current', isCur);
+          link.setAttribute('aria-current', isCur ? 'true' : 'false');
+        });
+      }
+    };
+    scrollContainer.addEventListener('scrollend', _artistsScrollEndHandler);
+  } else if (typeof IntersectionObserver !== 'undefined') {
+    const sections = root.querySelectorAll('.artist-alpha-section');
+    _artistsScrollObserver = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((en) => en.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length) {
+          const ltr = visible[0].target.dataset.alphaSec;
+          if (ltr) setActiveLetter(ltr);
+        }
+      },
+      { root: scrollContainer, rootMargin: '-12% 0px -75% 0px', threshold: 0 }
+    );
+    sections.forEach((sec) => _artistsScrollObserver.observe(sec));
+  }
 }
 
 async function renderArtistDetailView(name) {

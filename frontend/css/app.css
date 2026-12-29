@@ -3103,3 +3103,145 @@ body.zen-open {
     contain: layout style paint;
   }
 }
+
+/* Apple-style A-Z Alphabet Index Scrubber (Artists View) */
+.artists-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px;
+  gap: 0.45rem;
+  align-items: start;
+  position: relative;
+}
+
+.artists-main-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.artist-alpha-section {
+  scroll-margin-top: 0.5rem;
+}
+
+.artist-alpha-section:nth-child(n + 5) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 280px;
+}
+
+@supports not (content-visibility: auto) {
+  .artist-alpha-section:nth-child(n + 5) {
+    contain: layout style paint;
+  }
+}
+
+.artist-alpha-heading {
+  font-size: 0.76rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  padding: 0.55rem 0.7rem 0.28rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0.25rem;
+}
+
+.alpha-index-rail {
+  position: sticky;
+  top: 0.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1px;
+  padding: 0.38rem 0.12rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-elevated) 72%, transparent);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  max-height: calc(100dvh - 185px);
+  user-select: none;
+  touch-action: none;
+  scroll-target-group: auto;
+  z-index: 6;
+}
+
+.alpha-index-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  flex: 1 1 auto;
+  min-height: 14px;
+  max-height: 22px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  color: var(--text-muted);
+  border-radius: 999px;
+  transition: background 120ms ease, color 120ms ease, transform 120ms ease;
+}
+
+.alpha-index-item:hover {
+  color: var(--text);
+}
+
+.alpha-index-item:is(:target-current, .target-current) {
+  background: var(--accent);
+  color: var(--bg);
+  transform: scale(1.1);
+}
+
+.alpha-index-item.is-empty {
+  opacity: 0.24;
+  cursor: default;
+}
+
+.alpha-scrub-hud {
+  position: fixed;
+  right: 365px;
+  top: 50%;
+  transform: translateY(-50%) scale(0.9);
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-weight: 800;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--bg-panel) 88%, transparent);
+  backdrop-filter: blur(18px);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease, transform 160ms ease;
+  z-index: 40;
+}
+
+.alpha-scrub-hud.is-visible {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
+}
+
+@media (max-width: 1120px) {
+  .alpha-scrub-hud {
+    right: 56px;
+  }
+  .alpha-index-rail {
+    max-height: calc(100dvh - 210px);
+  }
+}
+
+@media (max-width: 640px) {
+  .artists-layout {
+    grid-template-columns: minmax(0, 1fr) 22px;
+    gap: 0.2rem;
+  }
+  .alpha-index-item {
+    width: 18px;
+    font-size: 0.62rem;
+  }
+}
