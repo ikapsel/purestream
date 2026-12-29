@@ -1307,7 +1307,14 @@ async function renderAlbumsView() {
 
 async function renderAlbumDetailView(artist, album) {
   const root = el('view-root');
-  const trRes = await api.getAlbumTracks(artist, album).catch(() => ({ tracks: [] }));
+  const backCtx = state.albumBackContext;
+  const hasArtistCtx = backCtx?.from === 'artist-detail';
+  const [trRes, artistAlbsRes] = await Promise.all([
+    api.getAlbumTracks(artist, album).catch(() => ({ tracks: [] })),
+    !hasArtistCtx && artist
+      ? api.getArtistAlbums(artist).catch(() => ({ albums: [] }))
+      : Promise.resolve(null),
+  ]);
   const tracks = trRes.tracks || [];
   const first = tracks[0] || state.selectedAlbum;
 
@@ -1344,11 +1351,20 @@ async function renderAlbumDetailView(artist, album) {
     })
     .join('');
 
-  const backCtx = state.albumBackContext;
-  const fromArtistDetail = backCtx?.from === 'artist-detail';
-  const backLabel = fromArtistDetail
-    ? (backCtx.artistAlbumCount > 1 ? t('alb.back_artist_albums') : t('art.back'))
-    : t('alb.back');
+  const isVarious = String(artist || '').toLowerCase().includes('various');
+  let backArtistName = '';
+  let backAlbumCount = 0;
+  if (hasArtistCtx) {
+    backArtistName = backCtx.artistName;
+    backAlbumCount = backCtx.artistAlbumCount;
+  } else if (artist) {
+    const fetchedAlbs = artistAlbsRes?.albums || [];
+    backAlbumCount = fetchedAlbs.length;
+    backArtistName = isVarious ? COMPILATIONS_KEY : (fetchedAlbs[0]?.artist || artist);
+  }
+  const backLabel = backArtistName && backAlbumCount > 1
+    ? t('alb.back_artist_albums')
+    : (backArtistName && backAlbumCount === 1 ? t('art.back') : t('alb.back'));
 
   root.innerHTML = `
     <div style="margin-bottom:0.85rem">
@@ -1402,14 +1418,14 @@ async function renderAlbumDetailView(artist, album) {
   }).catch(() => {});
 
   document.getElementById('back-to-albums')?.addEventListener('click', () => {
-    if (fromArtistDetail && backCtx.artistAlbumCount > 1) {
-      state.selectedArtist = backCtx.artistName;
+    if (backArtistName && backAlbumCount > 1) {
+      state.selectedArtist = backArtistName;
       setView(
         'artist-detail',
-        backCtx.artistName === COMPILATIONS_KEY ? t('art.compilations') : backCtx.artistName
+        backArtistName === COMPILATIONS_KEY ? t('art.compilations') : backArtistName
       );
-    } else if (fromArtistDetail) {
-      state.artistsReturnTo = backCtx.artistName || artist;
+    } else if (backArtistName && backAlbumCount === 1) {
+      state.artistsReturnTo = backArtistName;
       setView('artists');
     } else {
       setView('albums');
