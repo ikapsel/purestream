@@ -44,7 +44,7 @@
   <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
   <link rel="apple-touch-icon" href="/icons/icon.svg">
   <link rel="stylesheet" href="/css/themes.css?v=22">
-  <link rel="stylesheet" href="/css/app.css?v=34">
+  <link rel="stylesheet" href="/css/app.css?v=35">
 </head>
 <body>
   <div id="ambient-bg" class="ambient-bg" aria-hidden="true"></div>
@@ -1002,6 +1002,77 @@
     </div>
   </dialog>
 
+  <!-- Metadata Correction / Identify Dialog (Artist & Album) -->
+  <dialog id="meta-edit-dialog" class="ps-dialog wide" closedby="any" aria-labelledby="meta-edit-title">
+    <div class="dialog-head">
+      <h1 id="meta-edit-title" data-i18n="meta.edit_artist_title">Előadó adatainak pontosítása</h1>
+      <form method="dialog"><button type="submit" class="icon-btn" data-i18n-aria-label="common.close" aria-label="Bezárás">✕</button></form>
+    </div>
+    <div class="dialog-body">
+      <form id="meta-search-form" class="cover-search-bar">
+        <input type="search" class="input" id="meta-search-input" data-i18n-placeholder="meta.search_ph" placeholder="Pontosítás (pl. magyar zenekar vagy Wikipedia URL)…" autocomplete="off">
+        <button type="submit" class="btn btn-primary" id="meta-search-submit" data-i18n="meta.search_btn">Keresés</button>
+      </form>
+      <div id="meta-search-results"></div>
+
+      <section id="meta-photo-section" class="meta-photo-section" hidden>
+        <div class="meta-section-label" data-i18n="meta.photo_section">Előadó képe</div>
+        <div class="meta-photo-row">
+          <img id="meta-photo-preview" class="meta-photo-preview" alt="">
+          <div class="meta-photo-controls">
+            <form id="meta-photo-url-form" class="cover-url-form">
+              <input type="url" class="input" id="meta-photo-url-input" data-i18n-placeholder="cov.url_ph" placeholder="Kép URL beillesztése (https://…)" autocomplete="off">
+              <button type="submit" class="btn" id="meta-photo-url-submit" data-i18n="cov.url_apply">URL használata</button>
+            </form>
+            <div style="display:flex;flex-wrap:wrap;gap:0.45rem">
+              <button type="button" class="btn" id="meta-photo-upload-btn" data-i18n="cov.upload_btn">Kép feltöltése…</button>
+              <input type="file" id="meta-photo-upload-file" accept="image/jpeg,image/png,image/webp" hidden>
+              <button type="button" class="btn btn-danger" id="meta-photo-clear-btn" data-i18n="meta.photo_clear">Kép törlése (monogram)</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div id="meta-artist-fields" class="meta-field-grid">
+        <label class="field">
+          <span data-i18n="meta.country">Ország</span>
+          <input type="text" class="input" id="meta-country" placeholder="HU">
+        </label>
+        <label class="field">
+          <span data-i18n="meta.active_years">Aktív évek</span>
+          <input type="text" class="input" id="meta-active-years" placeholder="1989–jelenleg">
+        </label>
+      </div>
+
+      <div id="meta-album-fields" class="meta-field-grid" hidden>
+        <label class="field">
+          <span data-i18n="meta.year">Év</span>
+          <input type="text" class="input" id="meta-year" placeholder="1992">
+        </label>
+        <label class="field">
+          <span data-i18n="meta.label">Kiadó</span>
+          <input type="text" class="input" id="meta-label">
+        </label>
+        <label class="field" style="grid-column:1 / -1">
+          <span data-i18n="meta.genres">Műfajok (vesszővel elválasztva)</span>
+          <input type="text" class="input" id="meta-genres">
+        </label>
+      </div>
+
+      <label class="field">
+        <span data-i18n="meta.bio">Leírás / Életrajz</span>
+        <textarea class="input meta-bio-input" id="meta-bio" rows="5"></textarea>
+      </label>
+      <input type="hidden" id="meta-bio-source">
+      <input type="hidden" id="meta-mbid">
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" id="meta-reset-btn" style="margin-right:auto" data-i18n="meta.reset_auto">Visszaállítás automatikusra</button>
+      <button type="button" class="btn btn-primary" id="meta-save-btn" data-i18n="common.save">Mentés</button>
+      <form method="dialog"><button type="submit" class="btn" data-i18n="common.close">Bezárás</button></form>
+    </div>
+  </dialog>
+
   <!-- Library Health Dialog -->
   <dialog id="health-dialog" class="ps-dialog wide" closedby="any" aria-labelledby="health-dialog-title">
     <div class="dialog-head">
@@ -1048,6 +1119,6 @@
 
   <div class="toast-region" id="toast-region" popover="manual" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="/js/app.js?v=33"></script>
+  <script type="module" src="/js/app.js?v=35"></script>
 </body>
 </html>

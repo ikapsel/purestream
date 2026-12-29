@@ -1064,8 +1064,13 @@ class MetadataService:
                         continue
                     t_norm = _normalize_match_text(title)
                     t_low = title.lower()
-                    if must_match_title and not _text_matches(must_match_title, title):
-                        continue
+                    if must_match_title:
+                        if prefer_album:
+                            if not _text_matches(must_match_title, title):
+                                continue
+                        else:
+                            if t_norm != must_norm:
+                                continue
                     # Never accept the artist's own article when looking up a non-self-titled album
                     if reject_norm and not same_artist_album and t_norm == reject_norm:
                         continue
@@ -1106,6 +1111,8 @@ class MetadataService:
         album_key = _slug_key("album", artist, album)
         if not force_refresh:
             cached = await self.db.get_album_metadata(album_key)
+            if cached and cached.get("manual"):
+                return cached
             if cached and (time.time() - cached["fetched_at"] < CACHE_TTL_SEC):
                 if cached.get("bio") or cached.get("mbid"):
                     return cached
@@ -1210,6 +1217,8 @@ class MetadataService:
         artist_key = _slug_key("artist", artist)
         if not force_refresh:
             cached = await self.db.get_artist_metadata(artist_key)
+            if cached and cached.get("manual"):
+                return cached
             if cached and (time.time() - cached["fetched_at"] < CACHE_TTL_SEC):
                 if cached.get("bio") or cached.get("mbid"):
                     return cached
@@ -1259,8 +1268,404 @@ class MetadataService:
             result["bio"] = bio
             result["bio_source"] = source
 
-        await self.db.save_artist_metadata(result)
+        await self.db.save_artist_metadata(
+            {
+                **result,
+                "image_url": None,
+                "manual": False,
+            }
+        )
+        result["manual"] = False
         return result
+
+    async def set_custom_artist_image(self, artist: str, data: bytes) -> str:
+        artist_key = _slug_key("artist", artist)
+        target = self.artists_dir / f"{artist_key}.jpg"
+        target.write_bytes(data)
+        self._artist_miss_at.pop(artist_key, None)
+        existing = await self.db.get_artist_metadata(artist_key)
+        if existing and existing.get("image_url") == "__none__":
+            existing["image_url"] = ""
+            await self.db.save_artist_metadata(existing)
+        return target.name
+
+    async def set_artist_image_from_url(self, artist: str, image_url: str) -> str:
+        url = (image_url or "").strip()
+        if not _is_safe_public_image_url(url):
+            raise ValueError("Érvénytelen vagy nem engedélyezett kép URL")
+        buf = bytearray()
+        try:
+            async with self._http.stream(
+                "GET", url, timeout=httpx.Timeout(15.0, connect=5.0)
+            ) as resp:
+                if not _is_safe_public_image_url(str(resp.url)):
+                    raise ValueError("Nem engedélyezett átirányítási cél")
+                if resp.status_code != 200:
+                    raise ValueError(f"A kép letöltése sikertelen (HTTP {resp.status_code})")
+                cl = resp.headers.get("content-length")
+                if cl and cl.isdigit() and int(cl) > _MAX_COVER_BYTES:
+                    raise ValueError("A kép túl nagy (max. 10 MB)")
+                async for chunk in resp.aiter_bytes():
+                    buf.extend(chunk)
+                    if len(buf) > _MAX_COVER_BYTES:
+                        raise ValueError("A kép túl nagy (max. 10 MB)")
+        except ValueError:
+            raise
+        except Exception as exc:
+            raise ValueError(f"A kép letöltése sikertelen: {exc}") from exc
+
+        data = bytes(buf)
+        if not _is_valid_raster_image(data):
+            raise ValueError("A letöltött fájl nem érvényes kép (JPEG, PNG vagy WebP)")
+        return await self.set_custom_artist_image(artist, data)
+
+    async def clear_artist_image(self, artist: str) -> None:
+        artist_key = _slug_key("artist", artist)
+        target = self.artists_dir / f"{artist_key}.jpg"
+        try:
+            target.unlink(missing_ok=True)
+        except Exception:
+            pass
+        self._artist_miss_at.pop(artist_key, None)
+        existing = await self.db.get_artist_metadata(artist_key)
+        if existing:
+            existing["image_url"] = "__none__"
+            await self.db.save_artist_metadata(existing)
+        else:
+            await self.db.save_artist_metadata(
+                {
+                    "artist_key": artist_key,
+                    "artist": artist,
+                    "mbid": "",
+                    "country": "",
+                    "active_years": "",
+                    "bio": "",
+                    "bio_source": "",
+                    "image_url": "__none__",
+                    "manual": False,
+                }
+            )
+
+    async def search_metadata_candidates(
+        self, kind: str, query: str
+    ) -> list[dict[str, Any]]:
+        clean_q = re.sub(r"\s+", " ", (query or "").strip())
+        if not clean_q:
+            return []
+
+        # Direct Wikipedia URL support
+        wiki_url_m = re.match(
+            r"^https?://([a-z]{2,3})\.wikipedia\.org/wiki/([^?#]+)", clean_q, re.IGNORECASE
+        )
+        if wiki_url_m:
+            lang = wiki_url_m.group(1).lower()
+            from urllib.parse import unquote
+
+            page_title = unquote(wiki_url_m.group(2)).replace("_", " ").strip()
+            try:
+                resp = await self._http.get(
+                    f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{quote(page_title.replace(' ', '_'))}",
+                    timeout=httpx.Timeout(8.0, connect=4.0),
+                )
+                if resp.status_code == 200:
+                    data = resp.json()
+                    extract = str(data.get("extract") or "").strip()
+                    return [
+                        {
+                            "source": f"Wikipedia ({lang.upper()})",
+                            "lang": lang,
+                            "title": str(data.get("title") or page_title),
+                            "snippet": extract[:220],
+                            "url": clean_q,
+                            "mbid": "",
+                            "country": "",
+                            "active_years": "",
+                            "year": "",
+                        }
+                    ]
+            except Exception as exc:
+                log.debug("Direct Wikipedia URL lookup failed: %s", exc)
+            return []
+
+        tag_strip_re = re.compile(r"<[^>]+>")
+
+        async def _wiki_search(lang: str) -> list[dict[str, Any]]:
+            out: list[dict[str, Any]] = []
+            try:
+                resp = await self._http.get(
+                    f"https://{lang}.wikipedia.org/w/api.php",
+                    params={
+                        "action": "query",
+                        "list": "search",
+                        "srsearch": clean_q,
+                        "srlimit": 6,
+                        "format": "json",
+                    },
+                    timeout=httpx.Timeout(8.0, connect=4.0),
+                )
+                if resp.status_code != 200:
+                    return out
+                for h in resp.json().get("query", {}).get("search", []):
+                    title = str(h.get("title") or "").strip()
+                    if not title:
+                        continue
+                    snip = tag_strip_re.sub("", str(h.get("snippet") or "")).strip()
+                    snip = snip.replace("&quot;", '"').replace("&amp;", "&").replace("&#039;", "'")
+                    out.append(
+                        {
+                            "source": f"Wikipedia ({lang.upper()})",
+                            "lang": lang,
+                            "title": title,
+                            "snippet": snip[:220],
+                            "url": f"https://{lang}.wikipedia.org/wiki/{quote(title.replace(' ', '_'))}",
+                            "mbid": "",
+                            "country": "",
+                            "active_years": "",
+                            "year": "",
+                        }
+                    )
+            except Exception as exc:
+                log.debug("Metadata Wikipedia search (%s) failed: %s", lang, exc)
+            return out
+
+        async def _mb_search() -> list[dict[str, Any]]:
+            out: list[dict[str, Any]] = []
+            try:
+                if kind == "album":
+                    data = await self._mb_get(
+                        "https://musicbrainz.org/ws/2/release-group/",
+                        {"query": clean_q, "fmt": "json", "limit": 6},
+                    )
+                    for rg in (data or {}).get("release-groups", []):
+                        mbid = str(rg.get("id") or "").strip()
+                        title = str(rg.get("title") or "").strip()
+                        if not mbid or not title:
+                            continue
+                        ac = rg.get("artist-credit") or []
+                        aname = str(ac[0].get("name") or "") if ac and isinstance(ac[0], dict) else ""
+                        yr = str(rg.get("first-release-date") or "")[:4]
+                        ptype = str(rg.get("primary-type") or "")
+                        snip_parts = [p for p in (aname, yr, ptype) if p]
+                        out.append(
+                            {
+                                "source": "MusicBrainz",
+                                "lang": "",
+                                "title": f"{aname} — {title}" if aname else title,
+                                "snippet": " • ".join(snip_parts),
+                                "url": f"https://musicbrainz.org/release-group/{mbid}",
+                                "mbid": mbid,
+                                "country": "",
+                                "active_years": "",
+                                "year": yr,
+                            }
+                        )
+                else:
+                    data = await self._mb_get(
+                        "https://musicbrainz.org/ws/2/artist/",
+                        {"query": clean_q, "fmt": "json", "limit": 6},
+                    )
+                    for a in (data or {}).get("artists", []):
+                        mbid = str(a.get("id") or "").strip()
+                        name = str(a.get("name") or "").strip()
+                        if not mbid or not name:
+                            continue
+                        country = str(a.get("country") or (a.get("area") or {}).get("name") or "")
+                        life = a.get("life-span") or {}
+                        begin = str(life.get("begin") or "")[:4]
+                        end = str(life.get("end") or "")[:4]
+                        active = f"{begin}–{end or 'jelenleg'}" if begin else ""
+                        disambig = str(a.get("disambiguation") or "")
+                        snip_parts = [p for p in (country, active, disambig) if p]
+                        out.append(
+                            {
+                                "source": "MusicBrainz",
+                                "lang": "",
+                                "title": name,
+                                "snippet": " • ".join(snip_parts),
+                                "url": f"https://musicbrainz.org/artist/{mbid}",
+                                "mbid": mbid,
+                                "country": country,
+                                "active_years": active,
+                                "year": "",
+                            }
+                        )
+            except Exception as exc:
+                log.debug("Metadata MusicBrainz search failed: %s", exc)
+            return out
+
+        gathered = await asyncio.gather(
+            _wiki_search("hu"),
+            _wiki_search("en"),
+            _mb_search(),
+            return_exceptions=True,
+        )
+        results: list[dict[str, Any]] = []
+        for batch in gathered:
+            if isinstance(batch, list):
+                results.extend(batch)
+        return results[:18]
+
+    async def resolve_metadata_candidate(
+        self, kind: str, payload: dict[str, Any]
+    ) -> dict[str, Any]:
+        source = str(payload.get("source") or "").strip()
+        lang = str(payload.get("lang") or "hu").strip().lower()
+        title = str(payload.get("title") or "").strip()
+        mbid = str(payload.get("mbid") or "").strip()
+
+        if source.startswith("Wikipedia") and title and lang in ("hu", "en", "de", "es", "ru", "pl"):
+            try:
+                resp = await self._http.get(
+                    f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/{quote(title.replace(' ', '_'))}",
+                    timeout=httpx.Timeout(10.0, connect=4.0),
+                )
+                if resp.status_code == 200:
+                    data = resp.json()
+                    extract = str(data.get("extract") or "").strip()
+                    thumb = str(
+                        (data.get("thumbnail") or {}).get("source")
+                        or (data.get("originalimage") or {}).get("source")
+                        or ""
+                    )
+                    return {
+                        "bio": extract,
+                        "bio_source": f"Wikipedia ({lang.upper()})",
+                        "thumbnail": thumb,
+                    }
+            except Exception as exc:
+                log.debug("Wikipedia resolve error (%s/%s): %s", lang, title, exc)
+            return {"bio": "", "bio_source": "", "thumbnail": ""}
+
+        if source == "MusicBrainz" and mbid:
+            if kind == "album":
+                rg = await self._mb_get(
+                    f"https://musicbrainz.org/ws/2/release-group/{mbid}",
+                    {"inc": "tags+releases", "fmt": "json"},
+                )
+                if not rg:
+                    return {}
+                year = str(rg.get("first-release-date") or "")[:4]
+                tags = rg.get("tags") or []
+                genres = [
+                    str(t.get("name") or "").title()
+                    for t in sorted(tags, key=lambda x: x.get("count", 0), reverse=True)[:5]
+                    if t.get("name")
+                ]
+                label = ""
+                releases = rg.get("releases") or []
+                if releases and releases[0].get("id"):
+                    rel_detail = await self._mb_get(
+                        f"https://musicbrainz.org/ws/2/release/{releases[0]['id']}",
+                        {"inc": "labels", "fmt": "json"},
+                    )
+                    if rel_detail:
+                        li = rel_detail.get("label-info") or []
+                        if li and li[0].get("label"):
+                            label = str(li[0]["label"].get("name") or "")
+                return {
+                    "mbid": mbid,
+                    "year": year,
+                    "genres": genres,
+                    "label": label,
+                }
+            a = await self._mb_get(
+                f"https://musicbrainz.org/ws/2/artist/{mbid}",
+                {"fmt": "json"},
+            )
+            if not a:
+                return {}
+            country = str(a.get("country") or (a.get("area") or {}).get("name") or "")
+            life = a.get("life-span") or {}
+            begin = str(life.get("begin") or "")[:4]
+            end = str(life.get("end") or "")[:4]
+            active_years = f"{begin}–{end or 'jelenleg'}" if begin else ""
+            return {
+                "mbid": mbid,
+                "country": country,
+                "active_years": active_years,
+            }
+
+        return {}
+
+    async def save_manual_artist_metadata(
+        self,
+        artist: str,
+        country: str = "",
+        active_years: str = "",
+        bio: str = "",
+        bio_source: str = "",
+        mbid: str = "",
+    ) -> dict[str, Any]:
+        artist_key = _slug_key("artist", artist)
+        existing = await self.db.get_artist_metadata(artist_key)
+        clean_bio = (bio or "").strip()
+        src = (bio_source or "").strip() or ("Kézi" if clean_bio else "")
+        data = {
+            "artist_key": artist_key,
+            "artist": artist,
+            "mbid": (mbid or "").strip(),
+            "country": (country or "").strip(),
+            "active_years": (active_years or "").strip(),
+            "bio": clean_bio,
+            "bio_source": src,
+            "image_url": existing.get("image_url", "") if existing else "",
+            "manual": True,
+        }
+        await self.db.save_artist_metadata(data)
+        data["fetched_at"] = int(time.time())
+        return data
+
+    async def reset_artist_metadata(self, artist: str) -> dict[str, Any]:
+        artist_key = _slug_key("artist", artist)
+        existing = await self.db.get_artist_metadata(artist_key)
+        if existing:
+            existing["manual"] = False
+            if existing.get("image_url") == "__none__":
+                existing["image_url"] = ""
+            await self.db.save_artist_metadata(existing)
+        return await self.get_artist_metadata(artist, force_refresh=True)
+
+    async def save_manual_album_metadata(
+        self,
+        artist: str,
+        album: str,
+        year: str = "",
+        label: str = "",
+        genres: list[str] | None = None,
+        bio: str = "",
+        bio_source: str = "",
+        mbid: str = "",
+    ) -> dict[str, Any]:
+        album_key = _slug_key("album", artist, album)
+        existing = await self.db.get_album_metadata(album_key)
+        clean_bio = (bio or "").strip()
+        src = (bio_source or "").strip() or ("Kézi" if clean_bio else "")
+        clean_genres = [str(g).strip() for g in (genres or []) if str(g).strip()][:8]
+        data = {
+            "album_key": album_key,
+            "artist": artist,
+            "album": album,
+            "mbid": (mbid or "").strip(),
+            "year": (year or "").strip(),
+            "genres": clean_genres,
+            "label": (label or "").strip(),
+            "bio": clean_bio,
+            "bio_source": src,
+            "credits": existing.get("credits", []) if existing else [],
+            "cover_path": existing.get("cover_path", "") if existing else "",
+            "manual": True,
+        }
+        await self.db.save_album_metadata(data)
+        data["fetched_at"] = int(time.time())
+        return data
+
+    async def reset_album_metadata(self, artist: str, album: str) -> dict[str, Any]:
+        album_key = _slug_key("album", artist, album)
+        existing = await self.db.get_album_metadata(album_key)
+        if existing:
+            existing["manual"] = False
+            await self.db.save_album_metadata(existing)
+        return await self.get_album_metadata(artist, album, force_refresh=True)
 
     async def _download_and_save_image(self, url: str, target: Path) -> bool:
         if not url:
@@ -2130,6 +2535,10 @@ class MetadataService:
             data = cached.read_bytes()
             mime = "image/png" if data.startswith(b"\x89PNG") else "image/jpeg"
             return data, mime
+
+        cached_meta = await self.db.get_artist_metadata(artist_key)
+        if cached_meta and cached_meta.get("image_url") == "__none__":
+            return _artist_placeholder_svg(clean), "image/svg+xml"
 
         if not allow_remote:
             self._schedule_bg_artist_fetch(artist_key, clean)

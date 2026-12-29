@@ -6,7 +6,7 @@ import {
   coverUrl,
   formatTime,
   radioLogoUrl,
-} from './api.js?v=31';
+} from './api.js?v=35';
 import {
   LANGUAGE_OPTIONS,
   applyStaticI18n,
@@ -14,7 +14,7 @@ import {
   getLang,
   setLang,
   t,
-} from './i18n.js?v=31';
+} from './i18n.js?v=35';
 import { LyricsController } from './lyrics.js';
 import {
   DEFAULT_THEME,
@@ -1201,6 +1201,7 @@ async function renderAlbumDetailView(artist, album) {
           ${trRes.has_extras ? `<button type="button" class="btn" id="album-booklet-btn">${esc(t('bk.title'))}</button>` : ''}
           <button type="button" class="btn" id="album-refresh-cover">${esc(t('alb.refresh_cover'))}</button>
           <button type="button" class="btn" id="album-search-cover">${esc(t('alb.search_cover'))}</button>
+          <button type="button" class="btn" id="album-edit-meta">${esc(t('meta.edit_btn'))}</button>
         </div>
       </div>
     </div>
@@ -1251,6 +1252,7 @@ async function renderAlbumDetailView(artist, album) {
   document.getElementById('album-info-modal')?.addEventListener('click', () => openInfoDialog(artist, album));
   document.getElementById('album-booklet-btn')?.addEventListener('click', () => openBookletDialog(artist, album, first?.file || ''));
   document.getElementById('album-search-cover')?.addEventListener('click', () => openCoverSearchDialog(artist, album, first?.file || ''));
+  document.getElementById('album-edit-meta')?.addEventListener('click', () => openMetaEditDialog({ type: 'album', artist, album }));
   document.getElementById('album-refresh-cover')?.addEventListener('click', async (ev) => {
     const btn = ev.currentTarget;
     btn.disabled = true;
@@ -1595,8 +1597,9 @@ async function renderArtistDetailView(name) {
   const albsRes = await api.getArtistAlbums(name).catch(() => ({ albums: [] }));
   const albums = albsRes.albums || [];
   root.innerHTML = `
-    <div style="margin-bottom:0.85rem">
+    <div style="margin-bottom:0.85rem;display:flex;align-items:center;justify-content:space-between;gap:0.6rem;flex-wrap:wrap">
       <button type="button" class="btn" id="back-to-artists">${esc(t('art.back'))}</button>
+      <button type="button" class="btn" id="artist-edit-meta">${esc(t('meta.edit_btn'))}</button>
     </div>
     <div class="artist-detail-head">
       <img class="artist-hero-avatar" src="${esc(artistImageUrl(name, true))}" alt="${esc(name)}">
@@ -1619,6 +1622,9 @@ async function renderArtistDetailView(name) {
   document.getElementById('back-to-artists')?.addEventListener('click', () => {
     state.artistsReturnTo = name;
     setView('artists');
+  });
+  document.getElementById('artist-edit-meta')?.addEventListener('click', () => {
+    openMetaEditDialog({ type: 'artist', artist: name });
   });
   root.querySelector('.album-grid')?.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-art-alb]');
@@ -3912,6 +3918,311 @@ function refreshUiAfterCoverChange(artist, album, file = '') {
     zen.updateState(state.player, cov, state.albumMeta, state.artistMeta);
     if (state.view === 'now-playing') renderNowPlaying(true);
   }
+}
+
+// --- Metadata Correction / Identify Dialog (Artist & Album) ---
+function _applyArtistMetaToDom(artist, meta) {
+  if (state.view !== 'artist-detail' || state.selectedArtist !== artist) return;
+  const subSlot = document.getElementById('artist-sub-slot');
+  if (subSlot) {
+    subSlot.textContent = `${meta?.country || ''}${meta?.active_years ? ` • ${meta.active_years}` : ''}`;
+  }
+  const metaSlot = document.getElementById('artist-meta-slot');
+  if (metaSlot) {
+    if (meta?.bio) {
+      metaSlot.innerHTML = `<article class="info-card" style="margin-bottom:1.25rem"><h3><span>${esc(t('art.bio'))}</span><span class="chip">${esc(meta.bio_source || '')}</span></h3><p>${esc(meta.bio)}</p></article>`;
+    } else {
+      metaSlot.innerHTML = '';
+    }
+  }
+}
+
+function _applyAlbumMetaToDom(artist, album, meta) {
+  if (state.view !== 'album-detail') return;
+  if (state.selectedAlbum?.artist !== artist || state.selectedAlbum?.album !== album) return;
+  const labelSlot = document.getElementById('album-label-badge-slot');
+  if (labelSlot) {
+    labelSlot.innerHTML = meta?.label ? `<span class="tech-badge">${esc(meta.label)}</span>` : '';
+  }
+  const yrSlot = document.getElementById('album-year-slot');
+  if (yrSlot && meta?.year) {
+    yrSlot.textContent = ` • ${String(meta.year).slice(0, 4)}`;
+  }
+  const metaSlot = document.getElementById('album-meta-slot');
+  if (metaSlot) {
+    if (meta?.bio) {
+      metaSlot.innerHTML = `<article class="info-card" style="margin-bottom:1.15rem"><h3><span>${esc(t('alb.desc'))}</span><span class="chip">${esc(meta.bio_source || '')}</span></h3><p>${esc(meta.bio)}</p></article>`;
+    } else {
+      metaSlot.innerHTML = '';
+    }
+  }
+}
+
+async function openMetaEditDialog({ type, artist, album = '' }) {
+  const isArtist = type === 'artist';
+  const dlg = el('meta-edit-dialog');
+  const titleEl = el('meta-edit-title');
+  const searchForm = el('meta-search-form');
+  const searchInput = el('meta-search-input');
+  const searchSubmit = el('meta-search-submit');
+  const resultsEl = el('meta-search-results');
+  const photoSec = el('meta-photo-section');
+  const photoPreview = el('meta-photo-preview');
+  const photoUrlForm = el('meta-photo-url-form');
+  const photoUrlInput = el('meta-photo-url-input');
+  const photoUrlSubmit = el('meta-photo-url-submit');
+  const photoUploadBtn = el('meta-photo-upload-btn');
+  const photoUploadFile = el('meta-photo-upload-file');
+  const photoClearBtn = el('meta-photo-clear-btn');
+  const artistFields = el('meta-artist-fields');
+  const albumFields = el('meta-album-fields');
+  const countryIn = el('meta-country');
+  const activeYearsIn = el('meta-active-years');
+  const yearIn = el('meta-year');
+  const labelIn = el('meta-label');
+  const genresIn = el('meta-genres');
+  const bioIn = el('meta-bio');
+  const bioSrcIn = el('meta-bio-source');
+  const mbidIn = el('meta-mbid');
+  const resetBtn = el('meta-reset-btn');
+  const saveBtn = el('meta-save-btn');
+  if (!dlg || !searchInput || !resultsEl) return;
+
+  titleEl.textContent = isArtist
+    ? `${t('meta.edit_artist_title')} — ${artist}`
+    : `${t('meta.edit_album_title')} — ${album}`;
+  searchInput.value = isArtist ? artist : `${artist} ${album}`.trim();
+  resultsEl.innerHTML = '';
+  photoSec.hidden = !isArtist;
+  artistFields.hidden = !isArtist;
+  albumFields.hidden = isArtist;
+  photoUrlInput.value = '';
+  photoUploadFile.value = '';
+
+  const syncPhotoPreview = () => {
+    if (!isArtist) return;
+    const url = artistImageUrl(artist, false);
+    photoPreview.src = url;
+    const heroImg = document.querySelector('.artist-hero-avatar');
+    if (heroImg && state.view === 'artist-detail' && state.selectedArtist === artist) {
+      heroImg.src = url;
+    }
+  };
+  syncPhotoPreview();
+
+  const populateFields = (meta) => {
+    countryIn.value = meta?.country || '';
+    activeYearsIn.value = meta?.active_years || '';
+    yearIn.value = meta?.year || '';
+    labelIn.value = meta?.label || '';
+    genresIn.value = Array.isArray(meta?.genres) ? meta.genres.join(', ') : '';
+    bioIn.value = meta?.bio || '';
+    bioSrcIn.value = meta?.bio_source || '';
+    mbidIn.value = meta?.mbid || '';
+  };
+
+  if (!dlg.open) dlg.showModal();
+  populateFields({});
+  try {
+    const curMeta = isArtist
+      ? await api.getArtistMeta(artist)
+      : await api.getAlbumMeta(artist, album);
+    populateFields(curMeta);
+  } catch {}
+
+  let lastCandidates = [];
+  let activeReq = 0;
+
+  searchForm.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const q = searchInput.value.trim();
+    if (!q) return;
+    const reqId = ++activeReq;
+    searchSubmit.disabled = true;
+    resultsEl.innerHTML = `<div class="empty-state">${esc(t('meta.searching'))}</div>`;
+    try {
+      const data = await api.searchMetadata(type, q);
+      if (reqId !== activeReq) return;
+      lastCandidates = data?.results || [];
+      if (!lastCandidates.length) {
+        resultsEl.innerHTML = `<div class="empty-state">${esc(t('meta.search_empty'))}</div>`;
+        return;
+      }
+      resultsEl.innerHTML = `
+        <div class="meta-candidate-list">
+          ${lastCandidates.map((c, idx) => `
+            <div class="meta-candidate-card">
+              <div class="meta-candidate-main">
+                <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.2rem">
+                  <span class="cover-pick-chip">${esc(c.source)}</span>
+                  <strong>${esc(c.title)}</strong>
+                </div>
+                ${c.snippet ? `<div class="meta-candidate-snippet">${esc(c.snippet)}</div>` : ''}
+              </div>
+              <button type="button" class="btn btn-primary" data-meta-pick="${idx}">${esc(t('meta.pick_btn'))}</button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } catch (err) {
+      if (reqId !== activeReq) return;
+      resultsEl.innerHTML = `<div class="empty-state">${esc(t('common.error', { msg: err.message }))}</div>`;
+    } finally {
+      if (reqId === activeReq) searchSubmit.disabled = false;
+    }
+  };
+
+  resultsEl.onclick = async (ev) => {
+    const btn = ev.target.closest('[data-meta-pick]');
+    if (!btn) return;
+    const cand = lastCandidates[Number(btn.dataset.metaPick)];
+    if (!cand) return;
+    btn.disabled = true;
+    try {
+      const resolved = await api.resolveMetadata({
+        type,
+        source: cand.source,
+        lang: cand.lang,
+        title: cand.title,
+        mbid: cand.mbid,
+      });
+      if (resolved.bio) bioIn.value = resolved.bio;
+      if (resolved.bio_source) bioSrcIn.value = resolved.bio_source;
+      if (resolved.mbid) mbidIn.value = resolved.mbid;
+      if (isArtist) {
+        if (resolved.country || cand.country) countryIn.value = resolved.country || cand.country;
+        if (resolved.active_years || cand.active_years) activeYearsIn.value = resolved.active_years || cand.active_years;
+        if (resolved.thumbnail && !photoUrlInput.value) {
+          photoUrlInput.value = resolved.thumbnail;
+        }
+      } else {
+        if (resolved.year || cand.year) yearIn.value = resolved.year || cand.year;
+        if (resolved.label) labelIn.value = resolved.label;
+        if (Array.isArray(resolved.genres) && resolved.genres.length) {
+          genresIn.value = resolved.genres.join(', ');
+        }
+      }
+      toast(t('meta.applied_candidate', { title: cand.title }));
+    } catch (err) {
+      toast(t('common.error', { msg: err.message }));
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  photoUrlForm.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const rawUrl = photoUrlInput.value.trim();
+    if (!rawUrl || !isArtist) return;
+    photoUrlSubmit.disabled = true;
+    try {
+      await api.setArtistImageFromUrl(artist, rawUrl);
+      bumpCoverVersion();
+      syncPhotoPreview();
+      photoUrlInput.value = '';
+      toast(t('toast.cover_updated', { src: 'URL' }));
+    } catch (err) {
+      toast(t('common.error', { msg: err.message }));
+    } finally {
+      photoUrlSubmit.disabled = false;
+    }
+  };
+
+  photoUploadBtn.onclick = () => photoUploadFile.click();
+  photoUploadFile.onchange = async () => {
+    const f = photoUploadFile.files?.[0];
+    if (!f || !isArtist) return;
+    photoUploadBtn.disabled = true;
+    try {
+      await api.uploadArtistImage(artist, f);
+      bumpCoverVersion();
+      syncPhotoPreview();
+      toast(t('bk.cover_set_ok', { name: f.name }));
+    } catch (err) {
+      toast(t('common.error', { msg: err.message }));
+    } finally {
+      photoUploadBtn.disabled = false;
+      photoUploadFile.value = '';
+    }
+  };
+
+  photoClearBtn.onclick = async () => {
+    if (!isArtist) return;
+    photoClearBtn.disabled = true;
+    try {
+      await api.clearArtistImage(artist);
+      bumpCoverVersion();
+      syncPhotoPreview();
+      toast(t('meta.photo_cleared'));
+    } catch (err) {
+      toast(t('common.error', { msg: err.message }));
+    } finally {
+      photoClearBtn.disabled = false;
+    }
+  };
+
+  saveBtn.onclick = async () => {
+    saveBtn.disabled = true;
+    try {
+      if (isArtist) {
+        const res = await api.saveArtistMeta({
+          artist,
+          country: countryIn.value.trim(),
+          active_years: activeYearsIn.value.trim(),
+          bio: bioIn.value.trim(),
+          bio_source: bioSrcIn.value.trim(),
+          mbid: mbidIn.value.trim(),
+        });
+        _applyArtistMetaToDom(artist, res.metadata);
+        if (state.player?.track && (state.player.track.album_artist || state.player.track.artist) === artist) {
+          state.artistMeta = res.metadata;
+        }
+      } else {
+        const res = await api.saveAlbumMeta({
+          artist,
+          album,
+          year: yearIn.value.trim(),
+          label: labelIn.value.trim(),
+          genres: genresIn.value.split(',').map((g) => g.trim()).filter(Boolean),
+          bio: bioIn.value.trim(),
+          bio_source: bioSrcIn.value.trim(),
+          mbid: mbidIn.value.trim(),
+        });
+        _applyAlbumMetaToDom(artist, album, res.metadata);
+        if (state.player?.track && state.player.track.album === album) {
+          state.albumMeta = res.metadata;
+        }
+      }
+      toast(t('meta.saved'));
+      if (dlg.open) dlg.close();
+    } catch (err) {
+      toast(t('common.error', { msg: err.message }));
+    } finally {
+      saveBtn.disabled = false;
+    }
+  };
+
+  resetBtn.onclick = async () => {
+    resetBtn.disabled = true;
+    try {
+      if (isArtist) {
+        const res = await api.saveArtistMeta({ artist, reset: true });
+        populateFields(res.metadata);
+        _applyArtistMetaToDom(artist, res.metadata);
+        bumpCoverVersion();
+        syncPhotoPreview();
+      } else {
+        const res = await api.saveAlbumMeta({ artist, album, reset: true });
+        populateFields(res.metadata);
+        _applyAlbumMetaToDom(artist, album, res.metadata);
+      }
+      toast(t('meta.reset_ok'));
+    } catch (err) {
+      toast(t('common.error', { msg: err.message }));
+    } finally {
+      resetBtn.disabled = false;
+    }
+  };
 }
 
 // --- Online Cover Art Search & Picker Dialog ---

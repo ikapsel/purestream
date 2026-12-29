@@ -42,7 +42,7 @@ export function coverUrl(trackOrAlbum, isAirPlay = false, remote = false) {
 }
 
 export function artistImageUrl(name, remote = false) {
-  const qs = `artist=${encodeURIComponent(name || '')}${remote ? '&remote=1' : ''}`;
+  const qs = `artist=${encodeURIComponent(name || '')}${remote ? '&remote=1' : ''}${coverVersion > 0 ? `&v=${coverVersion}` : ''}`;
   return `/api/artist-image?${qs}`;
 }
 
@@ -112,6 +112,32 @@ export const api = {
     apiFetch(`/api/metadata/album?artist=${encodeURIComponent(artist)}&album=${encodeURIComponent(album)}&refresh=${refresh ? 1 : 0}`),
   getArtistMeta: (artist, refresh = false) =>
     apiFetch(`/api/metadata/artist?artist=${encodeURIComponent(artist)}&refresh=${refresh ? 1 : 0}`),
+  searchMetadata: (type, q) =>
+    apiFetch(`/api/metadata/search?type=${encodeURIComponent(type)}&q=${encodeURIComponent(q)}`),
+  resolveMetadata: (payload) =>
+    apiFetch('/api/metadata/resolve', { method: 'POST', body: payload }),
+  saveArtistMeta: (payload) =>
+    apiFetch('/api/metadata/artist', { method: 'PUT', body: payload }),
+  saveAlbumMeta: (payload) =>
+    apiFetch('/api/metadata/album', { method: 'PUT', body: payload }),
+  setArtistImageFromUrl: (artist, url) =>
+    apiFetch('/api/artist-image/from-url', { method: 'POST', body: { artist, url } }),
+  uploadArtistImage: async (artist, file) => {
+    const resp = await fetch(`/api/artist-image/upload?artist=${encodeURIComponent(artist)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': file.type || 'application/octet-stream' },
+      body: file,
+    });
+    const ct = resp.headers.get('content-type') || '';
+    const data = ct.includes('application/json') ? await resp.json() : await resp.text();
+    if (!resp.ok) {
+      const msg = typeof data === 'object' && data?.error ? data.error : `HTTP ${resp.status}`;
+      throw new Error(msg);
+    }
+    return data;
+  },
+  clearArtistImage: (artist) =>
+    apiFetch(`/api/artist-image?artist=${encodeURIComponent(artist)}`, { method: 'DELETE' }),
   getTrackMeta: (artist, title, album = '', lang = 'hu', refresh = false) =>
     apiFetch(`/api/metadata/track?artist=${encodeURIComponent(artist)}&title=${encodeURIComponent(title)}&album=${encodeURIComponent(album)}&lang=${encodeURIComponent(lang)}&refresh=${refresh ? 1 : 0}`),
   getLyrics: (artist, title, album = '', duration = 0) =>

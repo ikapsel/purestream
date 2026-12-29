@@ -1108,6 +1108,112 @@ def create_app(config: AppConfig) -> Starlette:
         data = await hub.metadata.get_artist_metadata(artist, force_refresh=refresh)
         return JSONResponse(data)
 
+    async def api_meta_search(req: Request) -> JSONResponse:
+        kind = req.query_params.get("type", "artist").strip().lower()
+        if kind not in ("artist", "album"):
+            kind = "artist"
+        q = req.query_params.get("q", "").strip()
+        if not q:
+            return JSONResponse({"query": "", "type": kind, "results": []})
+        results = await hub.metadata.search_metadata_candidates(kind, q)
+        return JSONResponse({"query": q, "type": kind, "results": results})
+
+    async def api_meta_resolve(req: Request) -> JSONResponse:
+        body = await _json_body(req)
+        kind = str(body.get("type", "artist")).strip().lower()
+        if kind not in ("artist", "album"):
+            kind = "artist"
+        data = await hub.metadata.resolve_metadata_candidate(kind, body)
+        return JSONResponse(data)
+
+    async def api_meta_artist_put(req: Request) -> JSONResponse:
+        body = await _json_body(req)
+        artist = str(body.get("artist", "")).strip()
+        if not artist:
+            return JSONResponse({"error": "Előadó szükséges"}, status_code=400)
+        if body.get("reset"):
+            data = await hub.metadata.reset_artist_metadata(artist)
+            return JSONResponse({"ok": True, "metadata": data})
+        data = await hub.metadata.save_manual_artist_metadata(
+            artist=artist,
+            country=str(body.get("country", "")),
+            active_years=str(body.get("active_years", "")),
+            bio=str(body.get("bio", "")),
+            bio_source=str(body.get("bio_source", "")),
+            mbid=str(body.get("mbid", "")),
+        )
+        return JSONResponse({"ok": True, "metadata": data})
+
+    async def api_meta_album_put(req: Request) -> JSONResponse:
+        body = await _json_body(req)
+        artist = str(body.get("artist", "")).strip()
+        album = str(body.get("album", "")).strip()
+        if not artist or not album:
+            return JSONResponse({"error": "Előadó és album szükséges"}, status_code=400)
+        if body.get("reset"):
+            data = await hub.metadata.reset_album_metadata(artist, album)
+            return JSONResponse({"ok": True, "metadata": data})
+        raw_genres = body.get("genres")
+        if isinstance(raw_genres, str):
+            genres = [g.strip() for g in raw_genres.split(",") if g.strip()]
+        elif isinstance(raw_genres, list):
+            genres = [str(g).strip() for g in raw_genres if str(g).strip()]
+        else:
+            genres = []
+        data = await hub.metadata.save_manual_album_metadata(
+            artist=artist,
+            album=album,
+            year=str(body.get("year", "")),
+            label=str(body.get("label", "")),
+            genres=genres,
+            bio=str(body.get("bio", "")),
+            bio_source=str(body.get("bio_source", "")),
+            mbid=str(body.get("mbid", "")),
+        )
+        return JSONResponse({"ok": True, "metadata": data})
+
+    async def api_artist_image_from_url(req: Request) -> JSONResponse:
+        body = await _json_body(req)
+        artist = str(body.get("artist", "")).strip()
+        url = str(body.get("url", "")).strip()
+        if not artist or not url:
+            return JSONResponse({"error": "Előadó és kép URL szükséges"}, status_code=400)
+        try:
+            saved_name = await hub.metadata.set_artist_image_from_url(artist, url)
+        except ValueError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=400)
+        return JSONResponse({"ok": True, "filename": saved_name})
+
+    async def api_artist_image_upload(req: Request) -> JSONResponse:
+        artist = req.query_params.get("artist", "").strip()
+        if not artist:
+            return JSONResponse({"error": "Előadó szükséges"}, status_code=400)
+        raw = await req.body()
+        if not raw or len(raw) > 10 * 1024 * 1024:
+            return JSONResponse({"error": "Érvénytelen fájlméret (max. 10 MB)"}, status_code=400)
+        is_valid = (
+            len(raw) > 500
+            and (
+                raw.startswith(b"\xff\xd8\xff")
+                or raw.startswith(b"\x89PNG\r\n\x1a\n")
+                or raw.startswith(b"\x89PNG")
+                or (len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP")
+            )
+        )
+        if not is_valid:
+            return JSONResponse(
+                {"error": "Csak JPEG, PNG vagy WebP kép tölthető fel"}, status_code=400
+            )
+        saved_name = await hub.metadata.set_custom_artist_image(artist, raw)
+        return JSONResponse({"ok": True, "filename": saved_name})
+
+    async def api_artist_image_delete(req: Request) -> JSONResponse:
+        artist = req.query_params.get("artist", "").strip()
+        if not artist:
+            return JSONResponse({"error": "Előadó szükséges"}, status_code=400)
+        await hub.metadata.clear_artist_image(artist)
+        return JSONResponse({"ok": True})
+
     async def api_meta_track(req: Request) -> JSONResponse:
         artist = req.query_params.get("artist", "")
         title = req.query_params.get("title", "")
@@ -1989,12 +2095,19 @@ def create_app(config: AppConfig) -> Starlette:
         Route("/api/sleep", api_sleep_set, methods=["POST"]),
         Route("/api/sleep", api_sleep_delete, methods=["DELETE"]),
         Route("/api/library/rescan", api_library_rescan, methods=["POST"]),
-        Route("/api/metadata/album", api_meta_album),
-        Route("/api/metadata/artist", api_meta_artist),
+        Route("/api/metadata/album", api_meta_album, methods=["GET"]),
+        Route("/api/metadata/album", api_meta_album_put, methods=["PUT"]),
+        Route("/api/metadata/artist", api_meta_artist, methods=["GET"]),
+        Route("/api/metadata/artist", api_meta_artist_put, methods=["PUT"]),
+        Route("/api/metadata/search", api_meta_search, methods=["GET"]),
+        Route("/api/metadata/resolve", api_meta_resolve, methods=["POST"]),
         Route("/api/metadata/track", api_meta_track),
         Route("/api/metadata/lyrics", api_meta_lyrics),
         Route("/api/cover", api_cover),
-        Route("/api/artist-image", api_artist_image),
+        Route("/api/artist-image", api_artist_image, methods=["GET"]),
+        Route("/api/artist-image", api_artist_image_delete, methods=["DELETE"]),
+        Route("/api/artist-image/from-url", api_artist_image_from_url, methods=["POST"]),
+        Route("/api/artist-image/upload", api_artist_image_upload, methods=["POST"]),
         Route("/api/covers/missing", api_covers_missing, methods=["GET"]),
         Route("/api/covers/fetch-missing", api_covers_fetch_missing, methods=["POST"]),
         Route("/api/covers/fetch-missing/cancel", api_covers_fetch_missing_cancel, methods=["POST"]),

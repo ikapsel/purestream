@@ -39,6 +39,7 @@ class Database:
                 bio_source TEXT,
                 credits_json TEXT DEFAULT '[]',
                 cover_path TEXT,
+                manual INTEGER DEFAULT 0,
                 fetched_at INTEGER NOT NULL
             );
 
@@ -51,6 +52,7 @@ class Database:
                 bio TEXT,
                 bio_source TEXT,
                 image_url TEXT,
+                manual INTEGER DEFAULT 0,
                 fetched_at INTEGER NOT NULL
             );
 
@@ -208,10 +210,15 @@ class Database:
             );
             """
         )
-        try:
-            self._conn.execute("ALTER TABLE nas_mounts ADD COLUMN writable INTEGER DEFAULT 1")
-        except sqlite3.OperationalError:
-            pass
+        for ddl in (
+            "ALTER TABLE nas_mounts ADD COLUMN writable INTEGER DEFAULT 1",
+            "ALTER TABLE album_metadata ADD COLUMN manual INTEGER DEFAULT 0",
+            "ALTER TABLE artist_metadata ADD COLUMN manual INTEGER DEFAULT 0",
+        ):
+            try:
+                self._conn.execute(ddl)
+            except sqlite3.OperationalError:
+                pass
         self._conn.commit()
 
     def close(self) -> None:
@@ -245,6 +252,7 @@ class Database:
                 "bio_source": row["bio_source"] or "",
                 "credits": json.loads(row["credits_json"] or "[]"),
                 "cover_path": row["cover_path"] or "",
+                "manual": bool(row["manual"]) if "manual" in row.keys() else False,
                 "fetched_at": row["fetched_at"],
             }
 
@@ -256,8 +264,8 @@ class Database:
                 """
                 INSERT INTO album_metadata (
                     album_key, artist, album, mbid, year, genres_json, label,
-                    bio, bio_source, credits_json, cover_path, fetched_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    bio, bio_source, credits_json, cover_path, manual, fetched_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(album_key) DO UPDATE SET
                     artist=excluded.artist,
                     album=excluded.album,
@@ -269,6 +277,7 @@ class Database:
                     bio_source=excluded.bio_source,
                     credits_json=excluded.credits_json,
                     cover_path=CASE WHEN excluded.cover_path != '' THEN excluded.cover_path ELSE album_metadata.cover_path END,
+                    manual=excluded.manual,
                     fetched_at=excluded.fetched_at
                 """,
                 (
@@ -283,6 +292,7 @@ class Database:
                     data.get("bio_source", ""),
                     json.dumps(data.get("credits", []), ensure_ascii=False),
                     data.get("cover_path", ""),
+                    1 if data.get("manual") else 0,
                     int(time.time()),
                 ),
             )
@@ -298,18 +308,22 @@ class Database:
             ).fetchone()
             if not row:
                 return None
-            return dict(row)
+            d = dict(row)
+            d["manual"] = bool(d.get("manual"))
+            return d
 
         return await self.run(_q)
 
     async def save_artist_metadata(self, data: dict[str, Any]) -> None:
+        has_img = "image_url" in data and data["image_url"] is not None
+
         def _w() -> None:
             self._conn.execute(
                 """
                 INSERT INTO artist_metadata (
                     artist_key, artist, mbid, country, active_years,
-                    bio, bio_source, image_url, fetched_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    bio, bio_source, image_url, manual, fetched_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(artist_key) DO UPDATE SET
                     artist=excluded.artist,
                     mbid=excluded.mbid,
@@ -317,7 +331,8 @@ class Database:
                     active_years=excluded.active_years,
                     bio=excluded.bio,
                     bio_source=excluded.bio_source,
-                    image_url=excluded.image_url,
+                    image_url=CASE WHEN ? THEN excluded.image_url ELSE artist_metadata.image_url END,
+                    manual=excluded.manual,
                     fetched_at=excluded.fetched_at
                 """,
                 (
@@ -328,8 +343,10 @@ class Database:
                     data.get("active_years", ""),
                     data.get("bio", ""),
                     data.get("bio_source", ""),
-                    data.get("image_url", ""),
+                    data.get("image_url") if has_img else "",
+                    1 if data.get("manual") else 0,
                     int(time.time()),
+                    1 if has_img else 0,
                 ),
             )
             self._conn.commit()
