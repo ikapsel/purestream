@@ -1,4 +1,4 @@
-const CACHE_NAME = 'purestream-shell-v37';
+const CACHE_NAME = 'purestream-shell-v38';
 const SHELL_ASSETS = [
   '/',
   '/manifest.json',
@@ -12,6 +12,7 @@ const SHELL_ASSETS = [
   '/js/vu.js',
   '/js/zen.js',
   '/js/app.js',
+  '/img/vacuum-tubes-kt88.jpg',
   '/icons/icon.svg'
 ];
 

@@ -135,11 +135,13 @@ export class VUMeter {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = this.canvas.clientWidth || 440;
     const defaultH =
-      this.mode === 'retro-tube' || this.mode === 'mcintosh-vu'
-        ? 126
-        : this.mode === 'scandi-editorial'
-          ? 68
-          : 56;
+      this.mode === 'retro-tube'
+        ? 156
+        : this.mode === 'mcintosh-vu'
+          ? 126
+          : this.mode === 'scandi-editorial'
+            ? 68
+            : 56;
     const h = this.canvas.clientHeight || defaultH;
     if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
       this.canvas.width = Math.round(w * dpr);
@@ -312,7 +314,7 @@ export class VUMeter {
       ctx.fillText('dB', cx, dy + dh * 0.56);
       ctx.globalAlpha = 0.72;
       ctx.font = `700 ${Math.max(8, fontSize - 1)}px ui-monospace, monospace`;
-      ctx.fillText(chLabel, cx, dy + dh - 13);
+      ctx.fillText(chLabel, cx, dy + dh * 0.72);
       ctx.globalAlpha = 1;
 
       // Optional Peak LED (McIntosh style)

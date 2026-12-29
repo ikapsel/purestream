@@ -2273,10 +2273,10 @@ body.zen-open {
   max-width: 980px;
   margin: 0 auto 1.75rem;
   display: grid;
-  grid-template-columns: minmax(195px, 0.62fr) minmax(0, 1.38fr);
+  grid-template-columns: minmax(250px, 0.82fr) minmax(0, 1.38fr);
   gap: 1rem;
   align-items: stretch;
-  padding: 0.95rem 1.05rem;
+  padding: 0.9rem 1rem;
   border-radius: calc(var(--radius) + 2px);
   background:
     linear-gradient(180deg, #100d0a 0%, #19140f 52%, #0e0b09 100%);
@@ -2290,43 +2290,110 @@ body.zen-open {
 .tube-chamber {
   position: relative;
   display: flex;
-  align-items: flex-end;
-  justify-content: space-evenly;
-  padding: 0.4rem 0.65rem 0.2rem;
-  border-radius: 9px;
-  background:
-    radial-gradient(ellipse at 50% 78%, rgba(255, 145, 42, 0.16) 0%, transparent 68%),
-    linear-gradient(180deg, #090705 0%, #16110c 100%);
-  border: 1px solid rgba(226, 188, 118, 0.16);
-  box-shadow: inset 0 6px 18px rgba(0, 0, 0, 0.85);
+  align-items: stretch;
+  justify-content: center;
+  border-radius: 10px;
+  background: #090705;
+  border: 1px solid rgba(226, 188, 118, 0.24);
+  box-shadow:
+    inset 0 10px 26px rgba(0, 0, 0, 0.92),
+    inset 0 0 0 1px rgba(255, 224, 172, 0.08);
   overflow: hidden;
-  min-height: 126px;
+  min-height: 156px;
 }
 
-.vacuum-tube-svg {
-  width: 68px;
-  height: 112px;
-  filter: drop-shadow(0 0 10px rgba(255, 138, 36, 0.32));
-  transition: filter 0.45s ease, opacity 0.45s ease;
+.tube-photo-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 156px;
+  overflow: hidden;
 }
 
-.tube-filament-glow {
-  opacity: 0.38;
-  transition: opacity 0.45s ease;
+.tube-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 54%;
+  display: block;
+  filter: brightness(0.66) contrast(1.06) saturate(0.84);
+  transition: filter 1.1s ease;
 }
 
-.is-playing .vacuum-tube-svg {
-  filter: drop-shadow(0 0 16px rgba(255, 148, 44, 0.62));
+.hifi-deck.is-playing .tube-photo-img {
+  filter: brightness(1.05) contrast(1.04) saturate(1.14);
 }
 
-.is-playing .tube-filament-glow {
-  opacity: 0.96;
-  animation: tube-breathe 2.6s ease-in-out infinite alternate;
+.tube-glow-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.14;
+  transition: opacity 0.9s ease;
+  will-change: opacity, filter;
 }
 
-@keyframes tube-breathe {
-  0% { opacity: 0.82; }
-  100% { opacity: 1; }
+.tube-glow-l {
+  background:
+    radial-gradient(ellipse 11% 16% at 33% 36%, rgba(255, 228, 146, 0.95) 0%, rgba(255, 146, 40, 0.56) 46%, transparent 78%),
+    radial-gradient(ellipse 13% 20% at 33% 66%, rgba(255, 198, 108, 0.88) 0%, rgba(255, 122, 24, 0.44) 50%, transparent 80%),
+    radial-gradient(ellipse 20% 18% at 33% 88%, rgba(255, 152, 54, 0.48) 0%, transparent 75%);
+}
+
+.tube-glow-r {
+  background:
+    radial-gradient(ellipse 11% 16% at 67% 36%, rgba(255, 228, 146, 0.95) 0%, rgba(255, 146, 40, 0.56) 46%, transparent 78%),
+    radial-gradient(ellipse 13% 20% at 67% 66%, rgba(255, 198, 108, 0.88) 0%, rgba(255, 122, 24, 0.44) 50%, transparent 80%),
+    radial-gradient(ellipse 20% 18% at 67% 88%, rgba(255, 152, 54, 0.48) 0%, transparent 75%);
+}
+
+.hifi-deck.is-playing .tube-glow-l {
+  opacity: calc(0.26 + var(--tube-l, 0) * 0.72);
+  animation: tube-thermal-l 3.4s ease-in-out infinite alternate;
+  transition: opacity 85ms linear;
+}
+
+.hifi-deck.is-playing .tube-glow-r {
+  opacity: calc(0.26 + var(--tube-r, 0) * 0.72);
+  animation: tube-thermal-r 4.1s ease-in-out infinite alternate;
+  transition: opacity 85ms linear;
+}
+
+@keyframes tube-thermal-l {
+  0% { filter: brightness(0.94); }
+  50% { filter: brightness(1.06); }
+  100% { filter: brightness(1.12); }
+}
+
+@keyframes tube-thermal-r {
+  0% { filter: brightness(1.1); }
+  45% { filter: brightness(0.96); }
+  100% { filter: brightness(1.08); }
+}
+
+.tube-glass-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(118deg, rgba(255, 244, 224, 0.09) 0%, rgba(255, 244, 224, 0.02) 26%, transparent 44%),
+    radial-gradient(ellipse at center, transparent 58%, rgba(6, 4, 3, 0.56) 100%);
+  box-shadow: inset 0 6px 18px rgba(0, 0, 0, 0.72), inset 0 -4px 12px rgba(0, 0, 0, 0.55);
+}
+
+.tube-plate-badge {
+  position: absolute;
+  top: 7px;
+  left: 9px;
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgba(235, 200, 134, 0.58);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+  z-index: 2;
 }
 
 .hifi-vu-pane {
@@ -2336,7 +2403,7 @@ body.zen-open {
 }
 
 .vu-canvas.analog-vu {
-  height: 126px;
+  height: 156px;
 }
 
 :root[data-theme="retro-tube"] .icon-btn.play-main {
@@ -2915,14 +2982,14 @@ body.zen-open {
     gap: 0.7rem;
     padding: 0.75rem;
   }
-  .tube-chamber {
-    min-height: 92px;
+  .tube-chamber,
+  .tube-photo-stage {
+    min-height: 148px;
+    aspect-ratio: 16 / 9;
   }
-  .vacuum-tube-svg {
-    width: 54px;
-    height: 88px;
+  .vu-canvas.analog-vu {
+    height: 118px;
   }
-  .vu-canvas.analog-vu,
   .vu-canvas.analog-vu-blue {
     height: 108px;
   }
@@ -3060,6 +3127,7 @@ body.zen-open {
   .track-swap,
   .vinyl-disc,
   .tube-filament-glow,
+  .tube-glow-layer,
   .zen-live-dot,
   .eq-bars i,
   .artists-main-col [data-artist].is-return-focus {

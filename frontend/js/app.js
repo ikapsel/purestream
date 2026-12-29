@@ -27,7 +27,7 @@ import {
   normalizeThemeId,
   syncSliderVars,
 } from './themes.js';
-import { VUMeter } from './vu.js?v=25';
+import { VUMeter } from './vu.js?v=38';
 import { PrecisionSyncClient } from './ws.js?v=33';
 import { ZenModeController } from './zen.js?v=23';
 
@@ -243,7 +243,10 @@ const sync = new PrecisionSyncClient({
     if (ev?.message) toast(ev.message);
   },
   onHealthJob: (job) => handleHealthJobUpdate(job),
-  onVu: (m) => vu.setRealLevels(m.l, m.r, m.pl, m.pr),
+  onVu: (m) => {
+    vu.setRealLevels(m.l, m.r, m.pl, m.pr);
+    updateTubeGlow(m.l, m.r);
+  },
   onLibraryUpdated: () => {
     state.artistsCache = null;
     state.artistsCacheAt = 0;
@@ -372,6 +375,9 @@ function handlePlayerState(data) {
   vu.setMode(normalizeThemeId(state.theme.theme));
   vu.setPlaying(isPlaying);
   document.querySelector('.np-hero')?.classList.toggle('is-playing', isPlaying);
+  const deckEl = document.querySelector('.hifi-deck');
+  if (deckEl) deckEl.classList.toggle('is-playing', isPlaying);
+  if (!isPlaying) resetTubeGlow();
 
   el('btn-random').classList.toggle('active', Boolean(data.random));
   el('btn-repeat').classList.toggle('active', Boolean(data.repeat));
@@ -744,39 +750,52 @@ function buildVinylTurntableStageHtml(cov, albumAlt, progressRatio = 0) {
   `;
 }
 
+let _tubeGlowL = 0;
+let _tubeGlowR = 0;
+let _lastTubeCssL = -1;
+let _lastTubeCssR = -1;
+
+function resetTubeGlow() {
+  _tubeGlowL = 0;
+  _tubeGlowR = 0;
+  _lastTubeCssL = 0;
+  _lastTubeCssR = 0;
+  const chamber = document.getElementById('tube-chamber');
+  if (chamber) {
+    chamber.style.setProperty('--tube-l', '0');
+    chamber.style.setProperty('--tube-r', '0');
+  }
+}
+
+function updateTubeGlow(l, r) {
+  const chamber = document.getElementById('tube-chamber');
+  if (!chamber || state.player?.state !== 'play') return;
+  const tgtL = Math.max(0, Math.min(1, Number(l) || 0));
+  const tgtR = Math.max(0, Math.min(1, Number(r) || 0));
+  _tubeGlowL += (tgtL - _tubeGlowL) * (tgtL > _tubeGlowL ? 0.18 : 0.07);
+  _tubeGlowR += (tgtR - _tubeGlowR) * (tgtR > _tubeGlowR ? 0.18 : 0.07);
+  if (Math.abs(_tubeGlowL - _lastTubeCssL) >= 0.015) {
+    _lastTubeCssL = _tubeGlowL;
+    chamber.style.setProperty('--tube-l', _tubeGlowL.toFixed(3));
+  }
+  if (Math.abs(_tubeGlowR - _lastTubeCssR) >= 0.015) {
+    _lastTubeCssR = _tubeGlowR;
+    chamber.style.setProperty('--tube-r', _tubeGlowR.toFixed(3));
+  }
+}
+
 function buildVacuumTubesHtml() {
-  const singleTube = (id) => `
-    <svg class="vacuum-tube-svg" viewBox="0 0 80 128" aria-hidden="true">
-      <defs>
-        <linearGradient id="tg-${id}" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="rgba(255,255,255,0.22)"/>
-          <stop offset="28%" stop-color="rgba(255,235,195,0.06)"/>
-          <stop offset="72%" stop-color="rgba(40,22,8,0.18)"/>
-          <stop offset="100%" stop-color="rgba(255,220,170,0.28)"/>
-        </linearGradient>
-        <radialGradient id="tf-${id}" cx="50%" cy="56%" r="52%">
-          <stop offset="0%" stop-color="#fff3be"/>
-          <stop offset="32%" stop-color="#ff9b34"/>
-          <stop offset="70%" stop-color="rgba(220,88,18,0.45)"/>
-          <stop offset="100%" stop-color="rgba(140,40,4,0)"/>
-        </radialGradient>
-      </defs>
-      <path d="M22 28 C22 10 58 10 58 28 L61 98 L19 98 Z" fill="url(#tg-${id})" stroke="rgba(255,232,190,0.34)" stroke-width="1.3"/>
-      <ellipse cx="40" cy="18" rx="14" ry="5" fill="rgba(255,255,255,0.12)"/>
-      <rect x="27" y="42" width="26" height="42" rx="2" fill="rgba(28,22,18,0.85)" stroke="rgba(180,150,110,0.3)" stroke-width="1"/>
-      <rect x="25" y="40" width="30" height="3" rx="1" fill="rgba(210,185,150,0.42)"/>
-      <rect x="25" y="83" width="30" height="3" rx="1" fill="rgba(210,185,150,0.42)"/>
-      <ellipse class="tube-filament-glow" cx="40" cy="63" rx="22" ry="30" fill="url(#tf-${id})"/>
-      <rect class="tube-filament-glow" x="35" y="44" width="2.6" height="38" rx="1" fill="#ffd98a"/>
-      <rect class="tube-filament-glow" x="42.4" y="44" width="2.6" height="38" rx="1" fill="#ffd98a"/>
-      <path d="M18 96 L62 96 L64 114 C64 118 16 118 16 114 Z" fill="#18130e" stroke="rgba(226,188,118,0.38)" stroke-width="1.2"/>
-      <rect x="20" y="100" width="40" height="4" fill="rgba(226,188,118,0.22)"/>
-      <rect x="28" y="114" width="3" height="8" rx="1" fill="#c99d4a"/>
-      <rect x="38.5" y="114" width="3" height="8" rx="1" fill="#c99d4a"/>
-      <rect x="49" y="114" width="3" height="8" rx="1" fill="#c99d4a"/>
-      <path d="M27 30 L27 90" stroke="rgba(255,255,255,0.24)" stroke-width="2" stroke-linecap="round"/>
-    </svg>`;
-  return `<div class="tube-chamber">${singleTube('L')}${singleTube('R')}</div>`;
+  return `
+    <div class="tube-chamber" id="tube-chamber" aria-hidden="true">
+      <div class="tube-photo-stage">
+        <img class="tube-photo-img" src="/img/vacuum-tubes-kt88.jpg?v=38" alt="" decoding="async">
+        <div class="tube-glow-layer tube-glow-l"></div>
+        <div class="tube-glow-layer tube-glow-r"></div>
+        <div class="tube-glass-sheen"></div>
+      </div>
+      <span class="tube-plate-badge">CLASS A • KT88</span>
+    </div>
+  `;
 }
 
 function renderNowPlaying(force = true) {
@@ -811,6 +830,8 @@ function renderNowPlaying(force = true) {
   ]);
   if (!force && npSig === state.npRenderSig && root.querySelector('.np-hero')) {
     root.querySelector('.np-hero').classList.toggle('is-playing', isPlaying);
+    root.querySelector('.hifi-deck')?.classList.toggle('is-playing', isPlaying);
+    if (!isPlaying) resetTubeGlow();
     vu.setPlaying(isPlaying);
     return;
   }
@@ -827,7 +848,7 @@ function renderNowPlaying(force = true) {
         : '';
     const deckVu =
       activeTheme === 'retro-tube'
-        ? `<div class="hifi-deck">${buildVacuumTubesHtml()}<div class="hifi-vu-pane"><canvas id="np-vu-canvas" class="vu-canvas analog-vu" aria-hidden="true"></canvas></div></div>`
+        ? `<div class="hifi-deck ${isPlaying ? 'is-playing' : ''}">${buildVacuumTubesHtml()}<div class="hifi-vu-pane"><canvas id="np-vu-canvas" class="vu-canvas analog-vu" aria-hidden="true"></canvas></div></div>`
         : activeTheme === 'mcintosh-vu'
           ? `<div class="vu-wrapper mcintosh-deck"><canvas id="np-vu-canvas" class="vu-canvas analog-vu-blue" aria-hidden="true"></canvas></div>`
           : '';
