@@ -14,7 +14,7 @@ import {
   getLang,
   setLang,
   t,
-} from './i18n.js?v=40';
+} from './i18n.js?v=41';
 import { LyricsController } from './lyrics.js';
 import {
   DEFAULT_THEME,
@@ -119,6 +119,8 @@ const state = {
   timerSourceAlbums: [],
   timerSourcePlaylists: [],
   timerSourceRadios: [],
+  editingAlarmId: '',
+  editingAlarmFallback: null,
 };
 
 const el = (id) => document.getElementById(id);
@@ -142,6 +144,7 @@ const UI_ICONS = {
   heart: '<path d="M12 20s-7-4.5-9-9a5.2 5.2 0 0 1 9-4 5.2 5.2 0 0 1 9 4c-2 4.5-9 9-9 9z"/>',
   'heart-filled': '<path d="M12 20s-7-4.5-9-9a5.2 5.2 0 0 1 9-4 5.2 5.2 0 0 1 9 4c-2 4.5-9 9-9 9z" fill="currentColor"/>',
   'playlist-add': '<path d="M4 6h11M4 12h11M4 18h7"/><path d="M18 14v7M14.5 17.5h7"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   check: '<path d="m5 12 4.5 4.5L19 7"/>',
 };
 
@@ -2288,6 +2291,119 @@ function daysFromRepeatKey(val) {
   return [];
 }
 
+function repeatKeyFromDays(days) {
+  if (!Array.isArray(days) || !days.length) return 'once';
+  const key = [...days].sort((a, b) => a - b).join(',');
+  if (key === '0,1,2,3,4,5,6') return 'daily';
+  if (key === '0,1,2,3,4') return 'weekdays';
+  if (key === '5,6') return 'weekend';
+  return 'once';
+}
+
+function syncAlarmFormModeUi() {
+  const form = el('alarm-form');
+  const banner = el('alarm-edit-banner');
+  const cancelBtn = el('alarm-cancel-edit-btn');
+  const submitLabel = el('alarm-submit-label');
+  const editing = state.editingAlarmId
+    ? (state.player?.alarms || []).find((x) => x.id === state.editingAlarmId)
+    : null;
+  if (state.editingAlarmId && !editing) {
+    state.editingAlarmId = '';
+    state.editingAlarmFallback = null;
+  }
+  const active = Boolean(editing);
+  if (form) form.classList.toggle('is-editing', active);
+  if (banner) {
+    banner.hidden = !active;
+    banner.textContent = active
+      ? t('tim.editing_banner', { time: editing.time_hhmm, label: editing.source_label })
+      : '';
+  }
+  if (cancelBtn) cancelBtn.hidden = !active;
+  if (submitLabel) submitLabel.textContent = t(active ? 'tim.save_alarm' : 'tim.set_alarm');
+}
+
+function resetAlarmForm() {
+  state.editingAlarmId = '';
+  state.editingAlarmFallback = null;
+  const input = el('alarm-source-input');
+  const valEl = el('alarm-source-value');
+  const clearBtn = el('alarm-source-clear');
+  if (input) input.value = '';
+  if (valEl) valEl.value = '';
+  if (clearBtn) clearBtn.hidden = true;
+  closeAlarmCombobox();
+  syncAlarmFormModeUi();
+  renderTimersDialogContent();
+}
+
+function startEditAlarm(alarmId) {
+  const a = (state.player?.alarms || []).find((x) => x.id === alarmId);
+  if (!a) return;
+  state.editingAlarmId = a.id;
+  state.editingAlarmFallback = {
+    source_type: a.source_type,
+    source_artist: a.source_artist || '',
+    source_album: a.source_album || '',
+    source_playlist_id: a.source_playlist_id || '',
+    source_radio_url: a.source_radio_url || '',
+    source_label: a.source_label || '',
+  };
+
+  const timeEl = el('alarm-time');
+  const repeatEl = el('alarm-repeat');
+  const typeEl = el('alarm-source-type');
+  if (timeEl) timeEl.value = a.time_hhmm || '07:00';
+  if (repeatEl) repeatEl.value = repeatKeyFromDays(a.days);
+  if (typeEl) typeEl.value = a.source_type || 'album';
+
+  populateAlarmSourceSelect(a.source_type);
+
+  let match = null;
+  if (a.source_type === 'album') {
+    match = alarmComboState.items.find((it) => {
+      const alb = state.timerSourceAlbums[Number(it.value)];
+      return alb && alb.artist === a.source_artist && alb.album === a.source_album;
+    }) || alarmComboState.items.find((it) => {
+      const alb = state.timerSourceAlbums[Number(it.value)];
+      return alb
+        && String(alb.artist || '').toLowerCase() === String(a.source_artist || '').toLowerCase()
+        && String(alb.album || '').toLowerCase() === String(a.source_album || '').toLowerCase();
+    });
+  } else if (a.source_type === 'playlist') {
+    match = alarmComboState.items.find((it) => it.value === String(a.source_playlist_id));
+  } else if (a.source_type === 'radio') {
+    match = alarmComboState.items.find((it) => {
+      const rad = state.timerSourceRadios[Number(it.value)];
+      return rad && rad.url === a.source_radio_url;
+    }) || alarmComboState.items.find((it) => {
+      const rad = state.timerSourceRadios[Number(it.value)];
+      return rad && rad.name === a.source_label;
+    });
+  }
+
+  if (match) {
+    selectAlarmSourceItem(match);
+  } else {
+    const input = el('alarm-source-input');
+    const valEl = el('alarm-source-value');
+    const clearBtn = el('alarm-source-clear');
+    if (input) {
+      input.disabled = false;
+      input.value = a.source_label || '';
+    }
+    if (valEl) valEl.value = '__keep__';
+    if (clearBtn) clearBtn.hidden = !(a.source_label);
+    closeAlarmCombobox();
+  }
+
+  syncAlarmFormModeUi();
+  renderTimersDialogContent();
+  el('alarm-form')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  timeEl?.focus();
+}
+
 function renderTimersIndicators() {
   const nextAlarm = state.player?.next_alarm || null;
   const activeAlarmsCount = Number(state.player?.active_alarms_count || 0);
@@ -2598,6 +2714,7 @@ function renderTimersDialogContent() {
   const list = el('alarms-list');
   if (!list) return;
   const alarms = state.player?.alarms || [];
+  syncAlarmFormModeUi();
   if (!alarms.length) {
     list.innerHTML = `<div style="font-size:0.84rem;color:var(--text-muted)">${esc(t('tim.none'))}</div>`;
     return;
@@ -2607,7 +2724,7 @@ function renderTimersDialogContent() {
   list.innerHTML = alarms
     .map(
       (a) => `
-      <div class="list-row alarm-row ${a.enabled ? 'active' : ''}" style="background:var(--bg-elevated);border-color:var(--border)">
+      <div class="list-row alarm-row ${a.enabled ? 'active' : ''} ${a.id === state.editingAlarmId ? 'is-editing' : ''}" style="background:var(--bg-elevated);border-color:var(--border)">
         <div class="alarm-time-badge">${esc(a.time_hhmm)}</div>
         <div class="row-main">
           <div class="row-title">${esc(a.source_label)}</div>
@@ -2616,6 +2733,7 @@ function renderTimersDialogContent() {
           </div>
         </div>
         <div class="row-actions" style="gap:0.3rem;flex-wrap:wrap">
+          <button type="button" class="btn" style="height:30px;padding:0 0.6rem;font-size:0.78rem" data-al-edit="${esc(a.id)}">${uiIcon('edit')} ${esc(t('tim.edit'))}</button>
           <button type="button" class="btn" style="height:30px;padding:0 0.6rem;font-size:0.78rem" data-al-toggle="${esc(a.id)}" data-enabled="${a.enabled ? '0' : '1'}">${esc(a.enabled ? t('tim.turn_off') : t('tim.turn_on'))}</button>
           <button type="button" class="btn" style="height:30px;padding:0 0.6rem;font-size:0.78rem" data-al-test="${esc(a.id)}" title="${esc(t('tim.test_play'))}">${uiIcon('play')}</button>
           <button type="button" class="btn btn-danger" style="height:30px;padding:0 0.6rem;font-size:0.78rem" data-al-del="${esc(a.id)}">✕ ${esc(t('common.delete'))}</button>
@@ -2624,6 +2742,9 @@ function renderTimersDialogContent() {
     )
     .join('');
 
+  list.querySelectorAll('[data-al-edit]').forEach((b) => {
+    b.addEventListener('click', () => startEditAlarm(b.dataset.alEdit));
+  });
   list.querySelectorAll('[data-al-toggle]').forEach((b) => {
     b.addEventListener('click', async () => {
       try {
@@ -2647,7 +2768,9 @@ function renderTimersDialogContent() {
   list.querySelectorAll('[data-al-del]').forEach((b) => {
     b.addEventListener('click', async () => {
       try {
-        await api.deleteAlarm(b.dataset.alDel);
+        const delId = b.dataset.alDel;
+        await api.deleteAlarm(delId);
+        if (state.editingAlarmId === delId) resetAlarmForm();
         toast(t('toast.alarm_deleted'));
       } catch (err) {
         toast(t('common.error', { msg: err.message }));
@@ -2669,7 +2792,11 @@ async function openTimersDialog() {
   state.timerSourceAlbums = albs.albums || [];
   state.timerSourcePlaylists = pls.playlists || [];
   state.timerSourceRadios = rads.favorites || [];
-  populateAlarmSourceSelect(el('alarm-source-type')?.value || 'album');
+  if (state.editingAlarmId) {
+    startEditAlarm(state.editingAlarmId);
+  } else {
+    populateAlarmSourceSelect(el('alarm-source-type')?.value || 'album');
+  }
 }
 
 async function loadRadioFavorites() {
@@ -5158,7 +5285,16 @@ function init() {
     }
   });
   el('alarm-source-type').addEventListener('change', (ev) => {
+    if (state.editingAlarmFallback && ev.target.value !== state.editingAlarmFallback.source_type) {
+      state.editingAlarmFallback = null;
+    }
     populateAlarmSourceSelect(ev.target.value);
+  });
+  el('alarm-cancel-edit-btn').addEventListener('click', () => {
+    resetAlarmForm();
+  });
+  el('timers-dialog').addEventListener('close', () => {
+    if (state.editingAlarmId) resetAlarmForm();
   });
   {
     const srcInput = el('alarm-source-input');
@@ -5262,8 +5398,23 @@ function init() {
       el('alarm-source-input').focus();
       return;
     }
-    const payload = { time_hhmm, days, source_type };
-    if (source_type === 'album') {
+    const payload = {
+      time_hhmm,
+      days,
+      source_type,
+      source_artist: '',
+      source_album: '',
+      source_playlist_id: '',
+      source_radio_url: '',
+      source_label: '',
+    };
+    if (selVal === '__keep__' && state.editingAlarmFallback && state.editingAlarmFallback.source_type === source_type) {
+      payload.source_artist = state.editingAlarmFallback.source_artist;
+      payload.source_album = state.editingAlarmFallback.source_album;
+      payload.source_playlist_id = state.editingAlarmFallback.source_playlist_id;
+      payload.source_radio_url = state.editingAlarmFallback.source_radio_url;
+      payload.source_label = state.editingAlarmFallback.source_label;
+    } else if (source_type === 'album') {
       const a = state.timerSourceAlbums[Number(selVal)];
       if (!a) return;
       payload.source_artist = a.artist;
@@ -5281,12 +5432,18 @@ function init() {
       payload.source_label = r.name;
     }
     try {
-      await api.createAlarm(payload);
-      toast(t('toast.alarm_set', { time: time_hhmm, label: payload.source_label }));
-      el('alarm-source-input').value = '';
-      el('alarm-source-value').value = '';
-      el('alarm-source-clear').hidden = true;
-      closeAlarmCombobox();
+      if (state.editingAlarmId) {
+        await api.updateAlarm(state.editingAlarmId, payload);
+        toast(t('toast.alarm_updated', { time: time_hhmm, label: payload.source_label }));
+        resetAlarmForm();
+      } else {
+        await api.createAlarm(payload);
+        toast(t('toast.alarm_set', { time: time_hhmm, label: payload.source_label }));
+        el('alarm-source-input').value = '';
+        el('alarm-source-value').value = '';
+        el('alarm-source-clear').hidden = true;
+        closeAlarmCombobox();
+      }
     } catch (err) {
       toast(`Hiba: ${err.message}`);
     }

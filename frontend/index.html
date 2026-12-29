@@ -44,7 +44,7 @@
   <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
   <link rel="apple-touch-icon" href="/icons/icon.svg">
   <link rel="stylesheet" href="/css/themes.css?v=39">
-  <link rel="stylesheet" href="/css/app.css?v=40">
+  <link rel="stylesheet" href="/css/app.css?v=41">
 </head>
 <body>
   <div id="ambient-bg" class="ambient-bg" aria-hidden="true"></div>
@@ -865,6 +865,7 @@
         <div id="alarms-list" class="list-stack" style="margin-bottom:0.9rem"></div>
 
         <form id="alarm-form" class="form-grid alarm-form-grid" style="padding:0.85rem;border-radius:var(--radius-sm);background:var(--bg-elevated);border:1px solid var(--border)">
+          <div id="alarm-edit-banner" class="alarm-edit-banner" hidden></div>
           <label class="field">
             <span data-i18n="tim.time">Időpont</span>
             <input type="time" class="input" id="alarm-time" value="07:00" required>
@@ -898,10 +899,11 @@
               <div class="alarm-combobox-listbox" id="alarm-source-listbox" role="listbox" hidden></div>
             </div>
           </div>
-          <div style="grid-column:1 / -1;display:flex;justify-content:flex-end">
-            <button type="submit" class="btn btn-primary">
+          <div style="grid-column:1 / -1;display:flex;justify-content:flex-end;gap:0.5rem;flex-wrap:wrap">
+            <button type="button" class="btn" id="alarm-cancel-edit-btn" hidden data-i18n="common.cancel">Mégse</button>
+            <button type="submit" class="btn btn-primary" id="alarm-submit-btn">
               <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3 2 6M19 3l3 3"/></svg>
-              <span data-i18n="tim.set_alarm">Ébresztés beállítása</span>
+              <span id="alarm-submit-label" data-i18n="tim.set_alarm">Ébresztés beállítása</span>
             </button>
           </div>
         </form>
@@ -1127,6 +1129,6 @@
 
   <div class="toast-region" id="toast-region" popover="manual" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="/js/app.js?v=40"></script>
+  <script type="module" src="/js/app.js?v=41"></script>
 </body>
 </html>
