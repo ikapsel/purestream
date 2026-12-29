@@ -14,7 +14,7 @@ import {
   getLang,
   setLang,
   t,
-} from './i18n.js?v=35';
+} from './i18n.js?v=37';
 import { LyricsController } from './lyrics.js';
 import {
   DEFAULT_THEME,
@@ -1013,6 +1013,7 @@ function renderNowPlaying(force = true) {
 
         <div class="np-actions">
           <button type="button" class="btn btn-primary" id="np-zen-btn">${esc(t('pb.zen'))}</button>
+          ${!isAirPlay && track?.album ? `<button type="button" class="btn" id="np-open-album">${esc(t('np.back_to_album'))}</button>` : ''}
           ${!isAirPlay && track ? `<button type="button" class="btn" id="np-add-playlist">${esc(t('np.add_playlist'))}</button>` : ''}
           ${!isAirPlay && track ? `<button type="button" class="btn" id="np-fav-btn">${uiIcon(d?.is_favorite ? 'heart-filled' : 'heart')}<span>${esc(d?.is_favorite ? t('np.fav_in') : t('np.fav'))}</span></button>` : ''}
           ${track ? `<button type="button" class="btn" id="np-lyrics-btn">${esc(t('np.lyrics'))}</button>` : ''}
@@ -1040,6 +1041,39 @@ function renderNowPlaying(force = true) {
     if (track) openBookletDialog(track.album_artist || track.artist, track.album, track.file || '');
   });
   document.getElementById('np-zen-btn')?.addEventListener('click', () => zen.open());
+  document.getElementById('np-open-album')?.addEventListener('click', () => {
+    if (!track?.album) return;
+    let targetArtist = track.album_artist || track.artist || '';
+    let targetAlbum = track.album;
+    const trackFile = String(track.file || '');
+    const trackDir = trackFile.includes('/') ? trackFile.slice(0, trackFile.lastIndexOf('/')).toLowerCase() : '';
+    const cacheList = state.albumsCache || state.albums || [];
+    if (cacheList.length) {
+      const exact = cacheList.find(
+        (a) =>
+          String(a.album || '').toLowerCase() === targetAlbum.toLowerCase() &&
+          String(a.artist || '').toLowerCase() === targetArtist.toLowerCase()
+      );
+      const byFolder = !exact && trackDir
+        ? cacheList.find((a) => {
+            const cf = String(a.cover_file || '').toLowerCase();
+            const adir = cf.includes('/') ? cf.slice(0, cf.lastIndexOf('/')) : '';
+            if (!adir) return false;
+            const parentA = adir.includes('/') ? adir.slice(0, adir.lastIndexOf('/')) : adir;
+            const parentT = trackDir.includes('/') ? trackDir.slice(0, trackDir.lastIndexOf('/')) : trackDir;
+            return adir === trackDir || (parentA && parentA === parentT && String(a.artist || '').toLowerCase() === targetArtist.toLowerCase());
+          })
+        : null;
+      const hit = exact || byFolder;
+      if (hit) {
+        targetArtist = hit.artist;
+        targetAlbum = hit.album;
+      }
+    }
+    state.selectedAlbum = { artist: targetArtist, album: targetAlbum };
+    state.albumBackContext = null;
+    setView('album-detail', targetAlbum);
+  });
   document.getElementById('np-add-playlist')?.addEventListener('click', () => {
     if (track) openAddToPlaylistDialog(track);
   });
