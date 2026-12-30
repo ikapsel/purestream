@@ -24,8 +24,8 @@ input_cache {
     size            "128 MB"
 }
 
-# Az ALSA kimenet auto_resample="no" (100% bit-perfect), a resampler kizárólag a VU-méter FIFO-t
-# szolgálja ki 24-bit/96-192kHz esetén — az "internal" <0.5% CPU-val, indulási akadás nélkül fut.
+# Az ALSA kimenet auto_resample="no" (100% bit-perfect), a VU-méter FIFO pedig "*:16:2" módban
+# natív mintavételi frekvenciát használ (NULLA resampling / 0 órajel-csúszás 96/192 kHz-en).
 resampler {
     plugin          "internal"
 }
@@ -59,10 +59,11 @@ audio_output {
 }
 
 # Párhuzamos FIFO leágazás a VALÓS jobb/bal VU-méterhez (az ALSA bit-perfect jelet nem érinti!)
+# A "*:16:2" megőrzi a natív mintavételt (44.1/48/96/192 kHz), így nincs 96→44.1 resampling-csúszás / xrun!
 audio_output {
     type            "fifo"
     name            "PureStream VU Meter FIFO"
     path            "/tmp/mpd.fifo"
-    format          "44100:16:2"
+    format          "*:16:2"
     always_on       "no"
 }

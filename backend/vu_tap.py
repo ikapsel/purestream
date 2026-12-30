@@ -12,9 +12,10 @@ from pathlib import Path
 
 log = logging.getLogger("purestream.vu_tap")
 
-# ~40 ms of 44.1 kHz 16-bit interleaved stereo PCM (4 bytes/frame)
-_CHUNK_BYTES = 7056
-_MAX_BACKLOG_BYTES = 65536
+# ~46 ms at 44.1 kHz / ~21 ms at 96 kHz / ~11 ms at 192 kHz (16-bit interleaved stereo PCM, 4 bytes/frame)
+_CHUNK_BYTES = 8192
+_READ_BYTES = 32768
+_MAX_BACKLOG_BYTES = 131072
 _FULL_SCALE = 32768.0
 
 
@@ -142,11 +143,11 @@ class VUMeterTap:
                         await asyncio.sleep(1.0)
                         continue
 
-                # Drain available bytes without blocking
+                # Drain available bytes without blocking (up to 512 KB/tick for native 96/192 kHz PCM)
                 got_data = False
-                for _ in range(8):
+                for _ in range(16):
                     try:
-                        chunk = os.read(fd, 16384)
+                        chunk = os.read(fd, _READ_BYTES)
                     except BlockingIOError:
                         break
                     except OSError:

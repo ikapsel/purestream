@@ -233,7 +233,7 @@ if [[ -f "${MPD_TPL}" ]]; then
   chown mpd:audio /tmp/mpd.fifo >/dev/null 2>&1 || true
 
   sed "s|__ALSA_DEVICE__|${ALSA_DEV}|g" "${MPD_TPL}" > /etc/mpd.conf
-  echo "   Frissítve: /etc/mpd.conf (ALSA: ${ALSA_DEV}, 16 MB buffer, 128 MB input_cache, internal FIFO resampler)"
+  echo "   Frissítve: /etc/mpd.conf (ALSA: ${ALSA_DEV}, 16 MB buffer, 128 MB input_cache, native-rate *:16:2 VU FIFO)"
 
   systemctl daemon-reload >/dev/null 2>&1 || true
   if ! systemctl restart mpd >/dev/null 2>&1; then
