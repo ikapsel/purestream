@@ -14,7 +14,7 @@ import {
   getLang,
   setLang,
   t,
-} from './i18n.js?v=41';
+} from './i18n.js?v=46';
 import { LyricsController } from './lyrics.js';
 import {
   DEFAULT_THEME,
@@ -27,7 +27,7 @@ import {
   normalizeThemeId,
   syncSliderVars,
 } from './themes.js?v=39';
-import { VUMeter } from './vu.js?v=44';
+import { VUMeter } from './vu.js?v=46';
 import { PrecisionSyncClient } from './ws.js?v=33';
 import { ZenModeController } from './zen.js?v=23';
 
@@ -319,6 +319,21 @@ function updateSeekDisplays(elapsed, duration) {
       if (!prevDeg || Math.abs(deg - prevDeg) >= 0.15) {
         armGroup.dataset.deg = deg.toFixed(1);
         armGroup.style.setProperty('--tonearm-play-deg', `${deg.toFixed(1)}deg`);
+      }
+    }
+
+    // Update Revox B77 Reel-to-Reel counter & dynamic tape pack diameters
+    const r2rChassis = document.querySelector('.r2r-chassis');
+    if (r2rChassis) {
+      const cntEl = document.getElementById('r2r-counter');
+      if (cntEl) {
+        const nextDigits = String(Math.min(9999, Math.max(0, Math.floor(elap)))).padStart(4, '0');
+        if (cntEl.textContent !== nextDigits) cntEl.textContent = nextDigits;
+      }
+      if (dur > 0 && !isLive) {
+        const ratio = Math.min(1, Math.max(0, elap / dur));
+        r2rChassis.style.setProperty('--r2r-tape-l', (0.87 - ratio * 0.28).toFixed(3));
+        r2rChassis.style.setProperty('--r2r-tape-r', (0.59 + ratio * 0.28).toFixed(3));
       }
     }
   }
@@ -852,6 +867,34 @@ function buildVacuumTubesHtml() {
   `;
 }
 
+function buildR2RDeckStageHtml(progressRatio = 0, elapsedSec = 0) {
+  const clamped = Math.min(1, Math.max(0, Number(progressRatio) || 0));
+  const tapeL = (0.87 - clamped * 0.28).toFixed(3);
+  const tapeR = (0.59 + clamped * 0.28).toFixed(3);
+  const digits = String(Math.min(9999, Math.max(0, Math.floor(Number(elapsedSec) || 0)))).padStart(4, '0');
+  return `
+    <div class="r2r-deck-stage">
+      <div class="r2r-chassis" style="--r2r-tape-l:${tapeL};--r2r-tape-r:${tapeR}">
+        <div class="r2r-reel-wrap r2r-reel-left" aria-hidden="true">
+          <div class="r2r-tape-pack"></div>
+          <img class="r2r-reel-img" src="/img/r2r-reel-blue.png" alt="">
+          <div class="r2r-reel-sheen"></div>
+        </div>
+        <div class="r2r-reel-wrap r2r-reel-right" aria-hidden="true">
+          <div class="r2r-tape-pack"></div>
+          <img class="r2r-reel-img" src="/img/r2r-reel-blue.png" alt="">
+          <div class="r2r-reel-sheen"></div>
+        </div>
+        <div class="r2r-counter" id="r2r-counter" aria-hidden="true">${digits}</div>
+        <div class="r2r-vu-window">
+          <canvas id="np-vu-canvas" class="vu-canvas r2r-vu-canvas" aria-hidden="true"></canvas>
+          <div class="r2r-vu-glass" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function buildScandiStreamerStageHtml({
   cov,
   coverAlt,
@@ -936,6 +979,7 @@ function renderNowPlaying(force = true) {
     const displayTitle = track?.title || rs.name;
     const displaySub = track?.title && track.title !== rs.name ? rs.name : (rs.country || t('np.live_radio'));
     const showScandi = activeTheme === 'scandi-editorial';
+    const showR2R = activeTheme === 'mcintosh-vu';
     const inlineVu =
       activeTheme === 'vinyl-lounge'
         ? `<div class="vu-wrapper"><canvas id="np-vu-canvas" class="vu-canvas" aria-hidden="true"></canvas></div>`
@@ -943,9 +987,7 @@ function renderNowPlaying(force = true) {
     const deckVu =
       activeTheme === 'retro-tube'
         ? `<div class="hifi-deck ${isPlaying ? 'is-playing' : ''}">${buildVacuumTubesHtml()}<div class="hifi-vu-pane"><canvas id="np-vu-canvas" class="vu-canvas analog-vu" aria-hidden="true"></canvas></div></div>`
-        : activeTheme === 'mcintosh-vu'
-          ? `<div class="vu-wrapper mcintosh-deck"><canvas id="np-vu-canvas" class="vu-canvas analog-vu-blue" aria-hidden="true"></canvas></div>`
-          : '';
+        : '';
     const radioEyebrow = `
       <span class="tech-badge radio-live">● ${esc(t('np.live_radio_badge'))}</span>
       ${fmt.badge ? `<span class="tech-badge ${fmt.is_hires ? 'hires' : ''}">${esc(fmt.badge)}</span>` : ''}
@@ -954,7 +996,7 @@ function renderNowPlaying(force = true) {
     `;
     const radioAlbumLine = [rs.country, rs.tags].filter(Boolean).join(' • ');
     root.innerHTML = `
-      <section class="np-hero ${showScandi ? 'has-scandi-streamer' : ''} ${isPlaying ? 'is-playing' : ''}">
+      <section class="np-hero ${showScandi ? 'has-scandi-streamer' : ''} ${showR2R ? 'has-r2r-deck' : ''} ${isPlaying ? 'is-playing' : ''}">
         ${showScandi
           ? buildScandiStreamerStageHtml({
               cov: logo,
@@ -966,13 +1008,34 @@ function renderNowPlaying(force = true) {
               coverImgId: 'np-radio-img',
               isRadio: true,
             })
-          : `<div class="np-cover-stage">
-              <div class="np-cover-wrap radio-np-cover">
+          : showR2R
+            ? buildR2RDeckStageHtml(0.35, elap)
+            : `<div class="np-cover-stage">
+                <div class="np-cover-wrap radio-np-cover">
+                  <img id="np-radio-img" src="${esc(logo)}" alt="${esc(rs.name)}">
+                </div>
+              </div>`}
+        <div class="np-meta">
+          ${showScandi ? '' : showR2R ? `
+            <div class="r2r-album-row">
+              <div class="r2r-mini-cover">
                 <img id="np-radio-img" src="${esc(logo)}" alt="${esc(rs.name)}">
               </div>
-            </div>`}
-        <div class="np-meta">
-          ${showScandi ? '' : `
+              <div class="r2r-album-text">
+                <div class="np-eyebrow">
+                  <span class="tech-badge radio-live">● ${esc(t('np.live_radio_badge'))}</span>
+                  ${fmt.badge ? `<span class="tech-badge ${fmt.is_hires ? 'hires' : ''}">${esc(fmt.badge)}</span>` : ''}
+                </div>
+                <h2 class="np-title">${esc(displayTitle)}</h2>
+                <div class="np-artist">${esc(displaySub)}</div>
+                <div class="np-album">${esc(radioAlbumLine)}</div>
+              </div>
+            </div>
+            <div class="tech-strip">
+              ${fmt.bitrate ? `<span class="tech-badge">${esc(fmt.bitrate)} kbps</span>` : ''}
+              ${rs.countrycode ? `<span class="tech-badge">${esc(rs.countrycode)}</span>` : ''}
+            </div>
+          ` : `
             <div class="np-eyebrow">
               <span class="tech-badge radio-live">● ${esc(t('np.live_radio_badge'))}</span>
               ${fmt.badge ? `<span class="tech-badge ${fmt.is_hires ? 'hires' : ''}">${esc(fmt.badge)}</span>` : ''}
@@ -1041,6 +1104,7 @@ function renderNowPlaying(force = true) {
   const gainTxt = typeof gainDb === 'number' ? ` ${gainDb >= 0 ? '+' : ''}${gainDb.toFixed(1)} dB` : '';
   const showVinyl = activeTheme === 'vinyl-lounge';
   const showScandi = activeTheme === 'scandi-editorial';
+  const showR2R = activeTheme === 'mcintosh-vu';
   const inlineVu =
     activeTheme === 'vinyl-lounge'
       ? `<div class="vu-wrapper"><canvas id="np-vu-canvas" class="vu-canvas" aria-hidden="true"></canvas></div>`
@@ -1048,9 +1112,7 @@ function renderNowPlaying(force = true) {
   const deckVu =
     activeTheme === 'retro-tube'
       ? `<div class="hifi-deck">${buildVacuumTubesHtml()}<div class="hifi-vu-pane"><canvas id="np-vu-canvas" class="vu-canvas analog-vu" aria-hidden="true"></canvas></div></div>`
-      : activeTheme === 'mcintosh-vu'
-        ? `<div class="vu-wrapper mcintosh-deck"><canvas id="np-vu-canvas" class="vu-canvas analog-vu-blue" aria-hidden="true"></canvas></div>`
-        : '';
+      : '';
 
   let npInfoCardHtml = '';
   if (track && state.trackMetaLoading) {
@@ -1127,7 +1189,7 @@ function renderNowPlaying(force = true) {
     ${isAirPlay ? `<span class="tech-badge hires">AirPlay</span>` : ''}
   `;
   root.innerHTML = `
-    <section class="np-hero ${showVinyl ? 'has-turntable' : ''} ${showScandi ? 'has-scandi-streamer' : ''} ${isPlaying ? 'is-playing' : ''}">
+    <section class="np-hero ${showVinyl ? 'has-turntable' : ''} ${showScandi ? 'has-scandi-streamer' : ''} ${showR2R ? 'has-r2r-deck' : ''} ${isPlaying ? 'is-playing' : ''}">
       ${showVinyl
         ? buildVinylTurntableStageHtml(cov, track?.album || 'Borító', initialProg)
         : showScandi
@@ -1139,13 +1201,32 @@ function renderNowPlaying(force = true) {
               albumLine: trackAlbumLine,
               eyebrowHtml: scandiEyebrow,
             })
-          : `<div class="np-cover-stage">
-              <div class="np-cover-wrap">
-                <img src="${esc(cov)}" alt="${esc(track?.album || 'Borító')}">
-              </div>
-            </div>`}
+          : showR2R
+            ? buildR2RDeckStageHtml(initialProg, elap)
+            : `<div class="np-cover-stage">
+                <div class="np-cover-wrap">
+                  <img src="${esc(cov)}" alt="${esc(track?.album || 'Borító')}">
+                </div>
+              </div>`}
       <div class="np-meta">
-        ${showScandi ? '' : `
+        ${showScandi ? '' : showR2R ? `
+          <div class="r2r-album-row">
+            <div class="r2r-mini-cover">
+              <img src="${esc(cov)}" alt="${esc(track?.album || 'Borító')}">
+            </div>
+            <div class="r2r-album-text">
+              <div class="np-eyebrow">${trackEyebrow}</div>
+              <h2 class="np-title">${esc(track?.title || t('np.pick_music'))}</h2>
+              <div class="np-artist">${esc(track?.artist || '')}</div>
+              <div class="np-album">${esc(trackAlbumLine)}</div>
+            </div>
+          </div>
+          <div class="tech-strip">
+            ${fmt.bitrate ? `<span class="tech-badge">${esc(fmt.bitrate)} kbps</span>` : ''}
+            ${meta?.label ? `<span class="tech-badge">${esc(meta.label)}</span>` : ''}
+            ${track?.genre ? `<span class="tech-badge">${esc(track.genre)}</span>` : ''}
+          </div>
+        ` : `
           <div class="np-eyebrow">${trackEyebrow}</div>
           <h2 class="np-title">${esc(track?.title || t('np.pick_music'))}</h2>
           <div class="np-artist">${esc(track?.artist || '')}</div>

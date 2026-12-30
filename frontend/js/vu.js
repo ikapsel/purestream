@@ -138,7 +138,7 @@ export class VUMeter {
       this.mode === 'retro-tube'
         ? 156
         : this.mode === 'mcintosh-vu'
-          ? 126
+          ? 34
           : this.mode === 'scandi-editorial'
             ? 52
             : 56;
@@ -170,18 +170,18 @@ export class VUMeter {
       });
     } else if (this.mode === 'mcintosh-vu') {
       this._drawAnalogTwin(ctx, w, h, {
-        frameGradTop: '#3a424d',
-        frameGradBot: '#11151b',
-        bezelStroke: 'rgba(206, 222, 240, 0.42)',
-        dialInner: '#7ad4ff',
-        dialMid: '#2494ea',
-        dialOuter: '#0e4c9c',
-        ink: '#071422',
-        red: '#d92626',
-        needle: '#f4f8ff',
-        needleShadow: 'rgba(0, 14, 38, 0.52)',
-        pivot: '#162334',
-        peakLed: true,
+        frameGradTop: '#23262b',
+        frameGradBot: '#0b0c0f',
+        bezelStroke: 'rgba(180, 190, 204, 0.24)',
+        dialInner: '#ffd97a',
+        dialMid: '#f6931e',
+        dialOuter: '#b84b06',
+        ink: '#1a0c03',
+        red: '#8f0f06',
+        needle: '#1a0c03',
+        needleShadow: 'rgba(30, 10, 0, 0.35)',
+        pivot: '#160d07',
+        peakLed: false,
       });
     } else if (this.mode === 'scandi-editorial') {
       this._drawScandiDb(ctx, w, h);
@@ -205,10 +205,11 @@ export class VUMeter {
   }
 
   _drawAnalogTwin(ctx, w, h, p) {
-    const gap = Math.max(8, Math.min(18, w * 0.03));
+    const compact = h < 68;
+    const gap = compact ? 3 : Math.max(8, Math.min(18, w * 0.03));
     const meterW = (w - gap) / 2;
     const drawSingle = (x, y, mw, mh, level, chLabel) => {
-      const r = 8;
+      const r = compact ? 2 : 8;
       // Outer metallic frame
       ctx.save();
       this._roundRect(ctx, x, y, mw, mh, r);
@@ -217,17 +218,17 @@ export class VUMeter {
       fg.addColorStop(1, p.frameGradBot);
       ctx.fillStyle = fg;
       ctx.fill();
-      ctx.lineWidth = 1.25;
+      ctx.lineWidth = compact ? 0.8 : 1.25;
       ctx.strokeStyle = p.bezelStroke;
       ctx.stroke();
 
       // Inner backlit dial face
-      const pad = 4;
+      const pad = compact ? 1.2 : 4;
       const dx = x + pad;
       const dy = y + pad;
       const dw = mw - pad * 2;
       const dh = mh - pad * 2;
-      this._roundRect(ctx, dx, dy, dw, dh, Math.max(4, r - 3));
+      this._roundRect(ctx, dx, dy, dw, dh, Math.max(1, r - 1));
       const dg = ctx.createRadialGradient(
         dx + dw * 0.5,
         dy + dh * 0.42,
@@ -244,18 +245,19 @@ export class VUMeter {
       ctx.clip();
 
       // Subtle inner top shadow for depth
-      const sh = ctx.createLinearGradient(dx, dy, dx, dy + 18);
-      sh.addColorStop(0, 'rgba(0,0,0,0.38)');
+      const shH = compact ? Math.min(6, dh * 0.25) : 18;
+      const sh = ctx.createLinearGradient(dx, dy, dx, dy + shH);
+      sh.addColorStop(0, 'rgba(0,0,0,0.34)');
       sh.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = sh;
-      ctx.fillRect(dx, dy, dw, 18);
+      ctx.fillRect(dx, dy, dw, shH);
 
       // Arc geometry
       const cx = dx + dw / 2;
-      const cy = dy + dh * 1.18;
-      const radius = Math.min(dw * 0.46, dh * 0.92);
-      const aMin = -Math.PI / 2 - 0.72; // -20 dB
-      const aMax = -Math.PI / 2 + 0.72; // +3 dB
+      const cy = dy + dh * (compact ? 1.28 : 1.18);
+      const radius = Math.min(dw * (compact ? 0.54 : 0.46), dh * (compact ? 0.96 : 0.92));
+      const aMin = -Math.PI / 2 - (compact ? 0.82 : 0.72); // -20 dB
+      const aMax = -Math.PI / 2 + (compact ? 0.82 : 0.72); // +3 dB
       const zeroRatio = 0.72;
       const aZero = aMin + (aMax - aMin) * zeroRatio;
 
@@ -263,14 +265,14 @@ export class VUMeter {
       ctx.beginPath();
       ctx.arc(cx, cy, radius, aMin, aZero);
       ctx.strokeStyle = p.ink;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = compact ? 0.9 : 1.6;
       ctx.stroke();
 
       // Red overload arc (0 to +3)
       ctx.beginPath();
       ctx.arc(cx, cy, radius, aZero, aMax);
       ctx.strokeStyle = p.red;
-      ctx.lineWidth = 3.2;
+      ctx.lineWidth = compact ? 1.8 : 3.2;
       ctx.stroke();
 
       // Scale ticks & dB labels
@@ -287,37 +289,39 @@ export class VUMeter {
       ];
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const fontSize = Math.max(8, Math.min(11, Math.round(dw * 0.052)));
+      const fontSize = compact ? Math.max(5, Math.min(7, Math.round(dh * 0.22))) : Math.max(8, Math.min(11, Math.round(dw * 0.052)));
       ctx.font = `700 ${fontSize}px ui-monospace, "SF Mono", monospace`;
 
       for (const t of ticks) {
         const ang = aMin + (aMax - aMin) * t.pos;
-        const rIn = radius - 5;
-        const rOut = radius + (t.pos === 0 || t.pos === zeroRatio || t.pos === 1 ? 6 : 4);
+        const rIn = radius - (compact ? 2.5 : 5);
+        const rOut = radius + (compact ? (t.pos === 0 || t.pos === zeroRatio || t.pos === 1 ? 2.8 : 1.8) : (t.pos === 0 || t.pos === zeroRatio || t.pos === 1 ? 6 : 4));
         ctx.beginPath();
         ctx.moveTo(cx + Math.cos(ang) * rIn, cy + Math.sin(ang) * rIn);
         ctx.lineTo(cx + Math.cos(ang) * rOut, cy + Math.sin(ang) * rOut);
         ctx.strokeStyle = t.red ? p.red : p.ink;
-        ctx.lineWidth = t.pos === zeroRatio ? 1.8 : 1.1;
+        ctx.lineWidth = compact ? (t.pos === zeroRatio ? 1.1 : 0.7) : (t.pos === zeroRatio ? 1.8 : 1.1);
         ctx.stroke();
 
-        // Hide crowding labels on very narrow meters
-        if (dw < 155 && (t.label === '-7' || t.label === '+1' || t.label === '+2')) continue;
+        // Hide crowding labels on very small meters
+        if (compact || (dw < 155 && (t.label === '-7' || t.label === '+1' || t.label === '+2'))) continue;
         const rLab = radius + 14;
         ctx.fillStyle = t.red ? p.red : p.ink;
         ctx.fillText(t.label, cx + Math.cos(ang) * rLab, cy + Math.sin(ang) * rLab);
       }
 
-      // Captions: dB + LEFT / RIGHT
-      ctx.fillStyle = p.ink;
-      ctx.font = `700 ${Math.max(9, fontSize + 1)}px ui-sans-serif, system-ui, sans-serif`;
-      ctx.fillText('dB', cx, dy + dh * 0.56);
-      ctx.globalAlpha = 0.72;
-      ctx.font = `700 ${Math.max(8, fontSize - 1)}px ui-monospace, monospace`;
-      ctx.fillText(chLabel, cx, dy + dh * 0.72);
-      ctx.globalAlpha = 1;
+      // Captions: dB + LEFT / RIGHT (omit inside tiny Revox bay since faceplate already labels channels)
+      if (!compact) {
+        ctx.fillStyle = p.ink;
+        ctx.font = `700 ${Math.max(9, fontSize + 1)}px ui-sans-serif, system-ui, sans-serif`;
+        ctx.fillText('dB', cx, dy + dh * 0.56);
+        ctx.globalAlpha = 0.72;
+        ctx.font = `700 ${Math.max(8, fontSize - 1)}px ui-monospace, monospace`;
+        ctx.fillText(chLabel, cx, dy + dh * 0.72);
+        ctx.globalAlpha = 1;
+      }
 
-      // Optional Peak LED (McIntosh style)
+      // Optional Peak LED
       if (p.peakLed) {
         const lit = level > 0.82;
         const lx = dx + dw - 14;
@@ -340,14 +344,14 @@ export class VUMeter {
       // Pivoting analog needle
       const nVal = Math.max(0, Math.min(1, level));
       const nAng = aMin + (aMax - aMin) * nVal;
-      const nLen = radius + 8;
+      const nLen = radius + (compact ? 3.5 : 8);
 
       ctx.save();
       ctx.beginPath();
-      ctx.moveTo(cx + 2, cy + 2);
-      ctx.lineTo(cx + Math.cos(nAng) * nLen + 2, cy + Math.sin(nAng) * nLen + 2);
+      ctx.moveTo(cx + 1, cy + 1);
+      ctx.lineTo(cx + Math.cos(nAng) * nLen + 1, cy + Math.sin(nAng) * nLen + 1);
       ctx.strokeStyle = p.needleShadow;
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = compact ? 1.5 : 2.6;
       ctx.lineCap = 'round';
       ctx.stroke();
 
@@ -355,21 +359,21 @@ export class VUMeter {
       ctx.moveTo(cx, cy);
       ctx.lineTo(cx + Math.cos(nAng) * nLen, cy + Math.sin(nAng) * nLen);
       ctx.strokeStyle = p.needle;
-      ctx.lineWidth = 2.0;
+      ctx.lineWidth = compact ? 1.05 : 2.0;
       ctx.lineCap = 'round';
       ctx.stroke();
       ctx.restore();
 
       // Bottom pivot cap dome
       ctx.beginPath();
-      ctx.arc(cx, dy + dh + 2, 16, Math.PI, Math.PI * 2);
+      ctx.arc(cx, dy + dh + (compact ? 1 : 2), compact ? 4.5 : 16, Math.PI, Math.PI * 2);
       ctx.fillStyle = p.pivot;
       ctx.fill();
 
       // Glass diagonal sheen
       const sheen = ctx.createLinearGradient(dx, dy, dx + dw * 0.55, dy + dh * 0.85);
-      sheen.addColorStop(0, 'rgba(255,255,255,0.22)');
-      sheen.addColorStop(0.38, 'rgba(255,255,255,0.04)');
+      sheen.addColorStop(0, 'rgba(255,255,255,0.2)');
+      sheen.addColorStop(0.38, 'rgba(255,255,255,0.03)');
       sheen.addColorStop(0.4, 'rgba(255,255,255,0)');
       ctx.fillStyle = sheen;
       ctx.fillRect(dx, dy, dw, dh);
@@ -377,8 +381,9 @@ export class VUMeter {
       ctx.restore();
     };
 
-    drawSingle(0, 2, meterW, h - 4, this.levelL, 'LEFT');
-    drawSingle(meterW + gap, 2, meterW, h - 4, this.levelR, 'RIGHT');
+    const yPad = compact ? 0 : 2;
+    drawSingle(0, yPad, meterW, h - yPad * 2, this.levelL, 'LEFT');
+    drawSingle(meterW + gap, yPad, meterW, h - yPad * 2, this.levelR, 'RIGHT');
   }
 
   _drawScandiDb(ctx, w, h) {
