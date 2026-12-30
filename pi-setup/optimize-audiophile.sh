@@ -193,8 +193,8 @@ done
 systemctl daemon-reload >/dev/null 2>&1 || true
 systemctl enable purestream-cpufreq.service >/dev/null 2>&1 || true
 
-# 5b) MPD magasabb CPU/IO prioritás
-mkdir -p /etc/systemd/system/mpd.service.d
+# 5b) MPD magasabb CPU/IO prioritás + PureStream háttér-prioritás alacsonyabbra
+mkdir -p /etc/systemd/system/mpd.service.d /etc/systemd/system/purestream.service.d
 cat > /etc/systemd/system/mpd.service.d/purestream-audio.conf <<'EOF'
 [Service]
 Nice=-15
@@ -202,6 +202,12 @@ IOSchedulingClass=best-effort
 IOSchedulingPriority=0
 LimitRTPRIO=95
 LimitMEMLOCK=infinity
+EOF
+cat > /etc/systemd/system/purestream.service.d/purestream-prio.conf <<'EOF'
+[Service]
+Nice=5
+IOSchedulingClass=best-effort
+IOSchedulingPriority=6
 EOF
 
 # 5c) /etc/mpd.conf biztonságos frissítése (automatikus rollback hiba esetén)
@@ -233,7 +239,7 @@ if [[ -f "${MPD_TPL}" ]]; then
   chown mpd:audio /tmp/mpd.fifo >/dev/null 2>&1 || true
 
   sed "s|__ALSA_DEVICE__|${ALSA_DEV}|g" "${MPD_TPL}" > /etc/mpd.conf
-  echo "   Frissítve: /etc/mpd.conf (ALSA: ${ALSA_DEV}, 16 MB buffer, 128 MB input_cache, native-rate *:16:2 VU FIFO)"
+  echo "   Frissítve: /etc/mpd.conf (ALSA: ${ALSA_DEV}, 16 MB buffer, 128 MB input_cache, 1.0s ALSA buffer, native-rate *:16:2 VU FIFO)"
 
   systemctl daemon-reload >/dev/null 2>&1 || true
   if ! systemctl restart mpd >/dev/null 2>&1; then

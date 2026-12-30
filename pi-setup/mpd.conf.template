@@ -54,7 +54,7 @@ audio_output {
     auto_channels   "no"
     auto_format     "no"
     dop             "yes"
-    buffer_time     "500000"
+    buffer_time     "1000000"
     period_time     "50000"
 }
 

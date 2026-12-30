@@ -496,6 +496,14 @@ function handlePlayerState(data) {
   const albumKey = track ? `${track.album_artist || track.artist}::${track.album}` : '';
 
   if (isRadio) {
+    if (_albumMetaTimer) {
+      clearTimeout(_albumMetaTimer);
+      _albumMetaTimer = null;
+    }
+    if (_trackMetaTimer) {
+      clearTimeout(_trackMetaTimer);
+      _trackMetaTimer = null;
+    }
     state.currentAlbumKey = '';
     state.currentTrackKey = '';
     state.albumMeta = null;
@@ -525,21 +533,40 @@ function handlePlayerState(data) {
         !(isAirPlay && (track.title === 'Apple Music (AirPlay)' || track.artist === 'AirPlay'))
     );
     if (albumKey && albumKey !== state.currentAlbumKey && isRealTrack) {
+      if (_albumMetaTimer) {
+        clearTimeout(_albumMetaTimer);
+        _albumMetaTimer = null;
+      }
       state.currentAlbumKey = albumKey;
       state.albumMeta = null;
       state.artistMeta = null;
-      fetchAlbumAndArtistMeta(track.album_artist || track.artist, track.album);
-      fetchVinylStackAlbums(track.album_artist || track.artist, track.album);
+      const albArtist = track.album_artist || track.artist;
+      const albName = track.album;
+      _albumMetaTimer = setTimeout(() => {
+        _albumMetaTimer = null;
+        if (state.currentAlbumKey !== albumKey) return;
+        fetchAlbumAndArtistMeta(albArtist, albName);
+        fetchVinylStackAlbums(albArtist, albName);
+      }, 2200);
     }
     if (trackKey && trackKey !== state.currentTrackKey && isRealTrack) {
+      if (_trackMetaTimer) {
+        clearTimeout(_trackMetaTimer);
+        _trackMetaTimer = null;
+      }
       state.currentTrackKey = trackKey;
       state.lyricsData = null;
       state.lyricsTranslatedData = null;
       state.lyricsTranslating = false;
       state.trackMeta = null;
       state.trackMetaLoading = true;
-      fetchLyricsForTrack(track);
-      fetchTrackMeta(track);
+      const trackSnapshot = { ...track };
+      _trackMetaTimer = setTimeout(() => {
+        _trackMetaTimer = null;
+        if (state.currentTrackKey !== trackKey) return;
+        fetchLyricsForTrack(trackSnapshot);
+        fetchTrackMeta(trackSnapshot);
+      }, 2200);
     }
     zen.updateState(data, covUrl, state.albumMeta, state.artistMeta);
   }
@@ -558,6 +585,9 @@ function handlePlayerState(data) {
     renderTimersDialogContent();
   }
 }
+
+let _albumMetaTimer = null;
+let _trackMetaTimer = null;
 
 async function fetchAlbumAndArtistMeta(artist, album) {
   try {

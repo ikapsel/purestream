@@ -271,6 +271,10 @@ def _build_cifs_options_list(mount: dict[str, Any]) -> tuple[list[str], bool]:
         opts.append("cache=strict")
     if "actimeo" not in extra_keys:
         opts.append("actimeo=60")
+    if "noserverino" not in extra_keys and "serverino" not in extra_keys:
+        opts.append("noserverino")
+    if "rsize" not in extra_keys:
+        opts.append("rsize=1048576")
     if writable:
         if "file_mode" not in extra_keys:
             opts.append("file_mode=0666")
