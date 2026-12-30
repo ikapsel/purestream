@@ -107,6 +107,10 @@ const state = {
   coverScan: null,
   coverJob: null,
   lastCoverHits: 0,
+  lastVinylAlbumKey: '',
+  lastVinylSide: '',
+  vinylFlipTimer: null,
+  vinylFlipMidTimer: null,
   cueScan: null,
   cueJob: null,
   playlists: [],
@@ -243,6 +247,9 @@ const sync = new PrecisionSyncClient({
     state.queue = items;
     if (state.sideTab === 'queue') renderSidePanel();
     if (state.view === 'queue') renderView();
+    if (state.view === 'now-playing' && normalizeThemeId(state.theme.theme) === 'vinyl-lounge') {
+      syncVinylTonearmFromState(sync.getElapsed(), Number(state.player?.duration || state.player?.track?.duration || 0));
+    }
   },
   onProgress: (elapsed, duration) => {
     updateSeekDisplays(elapsed, duration);
@@ -319,16 +326,9 @@ function updateSeekDisplays(elapsed, duration) {
       syncSliderVars(mobSeek);
     }
 
-    // Track turntable tonearm across vinyl grooves during playback
-    const armGroup = document.querySelector('.tonearm-pivot-group');
-    if (armGroup && dur > 0 && !isLive) {
-      const ratio = Math.min(1, Math.max(0, elap / dur));
-      const deg = TONEARM_MIN_DEG + ratio * TONEARM_SPAN_DEG;
-      const prevDeg = Number(armGroup.dataset.deg || 0);
-      if (!prevDeg || Math.abs(deg - prevDeg) >= 0.15) {
-        armGroup.dataset.deg = deg.toFixed(1);
-        armGroup.style.setProperty('--tonearm-play-deg', `${deg.toFixed(1)}deg`);
-      }
+    // Track turntable tonearm across vinyl grooves (full Side A / Side B album timeline)
+    if (!isLive) {
+      syncVinylTonearmFromState(elap, dur);
     }
 
     // Update Technics RS-263AU Cassette Deck counter & dynamic tape pack diameters
@@ -821,8 +821,138 @@ async function renderView() {
   }
 }
 
-const TONEARM_MIN_DEG = 34.5;
-const TONEARM_SPAN_DEG = 17.5;
+const TONEARM_MIN_DEG = 29.0;
+const TONEARM_SPAN_DEG = 21.2;
+
+function computeVinylSideProgress(playerState, queue, elapsed, duration) {
+  const track = playerState?.track;
+  const curDur = Math.max(0, Number(duration || track?.duration || 0));
+  const curElap = Math.max(0, Math.min(curDur > 0 ? curDur : Math.max(0, Number(elapsed) || 0), Number(elapsed) || 0));
+  const albumName = String(track?.album || '').trim();
+  const artistName = String(track?.album_artist || track?.artist || '').trim();
+  const albumKey = `${artistName.toLowerCase()}::${albumName.toLowerCase()}`;
+
+  if (Array.isArray(queue) && queue.length >= 2 && albumName) {
+    const albLow = albumName.toLowerCase();
+    const songId = playerState?.song_id;
+    const songPos = playerState?.song_pos;
+    const curFile = String(track?.file || '').replace(/^\/+/, '');
+    let curQIdx = -1;
+    if (songId != null) curQIdx = queue.findIndex((q) => q.id === songId);
+    if (curQIdx < 0 && songPos != null && queue[songPos]) curQIdx = Number(songPos);
+    if (curQIdx < 0 && curFile) {
+      curQIdx = queue.findIndex((q) => String(q.file || '').replace(/^\/+/, '') === curFile);
+    }
+
+    if (curQIdx >= 0 && String(queue[curQIdx]?.album || '').trim().toLowerCase() === albLow) {
+      // Collect contiguous block of tracks from the same album around curQIdx
+      let start = curQIdx;
+      while (start > 0 && String(queue[start - 1]?.album || '').trim().toLowerCase() === albLow) start -= 1;
+      let end = curQIdx;
+      while (end + 1 < queue.length && String(queue[end + 1]?.album || '').trim().toLowerCase() === albLow) end += 1;
+
+      const albTracks = queue.slice(start, end + 1);
+      if (albTracks.length >= 2) {
+        const durs = albTracks.map((tr) => Math.max(1, Number(tr.duration) || 180));
+        const totalDur = durs.reduce((a, b) => a + b, 0);
+        const half = totalDur / 2;
+
+        // Pick split index (1..n-1) whose cumulative duration is closest to 50% of album length
+        let bestSplit = 1;
+        let bestDiff = Infinity;
+        let cum = 0;
+        for (let i = 0; i < albTracks.length - 1; i++) {
+          cum += durs[i];
+          const diff = Math.abs(cum - half);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            bestSplit = i + 1;
+          }
+        }
+
+        const curAlbIdx = curQIdx - start;
+        const isSideB = curAlbIdx >= bestSplit;
+        const sStart = isSideB ? bestSplit : 0;
+        const sEnd = isSideB ? albTracks.length : bestSplit;
+        let sideTotal = 0;
+        let sideElapsed = 0;
+        for (let i = sStart; i < sEnd; i++) {
+          sideTotal += durs[i];
+          if (i < curAlbIdx) sideElapsed += durs[i];
+        }
+        sideElapsed += curElap;
+        const ratio = sideTotal > 0 ? Math.min(1, Math.max(0, sideElapsed / sideTotal)) : 0;
+        return { side: isSideB ? 'B' : 'A', hasTwoSides: true, ratio, albumKey };
+      }
+    }
+  }
+
+  return {
+    side: 'A',
+    hasTwoSides: false,
+    ratio: curDur > 0 ? Math.min(1, Math.max(0, curElap / curDur)) : 0,
+    albumKey,
+  };
+}
+
+function triggerVinylSideFlip(fromSide, toSide) {
+  const plinth = document.querySelector('.turntable-plinth');
+  if (!plinth) return;
+  if (state.vinylFlipTimer) {
+    clearTimeout(state.vinylFlipTimer);
+    state.vinylFlipTimer = null;
+  }
+  if (state.vinylFlipMidTimer) {
+    clearTimeout(state.vinylFlipMidTimer);
+    state.vinylFlipMidTimer = null;
+  }
+  const badge = plinth.querySelector('.vinyl-side-badge');
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) {
+    if (badge) badge.textContent = `SIDE ${toSide}`;
+    return;
+  }
+  if (badge) badge.textContent = `SIDE ${fromSide}`;
+  plinth.classList.remove('is-flipping');
+  void plinth.offsetWidth;
+  plinth.classList.add('is-flipping');
+  // Swap side stamp right at the edge-on 90deg midpoint (180ms delay + 575ms half-flip)
+  state.vinylFlipMidTimer = setTimeout(() => {
+    state.vinylFlipMidTimer = null;
+    const b = document.querySelector('.turntable-plinth .vinyl-side-badge');
+    if (b) b.textContent = `SIDE ${toSide}`;
+  }, 755);
+  state.vinylFlipTimer = setTimeout(() => {
+    state.vinylFlipTimer = null;
+    document.querySelector('.turntable-plinth')?.classList.remove('is-flipping');
+  }, 1380);
+}
+
+function syncVinylTonearmFromState(elap, dur) {
+  const armGroup = document.querySelector('.tonearm-pivot-group');
+  if (!armGroup) return;
+  const vs = computeVinylSideProgress(state.player, state.queue, elap, dur);
+  const deg = TONEARM_MIN_DEG + vs.ratio * TONEARM_SPAN_DEG;
+  const prevDeg = Number(armGroup.dataset.deg || 0);
+  if (!prevDeg || Math.abs(deg - prevDeg) >= 0.05) {
+    armGroup.dataset.deg = deg.toFixed(2);
+    armGroup.style.setProperty('--tonearm-play-deg', `${deg.toFixed(2)}deg`);
+  }
+  const plinth = document.querySelector('.turntable-plinth');
+  if (vs.hasTwoSides && plinth && !plinth.classList.contains('is-flipping')) {
+    const labelEl = plinth.querySelector('.vinyl-label');
+    if (labelEl) {
+      let badge = labelEl.querySelector('.vinyl-side-badge');
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'vinyl-side-badge';
+        labelEl.appendChild(badge);
+      }
+      const nextTxt = `SIDE ${vs.side}`;
+      if (badge.textContent !== nextTxt) badge.textContent = nextTxt;
+    }
+  }
+}
 
 function _vinylStackHash(str) {
   let h = 2166136261;
@@ -953,15 +1083,18 @@ async function fetchVinylStackAlbums(artist, album) {
   }
 }
 
-function buildVinylTurntableStageHtml(cov, albumAlt, progressRatio = 0, stackAlbums = []) {
+function buildVinylTurntableStageHtml(cov, albumAlt, progressRatio = 0, stackAlbums = [], sideInfo = null) {
   const clamped = Math.min(1, Math.max(0, Number(progressRatio) || 0));
-  const deg = (TONEARM_MIN_DEG + clamped * TONEARM_SPAN_DEG).toFixed(1);
+  const deg = (TONEARM_MIN_DEG + clamped * TONEARM_SPAN_DEG).toFixed(2);
+  const sideBadgeHtml = sideInfo?.hasTwoSides
+    ? `<span class="vinyl-side-badge">SIDE ${esc(sideInfo.side)}</span>`
+    : '';
   return `
     <div class="vinyl-scene-stage">
       <div class="turntable-plinth" aria-hidden="true">
         <div class="turntable-platter">
           <div class="vinyl-disc">
-            <div class="vinyl-label" style="background-image:url('${esc(cov)}')"></div>
+            <div class="vinyl-label" style="background-image:url('${esc(cov)}')">${sideBadgeHtml}</div>
           </div>
           <div class="vinyl-specular-overlay"></div>
           <div class="vinyl-spindle"></div>
@@ -1583,7 +1716,8 @@ function renderNowPlaying(force = true) {
     : '';
   const dspOn = Boolean(d?.dsp?.enabled);
 
-  const initialProg = dur > 0 ? Math.min(1, Math.max(0, elap / dur)) : 0.18;
+  const initialProg = dur > 0 ? Math.min(1, Math.max(0, elap / dur)) : 0;
+  const vinylSide = showVinyl ? computeVinylSideProgress(d, state.queue, elap, dur) : null;
   const curAlbKey = `${track?.album_artist || track?.artist || ''}::${track?.album || ''}`;
   const stackForRender = showVinyl && state.vinylStackKey === curAlbKey ? state.vinylStackAlbums : [];
   const trackEyebrow = `
@@ -1603,7 +1737,7 @@ function renderNowPlaying(force = true) {
   root.innerHTML = `
     <section class="np-hero ${showVinyl ? 'has-turntable' : ''} ${showScandi ? 'has-scandi-streamer' : ''} ${showR2R ? 'has-r2r-deck' : ''} ${showCassette ? 'has-cassette-deck' : ''} ${isPlaying ? 'is-playing' : ''} ${isPaused ? 'is-paused' : ''}">
       ${showVinyl
-        ? buildVinylTurntableStageHtml(cov, track?.album || 'Borító', initialProg, stackForRender)
+        ? buildVinylTurntableStageHtml(cov, track?.album || 'Borító', vinylSide ? vinylSide.ratio : initialProg, stackForRender, vinylSide)
         : showScandi
           ? buildScandiStreamerStageHtml({
               cov,
@@ -1698,6 +1832,18 @@ function renderNowPlaying(force = true) {
     bindVinylStackClicks(document.getElementById('vinyl-stack-slot'), stackForRender);
     if (track?.album && state.vinylStackKey !== curAlbKey) {
       fetchVinylStackAlbums(track.album_artist || track.artist, track.album);
+    }
+    if (vinylSide?.hasTwoSides) {
+      const prevKey = state.lastVinylAlbumKey;
+      const prevSide = state.lastVinylSide;
+      state.lastVinylAlbumKey = vinylSide.albumKey;
+      state.lastVinylSide = vinylSide.side;
+      if (prevKey && prevKey === vinylSide.albumKey && prevSide && prevSide !== vinylSide.side) {
+        triggerVinylSideFlip(prevSide, vinylSide.side);
+      }
+    } else {
+      state.lastVinylAlbumKey = vinylSide?.albumKey || '';
+      state.lastVinylSide = vinylSide?.side || '';
     }
   }
 
