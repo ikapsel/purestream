@@ -14,7 +14,7 @@ import {
   getLang,
   setLang,
   t,
-} from './i18n.js?v=50';
+} from './i18n.js?v=51';
 import { LyricsController } from './lyrics.js';
 import {
   DEFAULT_THEME,
@@ -26,8 +26,8 @@ import {
   loadStoredTheme,
   normalizeThemeId,
   syncSliderVars,
-} from './themes.js?v=39';
-import { VUMeter } from './vu.js?v=46';
+} from './themes.js?v=40';
+import { VUMeter } from './vu.js?v=51';
 import { PrecisionSyncClient } from './ws.js?v=33';
 import { ZenModeController } from './zen.js?v=23';
 
@@ -325,6 +325,21 @@ function updateSeekDisplays(elapsed, duration) {
       }
     }
 
+    // Update Technics RS-263AU Cassette Deck counter & dynamic tape pack diameters
+    const cassChassis = document.querySelector('.cass-chassis');
+    if (cassChassis) {
+      const cntEl = document.getElementById('cass-counter');
+      if (cntEl) {
+        const nextDigits = String(Math.max(0, Math.floor(elap)) % 1000).padStart(3, '0');
+        if (cntEl.textContent !== nextDigits) cntEl.textContent = nextDigits;
+      }
+      if (dur > 0 && !isLive) {
+        const ratio = Math.min(1, Math.max(0, elap / dur));
+        cassChassis.style.setProperty('--cass-tape-l', (1.0 - ratio * 0.36).toFixed(3));
+        cassChassis.style.setProperty('--cass-tape-r', (0.64 + ratio * 0.36).toFixed(3));
+      }
+    }
+
     // Update Revox B77 Reel-to-Reel counter & dynamic tape pack diameters
     const r2rChassis = document.querySelector('.r2r-chassis');
     if (r2rChassis) {
@@ -391,13 +406,25 @@ function handlePlayerState(data) {
   }
 
   const isPlaying = data.state === 'play';
+  const isPaused = data.state === 'pause';
   el('icon-play')?.toggleAttribute('hidden', isPlaying);
   el('icon-pause')?.toggleAttribute('hidden', !isPlaying);
   vu.setMode(normalizeThemeId(state.theme.theme));
   vu.setPlaying(isPlaying);
-  document.querySelector('.np-hero')?.classList.toggle('is-playing', isPlaying);
+  const npHeroEl = document.querySelector('.np-hero');
+  if (npHeroEl) {
+    npHeroEl.classList.toggle('is-playing', isPlaying);
+    npHeroEl.classList.toggle('is-paused', isPaused);
+  }
   const deckEl = document.querySelector('.hifi-deck');
   if (deckEl) deckEl.classList.toggle('is-playing', isPlaying);
+  const cassEl = document.querySelector('.cass-chassis');
+  if (cassEl) {
+    const volPct = (data.bit_perfect_fixed_volume || data.volume_available === false)
+      ? 68
+      : Math.max(8, Math.min(96, Number(data.volume ?? 68)));
+    cassEl.style.setProperty('--cass-vol', `${volPct}%`);
+  }
   if (!isPlaying) resetTubeGlow();
 
   el('btn-random').classList.toggle('active', Boolean(data.random));
@@ -1006,6 +1033,222 @@ function buildVacuumTubesHtml() {
   `;
 }
 
+function buildCassetteSpoolSvg() {
+  return `
+    <svg class="cass-spool-svg" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="46" fill="#e9e4d9" stroke="#2c2a26" stroke-width="2.4"/>
+      <circle cx="50" cy="50" r="41" fill="none" stroke="#b9b2a4" stroke-width="1.4"/>
+      <path d="M50 11 A39 39 0 0 1 82.8 31 L67.8 39.6 A22 22 0 0 0 50 28 Z" fill="#181716"/>
+      <path d="M84.4 68.2 A39 39 0 0 1 51.2 88.9 L50.8 71.9 A22 22 0 0 0 69.2 60.4 Z" fill="#181716"/>
+      <path d="M16.2 69 A39 39 0 0 1 16.5 31.8 L31.2 40.3 A22 22 0 0 0 31.2 60.4 Z" fill="#181716"/>
+      <circle cx="50" cy="50" r="24" fill="#ebe6dc" stroke="#6f6a60" stroke-width="1.6"/>
+      <circle cx="50" cy="50" r="18" fill="#1b1917"/>
+      <g fill="#f3efe6">
+        <rect x="46.8" y="31.5" width="6.4" height="6.8" rx="1"/>
+        <rect x="46.8" y="31.5" width="6.4" height="6.8" rx="1" transform="rotate(60 50 50)"/>
+        <rect x="46.8" y="31.5" width="6.4" height="6.8" rx="1" transform="rotate(120 50 50)"/>
+        <rect x="46.8" y="31.5" width="6.4" height="6.8" rx="1" transform="rotate(180 50 50)"/>
+        <rect x="46.8" y="31.5" width="6.4" height="6.8" rx="1" transform="rotate(240 50 50)"/>
+        <rect x="46.8" y="31.5" width="6.4" height="6.8" rx="1" transform="rotate(300 50 50)"/>
+      </g>
+      <circle cx="50" cy="50" r="8.2" fill="#2a2d33" stroke="#9ea4ae" stroke-width="1.6"/>
+      <circle cx="48.6" cy="48.4" r="2.6" fill="#d9dfe8"/>
+    </svg>
+  `;
+}
+
+function buildCassetteDeckStageHtml({
+  progressRatio = 0.18,
+  elapsedSec = 0,
+  labelTitle = '',
+  labelSub = '',
+  isPlaying = false,
+  isPaused = false,
+  isHiRes = false,
+  isLossless = true,
+  volumePct = 68,
+}) {
+  const clamped = Math.min(1, Math.max(0, Number(progressRatio) || 0));
+  const tapeL = (1.0 - clamped * 0.36).toFixed(3);
+  const tapeR = (0.64 + clamped * 0.36).toFixed(3);
+  const vol = Math.max(8, Math.min(96, Math.round(Number(volumePct) || 68)));
+  const digits = String(Math.max(0, Math.floor(Number(elapsedSec) || 0)) % 1000).padStart(3, '0');
+  const rawLabel = [labelSub, labelTitle].filter(Boolean).join(' — ');
+  const labelText = rawLabel.length > 44 ? `${rawLabel.slice(0, 43)}…` : rawLabel;
+  return `
+    <div class="cass-deck-stage">
+      <div class="cass-cabinet">
+        <div class="cass-chassis" style="--cass-tape-l:${tapeL};--cass-tape-r:${tapeR};--cass-vol:${vol}%">
+          <div class="cass-top-bridge">
+            <div class="cass-brand-group">
+              <div class="cass-brand-badge">
+                <div class="cass-brand-row">
+                  <span class="cass-brand-mark" aria-hidden="true"></span>
+                  <span class="cass-brand-name">PureStream</span>
+                </div>
+                <div class="cass-dolby-mark"><span>&#x25A3;</span> DOLBY SYSTEM</div>
+              </div>
+              <div class="cass-lamps" aria-hidden="true">
+                <div class="cass-lamp lamp-red ${isHiRes || isPlaying ? 'is-lit' : ''}"><span>REC</span></div>
+                <div class="cass-lamp lamp-yellow ${isPlaying ? 'is-lit' : ''}"><span>DOLBY</span></div>
+                <div class="cass-lamp lamp-blue ${isLossless ? 'is-lit' : ''}"><span>CrO<sub>2</sub></span></div>
+              </div>
+            </div>
+            <div class="cass-vu-bay">
+              <canvas id="np-vu-canvas" class="vu-canvas cass-vu-canvas" aria-hidden="true"></canvas>
+              <div class="cass-peak-check" aria-hidden="true">
+                <span class="cass-pk-title">PEAK CHECK</span>
+                <span class="cass-pk-knob"></span>
+                <span class="cass-pk-scale">L — LEVEL — R</span>
+              </div>
+              <div class="cass-vu-glass" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <div class="cass-mid-deck">
+            <div class="cass-door">
+              <div class="cass-door-etch">STEREO CASSETTE DECK RS-263AU</div>
+              <div class="cass-window">
+                <div class="cass-shell">
+                  <div class="cass-label-strip">
+                    <span class="cass-label-side">SIDE A • C-90</span>
+                    <span class="cass-label-text">${esc(labelText || 'PureStream Studio Tape')}</span>
+                  </div>
+                  <div class="cass-reel-bay">
+                    <div class="cass-reel-wrap cass-reel-left" aria-hidden="true">
+                      <div class="cass-tape-pack"></div>
+                      <div class="cass-hub-rotator">${buildCassetteSpoolSvg()}</div>
+                    </div>
+                    <div class="cass-window-scale" aria-hidden="true">
+                      <span>100</span>
+                      <span>50</span>
+                      <span>0</span>
+                    </div>
+                    <div class="cass-reel-wrap cass-reel-right" aria-hidden="true">
+                      <div class="cass-tape-pack"></div>
+                      <div class="cass-hub-rotator">${buildCassetteSpoolSvg()}</div>
+                    </div>
+                    <div class="cass-tape-path" aria-hidden="true">
+                      <span class="cass-roller"></span>
+                      <span class="cass-tape-ribbon"></span>
+                      <span class="cass-roller"></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="cass-window-glare" aria-hidden="true"></div>
+              </div>
+              <div class="cass-door-etch cass-door-etch-bot">SUPER PERMALLOY HEAD</div>
+            </div>
+
+            <div class="cass-ctrl-panel">
+              <div class="cass-ctrl-left">
+                <div class="cass-counter-block">
+                  <span class="cass-ctrl-lbl">MEMORY REWIND</span>
+                  <div class="cass-counter-row">
+                    <div class="cass-counter" id="cass-counter" aria-hidden="true">${digits}</div>
+                    <span class="cass-counter-btn" aria-hidden="true"></span>
+                  </div>
+                </div>
+                <div class="cass-toggles" aria-hidden="true">
+                  <div class="cass-toggle-col">
+                    <span class="cass-tg-lbl">DOLBY NR<br>IN</span>
+                    <span class="cass-toggle-bat tip-yellow"></span>
+                    <span class="cass-tg-lbl">OUT</span>
+                  </div>
+                  <div class="cass-toggle-col">
+                    <span class="cass-tg-lbl">TAPE SELECT<br>CrO<sub>2</sub></span>
+                    <span class="cass-toggle-bat tip-blue"></span>
+                    <span class="cass-tg-lbl">NORMAL</span>
+                  </div>
+                  <div class="cass-toggle-col">
+                    <span class="cass-tg-lbl">MEMORY<br>ON</span>
+                    <span class="cass-toggle-bat tip-silver"></span>
+                    <span class="cass-tg-lbl">OFF</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="cass-faders-block" aria-hidden="true">
+                <span class="cass-ctrl-lbl">RECORD LEVEL</span>
+                <div class="cass-faders-grid">
+                  <span class="cass-fader-mark mark-top">MAX</span>
+                  <div class="cass-fader-track">
+                    <span class="cass-fader-cap"></span>
+                  </div>
+                  <div class="cass-fader-track">
+                    <span class="cass-fader-cap"></span>
+                  </div>
+                  <span class="cass-fader-mark mark-bot">MIN</span>
+                </div>
+                <div class="cass-fader-chs">
+                  <span>LEFT</span>
+                  <span>RIGHT</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cass-bottom-transport">
+            <div class="cass-piano-wrap">
+              <div class="cass-key-legends" aria-hidden="true">
+                <span>REC</span>
+                <span>REW</span>
+                <span>FF</span>
+                <span>PLAY</span>
+                <span>STOP</span>
+                <span>EJECT</span>
+              </div>
+              <div class="cass-piano-keys">
+                <span class="cass-key cass-key-dec key-rec" aria-hidden="true"></span>
+                <button type="button" class="cass-key" id="cass-key-prev" title="${esc(t('pb.prev'))}" aria-label="${esc(t('pb.prev'))}"></button>
+                <button type="button" class="cass-key" id="cass-key-next" title="${esc(t('pb.next'))}" aria-label="${esc(t('pb.next'))}"></button>
+                <button type="button" class="cass-key cass-key-play ${isPlaying ? 'is-latched' : ''}" id="cass-key-play" title="${esc(t('pb.toggle'))}" aria-label="${esc(t('pb.toggle'))}"></button>
+                <button type="button" class="cass-key" id="cass-key-stop" title="${esc(t('pb.stop'))}" aria-label="${esc(t('pb.stop'))}"></button>
+                <span class="cass-key cass-key-dec key-eject" aria-hidden="true"></span>
+              </div>
+            </div>
+
+            <div class="cass-pause-group">
+              <span class="cass-key-lbl">PAUSE</span>
+              <button type="button" class="cass-pause-btn ${isPaused ? 'is-latched' : ''}" id="cass-key-pause" title="${esc(t('pb.toggle'))}" aria-label="${esc(t('pb.toggle'))}"></button>
+            </div>
+
+            <div class="cass-power-group" aria-hidden="true">
+              <div class="cass-power-frame">
+                <div class="cass-power-labels">
+                  <span class="cass-pwr-dot ${isPlaying || isPaused ? 'is-on' : ''}"></span>
+                  <span>OFF &nbsp; ON</span>
+                </div>
+                <div class="cass-power-row">
+                  <span class="cass-power-txt">POWER</span>
+                  <span class="cass-power-cap"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cass-wood-apron" aria-hidden="true">
+            <div class="cass-jacks-plate">
+              <div class="cass-jack-item">
+                <span>PHONES</span>
+                <span class="cass-jack-ring"></span>
+              </div>
+              <div class="cass-jack-item">
+                <span>L</span>
+                <span class="cass-jack-ring"></span>
+              </div>
+              <div class="cass-jack-item">
+                <span>R</span>
+                <span class="cass-jack-ring"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function buildR2RDeckStageHtml(progressRatio = 0, elapsedSec = 0) {
   const clamped = Math.min(1, Math.max(0, Number(progressRatio) || 0));
   const tapeL = (0.87 - clamped * 0.28).toFixed(3);
@@ -1084,6 +1327,10 @@ function renderNowPlaying(force = true) {
   const dur = Number(d?.duration || track?.duration || 0);
   const activeTheme = normalizeThemeId(state.theme.theme);
   const isPlaying = d?.state === 'play';
+  const isPaused = d?.state === 'pause';
+  const cassVolPct = (d?.bit_perfect_fixed_volume || d?.volume_available === false)
+    ? 68
+    : Math.max(8, Math.min(96, Number(d?.volume ?? 68)));
 
   const npSig = JSON.stringify([
     isRadio ? 'radio' : 'track',
@@ -1104,8 +1351,12 @@ function renderNowPlaying(force = true) {
     state.artistMeta?.bio ? (state.artistMeta.bio_source || '1') : '',
   ]);
   if (!force && npSig === state.npRenderSig && root.querySelector('.np-hero')) {
-    root.querySelector('.np-hero').classList.toggle('is-playing', isPlaying);
+    const heroEl = root.querySelector('.np-hero');
+    heroEl.classList.toggle('is-playing', isPlaying);
+    heroEl.classList.toggle('is-paused', isPaused);
     root.querySelector('.hifi-deck')?.classList.toggle('is-playing', isPlaying);
+    const cassEl = root.querySelector('.cass-chassis');
+    if (cassEl) cassEl.style.setProperty('--cass-vol', `${cassVolPct}%`);
     if (!isPlaying) resetTubeGlow();
     vu.setPlaying(isPlaying);
     return;
@@ -1119,14 +1370,12 @@ function renderNowPlaying(force = true) {
     const displaySub = track?.title && track.title !== rs.name ? rs.name : (rs.country || t('np.live_radio'));
     const showScandi = activeTheme === 'scandi-editorial';
     const showR2R = activeTheme === 'mcintosh-vu';
+    const showCassette = activeTheme === 'retro-tube';
     const inlineVu =
       activeTheme === 'vinyl-lounge'
         ? `<div class="vu-wrapper"><canvas id="np-vu-canvas" class="vu-canvas" aria-hidden="true"></canvas></div>`
         : '';
-    const deckVu =
-      activeTheme === 'retro-tube'
-        ? `<div class="hifi-deck ${isPlaying ? 'is-playing' : ''}">${buildVacuumTubesHtml()}<div class="hifi-vu-pane"><canvas id="np-vu-canvas" class="vu-canvas analog-vu" aria-hidden="true"></canvas></div></div>`
-        : '';
+    const deckVu = '';
     const radioEyebrow = `
       <span class="tech-badge radio-live">● ${esc(t('np.live_radio_badge'))}</span>
       ${fmt.badge ? `<span class="tech-badge ${fmt.is_hires ? 'hires' : ''}">${esc(fmt.badge)}</span>` : ''}
@@ -1135,7 +1384,7 @@ function renderNowPlaying(force = true) {
     `;
     const radioAlbumLine = [rs.country, rs.tags].filter(Boolean).join(' • ');
     root.innerHTML = `
-      <section class="np-hero ${showScandi ? 'has-scandi-streamer' : ''} ${showR2R ? 'has-r2r-deck' : ''} ${isPlaying ? 'is-playing' : ''}">
+      <section class="np-hero ${showScandi ? 'has-scandi-streamer' : ''} ${showR2R ? 'has-r2r-deck' : ''} ${showCassette ? 'has-cassette-deck' : ''} ${isPlaying ? 'is-playing' : ''} ${isPaused ? 'is-paused' : ''}">
         ${showScandi
           ? buildScandiStreamerStageHtml({
               cov: logo,
@@ -1147,6 +1396,18 @@ function renderNowPlaying(force = true) {
               coverImgId: 'np-radio-img',
               isRadio: true,
             })
+          : showCassette
+            ? buildCassetteDeckStageHtml({
+                progressRatio: 0.36,
+                elapsedSec: elap,
+                labelTitle: displayTitle,
+                labelSub: displaySub,
+                isPlaying,
+                isPaused,
+                isHiRes: Boolean(fmt.is_hires),
+                isLossless: Boolean(fmt.is_lossless !== false),
+                volumePct: cassVolPct,
+              })
           : showR2R
             ? buildR2RDeckStageHtml(0.35, elap)
             : `<div class="np-cover-stage">
@@ -1155,12 +1416,12 @@ function renderNowPlaying(force = true) {
                 </div>
               </div>`}
         <div class="np-meta">
-          ${showScandi ? '' : showR2R ? `
-            <div class="r2r-album-row">
-              <div class="r2r-mini-cover">
+          ${showScandi ? '' : (showR2R || showCassette) ? `
+            <div class="${showCassette ? 'cass-album-row' : 'r2r-album-row'}">
+              <div class="${showCassette ? 'cass-mini-cover' : 'r2r-mini-cover'}">
                 <img id="np-radio-img" src="${esc(logo)}" alt="${esc(rs.name)}">
               </div>
-              <div class="r2r-album-text">
+              <div class="${showCassette ? 'cass-album-text' : 'r2r-album-text'}">
                 <div class="np-eyebrow">
                   <span class="tech-badge radio-live">● ${esc(t('np.live_radio_badge'))}</span>
                   ${fmt.badge ? `<span class="tech-badge ${fmt.is_hires ? 'hires' : ''}">${esc(fmt.badge)}</span>` : ''}
@@ -1226,6 +1487,11 @@ function renderNowPlaying(force = true) {
     vu.setCanvas(document.getElementById('np-vu-canvas'));
     vu.setPlaying(isPlaying);
     document.getElementById('scandi-knob-play')?.addEventListener('click', () => api.toggle());
+    document.getElementById('cass-key-prev')?.addEventListener('click', () => api.prev());
+    document.getElementById('cass-key-next')?.addEventListener('click', () => api.next());
+    document.getElementById('cass-key-play')?.addEventListener('click', () => api.toggle());
+    document.getElementById('cass-key-stop')?.addEventListener('click', () => api.stop());
+    document.getElementById('cass-key-pause')?.addEventListener('click', () => api.toggle());
     document.getElementById('np-zen-btn')?.addEventListener('click', () => zen.open());
     document.getElementById('np-radio-browse')?.addEventListener('click', () => setView('radio'));
     document.getElementById('np-fav-btn')?.addEventListener('click', () => toggleCurrentFav());
@@ -1244,14 +1510,12 @@ function renderNowPlaying(force = true) {
   const showVinyl = activeTheme === 'vinyl-lounge';
   const showScandi = activeTheme === 'scandi-editorial';
   const showR2R = activeTheme === 'mcintosh-vu';
+  const showCassette = activeTheme === 'retro-tube';
   const inlineVu =
     activeTheme === 'vinyl-lounge'
       ? `<div class="vu-wrapper"><canvas id="np-vu-canvas" class="vu-canvas" aria-hidden="true"></canvas></div>`
       : '';
-  const deckVu =
-    activeTheme === 'retro-tube'
-      ? `<div class="hifi-deck">${buildVacuumTubesHtml()}<div class="hifi-vu-pane"><canvas id="np-vu-canvas" class="vu-canvas analog-vu" aria-hidden="true"></canvas></div></div>`
-      : '';
+  const deckVu = '';
 
   let npInfoCardHtml = '';
   if (track && state.trackMetaLoading) {
@@ -1330,7 +1594,7 @@ function renderNowPlaying(force = true) {
     ${isAirPlay ? `<span class="tech-badge hires">AirPlay</span>` : ''}
   `;
   root.innerHTML = `
-    <section class="np-hero ${showVinyl ? 'has-turntable' : ''} ${showScandi ? 'has-scandi-streamer' : ''} ${showR2R ? 'has-r2r-deck' : ''} ${isPlaying ? 'is-playing' : ''}">
+    <section class="np-hero ${showVinyl ? 'has-turntable' : ''} ${showScandi ? 'has-scandi-streamer' : ''} ${showR2R ? 'has-r2r-deck' : ''} ${showCassette ? 'has-cassette-deck' : ''} ${isPlaying ? 'is-playing' : ''} ${isPaused ? 'is-paused' : ''}">
       ${showVinyl
         ? buildVinylTurntableStageHtml(cov, track?.album || 'Borító', initialProg, stackForRender)
         : showScandi
@@ -1342,6 +1606,18 @@ function renderNowPlaying(force = true) {
               albumLine: trackAlbumLine,
               eyebrowHtml: scandiEyebrow,
             })
+          : showCassette
+            ? buildCassetteDeckStageHtml({
+                progressRatio: initialProg,
+                elapsedSec: elap,
+                labelTitle: track?.title || t('np.pick_music'),
+                labelSub: track?.artist || '',
+                isPlaying,
+                isPaused,
+                isHiRes: Boolean(fmt.is_hires),
+                isLossless: sig?.quality !== 'lossy',
+                volumePct: cassVolPct,
+              })
           : showR2R
             ? buildR2RDeckStageHtml(initialProg, elap)
             : `<div class="np-cover-stage">
@@ -1350,12 +1626,12 @@ function renderNowPlaying(force = true) {
                 </div>
               </div>`}
       <div class="np-meta">
-        ${showScandi ? '' : showR2R ? `
-          <div class="r2r-album-row">
-            <div class="r2r-mini-cover">
+        ${showScandi ? '' : (showR2R || showCassette) ? `
+          <div class="${showCassette ? 'cass-album-row' : 'r2r-album-row'}">
+            <div class="${showCassette ? 'cass-mini-cover' : 'r2r-mini-cover'}">
               <img src="${esc(cov)}" alt="${esc(track?.album || 'Borító')}">
             </div>
-            <div class="r2r-album-text">
+            <div class="${showCassette ? 'cass-album-text' : 'r2r-album-text'}">
               <div class="np-eyebrow">${trackEyebrow}</div>
               <h2 class="np-title">${esc(track?.title || t('np.pick_music'))}</h2>
               <div class="np-artist">${esc(track?.artist || '')}</div>
@@ -1422,6 +1698,11 @@ function renderNowPlaying(force = true) {
   if (mobSeek) bindSeekSlider(mobSeek);
 
   document.getElementById('scandi-knob-play')?.addEventListener('click', () => api.toggle());
+  document.getElementById('cass-key-prev')?.addEventListener('click', () => api.prev());
+  document.getElementById('cass-key-next')?.addEventListener('click', () => api.next());
+  document.getElementById('cass-key-play')?.addEventListener('click', () => api.toggle());
+  document.getElementById('cass-key-stop')?.addEventListener('click', () => api.stop());
+  document.getElementById('cass-key-pause')?.addEventListener('click', () => api.toggle());
   document.getElementById('np-signal-btn')?.addEventListener('click', () => openSignalPathDialog());
   document.getElementById('np-dsp-btn')?.addEventListener('click', () => openDspDialog());
   document.getElementById('np-booklet-btn')?.addEventListener('click', () => {

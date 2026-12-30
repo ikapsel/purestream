@@ -136,7 +136,7 @@ export class VUMeter {
     const w = this.canvas.clientWidth || 440;
     const defaultH =
       this.mode === 'retro-tube'
-        ? 156
+        ? 78
         : this.mode === 'mcintosh-vu'
           ? 34
           : this.mode === 'scandi-editorial'
@@ -155,18 +155,20 @@ export class VUMeter {
 
     if (this.mode === 'retro-tube') {
       this._drawAnalogTwin(ctx, w, h, {
-        frameGradTop: '#241c15',
-        frameGradBot: '#0f0c09',
-        bezelStroke: 'rgba(222, 184, 114, 0.34)',
-        dialInner: '#fff1c9',
-        dialMid: '#f2d38a',
-        dialOuter: '#c99646',
-        ink: '#241b12',
-        red: '#b92b27',
-        needle: '#261a10',
-        needleShadow: 'rgba(40, 22, 8, 0.28)',
-        pivot: '#1f1711',
+        centerGapRatio: 0.22,
+        frameGradTop: '#24272b',
+        frameGradBot: '#0f1114',
+        bezelStroke: 'rgba(215, 222, 232, 0.36)',
+        dialInner: '#fff8db',
+        dialMid: '#f6b94c',
+        dialOuter: '#cf8b36',
+        ink: '#1a140e',
+        red: '#c62822',
+        needle: '#1d140c',
+        needleShadow: 'rgba(36, 18, 4, 0.28)',
+        pivot: '#181410',
         peakLed: false,
+        lampTop: true,
       });
     } else if (this.mode === 'mcintosh-vu') {
       this._drawAnalogTwin(ctx, w, h, {
@@ -205,11 +207,13 @@ export class VUMeter {
   }
 
   _drawAnalogTwin(ctx, w, h, p) {
-    const compact = h < 68;
-    const gap = compact ? 3 : Math.max(8, Math.min(18, w * 0.03));
+    const compact = h < 54;
+    const gap = p.centerGapRatio
+      ? Math.round(w * p.centerGapRatio)
+      : (compact ? 3 : Math.max(8, Math.min(18, w * 0.03)));
     const meterW = (w - gap) / 2;
     const drawSingle = (x, y, mw, mh, level, chLabel) => {
-      const r = compact ? 2 : 8;
+      const r = compact ? 2 : (p.lampTop ? 4 : 8);
       // Outer metallic frame
       ctx.save();
       this._roundRect(ctx, x, y, mw, mh, r);
@@ -223,20 +227,29 @@ export class VUMeter {
       ctx.stroke();
 
       // Inner backlit dial face
-      const pad = compact ? 1.2 : 4;
+      const pad = compact ? 1.2 : (p.lampTop ? 2.5 : 4);
       const dx = x + pad;
       const dy = y + pad;
       const dw = mw - pad * 2;
       const dh = mh - pad * 2;
       this._roundRect(ctx, dx, dy, dw, dh, Math.max(1, r - 1));
-      const dg = ctx.createRadialGradient(
-        dx + dw * 0.5,
-        dy + dh * 0.42,
-        dw * 0.05,
-        dx + dw * 0.5,
-        dy + dh * 0.6,
-        Math.max(dw, dh) * 0.78
-      );
+      const dg = p.lampTop
+        ? ctx.createRadialGradient(
+            dx + dw * 0.5,
+            dy + dh * 0.16,
+            dw * 0.06,
+            dx + dw * 0.5,
+            dy + dh * 0.38,
+            Math.max(dw, dh) * 0.86
+          )
+        : ctx.createRadialGradient(
+            dx + dw * 0.5,
+            dy + dh * 0.42,
+            dw * 0.05,
+            dx + dw * 0.5,
+            dy + dh * 0.6,
+            Math.max(dw, dh) * 0.78
+          );
       dg.addColorStop(0, p.dialInner);
       dg.addColorStop(0.55, p.dialMid);
       dg.addColorStop(1, p.dialOuter);
@@ -305,7 +318,7 @@ export class VUMeter {
 
         // Hide crowding labels on very small meters
         if (compact || (dw < 155 && (t.label === '-7' || t.label === '+1' || t.label === '+2'))) continue;
-        const rLab = radius + 14;
+        const rLab = radius + (p.lampTop ? 10 : 14);
         ctx.fillStyle = t.red ? p.red : p.ink;
         ctx.fillText(t.label, cx + Math.cos(ang) * rLab, cy + Math.sin(ang) * rLab);
       }
@@ -313,11 +326,11 @@ export class VUMeter {
       // Captions: dB + LEFT / RIGHT (omit inside tiny Revox bay since faceplate already labels channels)
       if (!compact) {
         ctx.fillStyle = p.ink;
-        ctx.font = `700 ${Math.max(9, fontSize + 1)}px ui-sans-serif, system-ui, sans-serif`;
-        ctx.fillText('dB', cx, dy + dh * 0.56);
+        ctx.font = `700 ${Math.max(8, fontSize)}px ui-sans-serif, system-ui, sans-serif`;
+        ctx.fillText(p.lampTop ? 'VU' : 'dB', cx, dy + dh * (p.lampTop ? 0.6 : 0.56));
         ctx.globalAlpha = 0.72;
-        ctx.font = `700 ${Math.max(8, fontSize - 1)}px ui-monospace, monospace`;
-        ctx.fillText(chLabel, cx, dy + dh * 0.72);
+        ctx.font = `700 ${Math.max(7, fontSize - 1)}px ui-monospace, monospace`;
+        ctx.fillText(chLabel, cx, dy + dh * (p.lampTop ? 0.77 : 0.72));
         ctx.globalAlpha = 1;
       }
 

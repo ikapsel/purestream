@@ -61,26 +61,26 @@
   --card-min: 205px;
 }
 
-/* 1. Retro Csöves & Analóg VU (1970s AKAI Brushed Champagne-Silver + Walnut) */
+/* 1. Kazettás magnó (1970s Technics RS-263AU Cool Brushed Silver + Honey Walnut) */
 :root[data-theme="retro-tube"] {
   color-scheme: light;
-  --bg: #cdc6b8;
-  --bg-elevated: rgba(247, 244, 237, 0.58);
-  --bg-panel: #dcd6c9;
-  --bg-hover: rgba(26, 22, 18, 0.075);
-  --bg-active: rgba(154, 94, 18, 0.16);
-  --border: rgba(26, 22, 18, 0.22);
-  --border-strong: rgba(26, 22, 18, 0.36);
-  --text: #161411;
-  --text-muted: #433d35;
-  --text-subtle: #4e473d;
+  --bg: #cfd3d9;
+  --bg-elevated: rgba(248, 250, 253, 0.72);
+  --bg-panel: #dcdfe5;
+  --bg-hover: rgba(20, 23, 28, 0.075);
+  --bg-active: rgba(180, 102, 16, 0.15);
+  --border: rgba(20, 24, 30, 0.22);
+  --border-strong: rgba(20, 24, 30, 0.36);
+  --text: #14171c;
+  --text-muted: #3c424c;
+  --text-subtle: #4b525e;
   --danger: #b42d26;
-  --success: #147040;
-  --track-color: rgba(26, 22, 18, 0.24);
+  --success: #0f663a;
+  --track-color: rgba(20, 24, 30, 0.24);
   --backdrop-opacity: 0;
-  --glass-bg: rgba(210, 203, 190, 0.92);
-  --shadow: 0 16px 38px rgba(24, 18, 12, 0.22);
-  --font-display: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  --glass-bg: rgba(212, 216, 222, 0.94);
+  --shadow: 0 16px 38px rgba(18, 22, 28, 0.2);
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
 }
 
 /* 2. Fekete Üveg & Kék Analóg VU (McIntosh / Nagra Black Glass) */
@@ -181,9 +181,9 @@
 }
 
 :root[data-theme="retro-tube"][data-has-custom-bg="true"] {
-  --bg-elevated: rgba(246, 242, 234, 0.8);
-  --bg-panel: rgba(226, 220, 208, 0.88);
-  --glass-bg: rgba(218, 211, 198, 0.82);
+  --bg-elevated: rgba(244, 246, 250, 0.82);
+  --bg-panel: rgba(222, 226, 232, 0.88);
+  --glass-bg: rgba(212, 216, 222, 0.84);
   --backdrop-opacity: 0.24;
 }
 
@@ -194,6 +194,7 @@
 }
 
 :root[data-show-vu="false"] .vu-wrapper,
-:root[data-show-vu="false"] .hifi-deck {
+:root[data-show-vu="false"] .hifi-deck,
+:root[data-show-vu="false"] .cass-vu-canvas {
   display: none !important;
 }
