@@ -44,7 +44,7 @@
   <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
   <link rel="apple-touch-icon" href="/icons/icon.svg">
   <link rel="stylesheet" href="/css/themes.css?v=40">
-  <link rel="stylesheet" href="/css/app.css?v=53">
+  <link rel="stylesheet" href="/css/app.css?v=54">
 </head>
 <body>
   <div id="ambient-bg" class="ambient-bg" aria-hidden="true"></div>
@@ -265,7 +265,10 @@
     <div class="zen-vignette" aria-hidden="true"></div>
 
     <header class="zen-top">
-      <button type="button" class="zen-back-btn" id="zen-back-btn" data-i18n="zen.back">← Vissza</button>
+      <div class="zen-top-left">
+        <button type="button" class="zen-back-btn" id="zen-back-btn" data-i18n="zen.back">← Vissza</button>
+        <button type="button" class="zen-back-btn zen-album-btn" id="zen-open-album" data-i18n="np.back_to_album" hidden>Vissza az albumhoz</button>
+      </div>
       <div class="zen-controls-pill">
         <button type="button" class="zen-ctrl-btn" id="zen-prev" data-i18n-title="pb.prev" data-i18n-aria-label="pb.prev" title="Előző dal" aria-label="Előző dal">
           <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
@@ -1129,6 +1132,6 @@
 
   <div class="toast-region" id="toast-region" popover="manual" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="/js/app.js?v=53"></script>
+  <script type="module" src="/js/app.js?v=54"></script></script>
 </body>
 </html>

@@ -1788,6 +1788,14 @@ body.zen-open {
   padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0.75rem max(1rem, env(safe-area-inset-left));
 }
 
+.zen-top-left {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
 .zen-back-btn {
   display: inline-flex;
   align-items: center;
@@ -1806,6 +1814,14 @@ body.zen-open {
 
 .zen-back-btn:hover {
   background: rgba(20, 24, 32, 0.82);
+}
+
+.zen-album-btn[hidden] {
+  display: none;
+}
+
+.zen-album-btn:hover {
+  border-color: color-mix(in srgb, var(--accent) 68%, rgba(255, 255, 255, 0.25));
 }
 
 .zen-controls-pill {

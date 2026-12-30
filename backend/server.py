@@ -37,7 +37,7 @@ from .metadata import (
     build_artist_alias_map,
     find_similar_artist_pairs,
 )
-from .mpd_client import MPDClient
+from .mpd_client import MPDClient, build_format_info
 from .radio import RadioService
 from .scheduler import SchedulerService
 from .shairport import ShairportMonitor
@@ -102,6 +102,9 @@ class PureStreamHub:
             on_nightly_rescan=self._on_nightly_rescan,
         )
         self._last_logged_play_key = ""
+        self._last_played_track: dict[str, Any] | None = None
+        self._last_played_format: dict[str, Any] | None = None
+        self._last_played_loaded: bool = False
         self.playback_context: str = "album"
         self.active_playlist_id: str = ""
         self.active_playlist_name: str = ""
@@ -478,7 +481,62 @@ class PureStreamHub:
             st = await self.player.get_player_state()
         track = st.get("track")
         fav = False
+        track_ended = False
         is_radio_ctx = self.playback_context == "radio" and self.active_radio is not None
+        if st.get("source") == "mpd" and not is_radio_ctx:
+            if track and track.get("file"):
+                self._last_played_track = dict(track)
+                self._last_played_format = dict(st.get("format") or track.get("format") or {})
+            elif not track and st.get("state") == "stop":
+                if self._last_played_track is None and not self._last_played_loaded:
+                    self._last_played_loaded = True
+                    if st.get("playlist_length", 0) > 0:
+                        try:
+                            q_items = await self.player.get_queue()
+                            local_q = [
+                                q for q in q_items
+                                if q.get("file") and not str(q.get("file")).startswith(("http://", "https://"))
+                            ]
+                            if local_q:
+                                last_q = local_q[-1]
+                                self._last_played_track = dict(last_q)
+                                self._last_played_format = dict(
+                                    last_q.get("format") or build_format_info(str(last_q["file"]), "", "")
+                                )
+                        except Exception:
+                            pass
+                    if self._last_played_track is None:
+                        try:
+                            hist = await self.db.list_play_history(limit=5)
+                            for row in hist:
+                                uri = str(row.get("file_uri") or "")
+                                if uri and not uri.startswith(("http://", "https://")) and row.get("source") != "airplay":
+                                    fmt_fallback = build_format_info(uri, "", "")
+                                    self._last_played_track = {
+                                        "file": uri,
+                                        "title": row.get("title") or "",
+                                        "artist": row.get("artist") or "",
+                                        "album_artist": row.get("artist") or "",
+                                        "album": row.get("album") or "",
+                                        "date": "",
+                                        "genre": "",
+                                        "track": "",
+                                        "disc": "",
+                                        "duration": float(row.get("duration") or 0.0),
+                                        "id": None,
+                                        "pos": None,
+                                        "format": fmt_fallback,
+                                    }
+                                    self._last_played_format = fmt_fallback
+                                    break
+                        except Exception:
+                            pass
+                if self._last_played_track is not None:
+                    track = dict(self._last_played_track)
+                    st["track"] = track
+                    st["format"] = dict(self._last_played_format or track.get("format") or st.get("format") or {})
+                    st["duration"] = float(track.get("duration") or 0.0)
+                    track_ended = True
         if is_radio_ctx and st.get("source") == "mpd":
             assert self.active_radio is not None
             fav_row = await self.db.get_favorite_radio_by_url(str(self.active_radio.get("url", "")))
@@ -518,6 +576,8 @@ class PureStreamHub:
                     track["format"] = fmt
         elif track and track.get("file") and st.get("source") == "mpd":
             fav = await self.db.is_favorite(track["file"])
+        st["track_ended"] = track_ended
+        st["last_track"] = dict(self._last_played_track) if self._last_played_track else None
         st["is_favorite"] = fav
         st["bit_perfect_fixed_volume"] = self.config.bit_perfect_fixed_volume
         st["airplay_name"] = self.config.airplay_name
@@ -661,12 +721,33 @@ def create_app(config: AppConfig) -> Starlette:
         try:
             if action == "play":
                 pos = body.get("pos")
-                await hub.player.play(int(pos) if pos is not None else None)
+                if pos is None:
+                    cur_st = await hub.player.get_player_state()
+                    if (
+                        cur_st.get("state") == "stop"
+                        and cur_st.get("playlist_length", 0) == 0
+                        and hub._last_played_track
+                        and hub._last_played_track.get("file")
+                    ):
+                        await hub.player.play_track_now(str(hub._last_played_track["file"]))
+                    else:
+                        await hub.player.play(None)
+                else:
+                    await hub.player.play(int(pos))
             elif action == "pause":
                 paused = body.get("paused")
                 await hub.player.pause(None if paused is None else bool(paused))
             elif action == "toggle":
-                await hub.player.toggle()
+                cur_st = await hub.player.get_player_state()
+                if (
+                    cur_st.get("state") == "stop"
+                    and cur_st.get("playlist_length", 0) == 0
+                    and hub._last_played_track
+                    and hub._last_played_track.get("file")
+                ):
+                    await hub.player.play_track_now(str(hub._last_played_track["file"]))
+                else:
+                    await hub.player.toggle()
             elif action == "stop":
                 await hub.player.stop_playback()
             elif action == "next":

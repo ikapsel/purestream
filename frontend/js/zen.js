@@ -100,6 +100,7 @@ export class ZenModeController {
     this.iconPlayEl = document.getElementById('zen-icon-play');
     this.iconPauseEl = document.getElementById('zen-icon-pause');
     this.fitBtnEl = document.getElementById('zen-fit-btn');
+    this.albumBtnEl = document.getElementById('zen-open-album');
 
     this.openState = false;
     this.fitContain = true;
@@ -266,14 +267,24 @@ export class ZenModeController {
     if (this.trackLabelEl) {
       this.trackLabelEl.textContent = tr ? `${tr.artist || ''} — ${tr.title || ''}` : t('zen.no_track');
     }
+    if (this.albumBtnEl) {
+      this.albumBtnEl.hidden = Boolean(this.isLive || playerState?.source === 'airplay' || !tr?.album);
+    }
     this.iconPlayEl?.toggleAttribute('hidden', this.isPlaying);
     this.iconPauseEl?.toggleAttribute('hidden', !this.isPlaying);
 
+    const isEnded = Boolean(playerState?.track_ended || (playerState?.state === 'stop' && tr && !this.isLive));
     this.fallbackInfo = this._buildFallbackText(playerState, albumMeta, artistMeta);
-    if (!this.parsedLrc.length && !this.plainText) {
-      this._renderMarquee(this.fallbackInfo);
-    } else if (this.parsedLrc.length && prevKey !== nextKey) {
-      // Refresh intro label for new track if LRC is already active
+    if (isEnded) {
+      if (this.mode !== 'marquee' || this.trackEl?.dataset.marqueeText !== this.fallbackInfo) {
+        this._renderMarquee(this.fallbackInfo);
+      }
+    } else if (!this.parsedLrc.length && !this.plainText) {
+      if (this.mode !== 'marquee' || this.trackEl?.dataset.marqueeText !== this.fallbackInfo) {
+        this._renderMarquee(this.fallbackInfo);
+      }
+    } else if (this.parsedLrc.length && (prevKey !== nextKey || (this.isPlaying && this.mode === 'marquee'))) {
+      // Refresh intro label for new track or restore LRC when playback resumes
       this._renderLrc(this.parsedLrc);
     }
     if (this.openState && this.mode === 'marquee') {
@@ -379,6 +390,7 @@ export class ZenModeController {
     this.trackEl.replaceChildren();
 
     const clean = (text || t('zen.default_msg')).trim();
+    this.trackEl.dataset.marqueeText = text || '';
     const copy1 = document.createElement('span');
     copy1.className = 'zen-marquee-copy';
     copy1.textContent = `${clean}     •     `;

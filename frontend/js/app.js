@@ -29,7 +29,7 @@ import {
 } from './themes.js?v=40';
 import { VUMeter } from './vu.js?v=52';
 import { PrecisionSyncClient } from './ws.js?v=33';
-import { ZenModeController } from './zen.js?v=23';
+import { ZenModeController } from './zen.js?v=24';
 
 const COMPILATIONS_KEY = '__compilations__';
 const ALPHA_INDEX_ORDER = [
@@ -64,6 +64,7 @@ const state = {
   view: 'now-playing',
   sideTab: 'queue',
   player: null,
+  lastPlayedTrack: null,
   queue: [],
   albums: [],
   albumsCache: null,
@@ -358,6 +359,24 @@ function updateSeekDisplays(elapsed, duration) {
 }
 
 function handlePlayerState(data) {
+  const isAirPlayRaw = data.source === 'airplay';
+  const isRadioRaw = !isAirPlayRaw && data.playback_context === 'radio' && Boolean(data.radio_station);
+  if (!isRadioRaw && !isAirPlayRaw) {
+    if (data.track?.file) {
+      state.lastPlayedTrack = data.track;
+    } else if (data.state === 'stop') {
+      const fallbackTrack = data.last_track || state.lastPlayedTrack;
+      if (fallbackTrack) {
+        data = {
+          ...data,
+          track: fallbackTrack,
+          format: data.format?.codec ? data.format : (fallbackTrack.format || data.format),
+          duration: data.duration || fallbackTrack.duration || 0,
+          track_ended: true,
+        };
+      }
+    }
+  }
   state.player = data;
   const isAirPlay = data.source === 'airplay';
   const isRadio = !isAirPlay && data.playback_context === 'radio' && Boolean(data.radio_station);
@@ -1169,6 +1188,41 @@ function buildScandiStreamerStageHtml({
   `;
 }
 
+function openAlbumForTrack(track) {
+  if (!track?.album) return;
+  let targetArtist = track.album_artist || track.artist || '';
+  let targetAlbum = track.album;
+  const trackFile = String(track.file || '');
+  const trackDir = trackFile.includes('/') ? trackFile.slice(0, trackFile.lastIndexOf('/')).toLowerCase() : '';
+  const cacheList = state.albumsCache || state.albums || [];
+  if (cacheList.length) {
+    const exact = cacheList.find(
+      (a) =>
+        String(a.album || '').toLowerCase() === targetAlbum.toLowerCase() &&
+        String(a.artist || '').toLowerCase() === targetArtist.toLowerCase()
+    );
+    const byFolder = !exact && trackDir
+      ? cacheList.find((a) => {
+          const cf = String(a.cover_file || '').toLowerCase();
+          const adir = cf.includes('/') ? cf.slice(0, cf.lastIndexOf('/')) : '';
+          if (!adir) return false;
+          const parentA = adir.includes('/') ? adir.slice(0, adir.lastIndexOf('/')) : adir;
+          const parentT = trackDir.includes('/') ? trackDir.slice(0, trackDir.lastIndexOf('/')) : trackDir;
+          return adir === trackDir || (parentA && parentA === parentT && String(a.artist || '').toLowerCase() === targetArtist.toLowerCase());
+        })
+      : null;
+    const hit = exact || byFolder;
+    if (hit) {
+      targetArtist = hit.artist;
+      targetAlbum = hit.album;
+    }
+  }
+  if (zen.isOpen()) zen.close();
+  state.selectedAlbum = { artist: targetArtist, album: targetAlbum };
+  state.albumBackContext = null;
+  setView('album-detail', targetAlbum);
+}
+
 function renderNowPlaying(force = true) {
   const root = el('view-root');
   const d = state.player;
@@ -1563,37 +1617,7 @@ function renderNowPlaying(force = true) {
   });
   document.getElementById('np-zen-btn')?.addEventListener('click', () => zen.open());
   document.getElementById('np-open-album')?.addEventListener('click', () => {
-    if (!track?.album) return;
-    let targetArtist = track.album_artist || track.artist || '';
-    let targetAlbum = track.album;
-    const trackFile = String(track.file || '');
-    const trackDir = trackFile.includes('/') ? trackFile.slice(0, trackFile.lastIndexOf('/')).toLowerCase() : '';
-    const cacheList = state.albumsCache || state.albums || [];
-    if (cacheList.length) {
-      const exact = cacheList.find(
-        (a) =>
-          String(a.album || '').toLowerCase() === targetAlbum.toLowerCase() &&
-          String(a.artist || '').toLowerCase() === targetArtist.toLowerCase()
-      );
-      const byFolder = !exact && trackDir
-        ? cacheList.find((a) => {
-            const cf = String(a.cover_file || '').toLowerCase();
-            const adir = cf.includes('/') ? cf.slice(0, cf.lastIndexOf('/')) : '';
-            if (!adir) return false;
-            const parentA = adir.includes('/') ? adir.slice(0, adir.lastIndexOf('/')) : adir;
-            const parentT = trackDir.includes('/') ? trackDir.slice(0, trackDir.lastIndexOf('/')) : trackDir;
-            return adir === trackDir || (parentA && parentA === parentT && String(a.artist || '').toLowerCase() === targetArtist.toLowerCase());
-          })
-        : null;
-      const hit = exact || byFolder;
-      if (hit) {
-        targetArtist = hit.artist;
-        targetAlbum = hit.album;
-      }
-    }
-    state.selectedAlbum = { artist: targetArtist, album: targetAlbum };
-    state.albumBackContext = null;
-    setView('album-detail', targetAlbum);
+    openAlbumForTrack(track || state.player?.last_track || state.lastPlayedTrack);
   });
   document.getElementById('np-add-playlist')?.addEventListener('click', () => {
     if (track) openAddToPlaylistDialog(track);
@@ -5794,6 +5818,9 @@ function init() {
   el('btn-rescan-cue').addEventListener('click', () => openCueDialog());
   el('btn-zen-mode').addEventListener('click', () => zen.open());
   el('zen-back-btn').addEventListener('click', () => zen.close());
+  el('zen-open-album')?.addEventListener('click', () => {
+    openAlbumForTrack(state.player?.track || state.player?.last_track || state.lastPlayedTrack);
+  });
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape' && zen.isOpen() && !document.querySelector('dialog[open]')) {
       zen.close();
