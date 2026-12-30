@@ -2502,15 +2502,20 @@ async function renderArtistsView() {
     }
   };
 
+  let dragging = false;
+  let pointerHandledClick = false;
   rail.addEventListener('click', (ev) => {
     const link = ev.target.closest('a[data-alpha-jump]');
     if (!link) return;
     ev.preventDefault();
+    if (pointerHandledClick) {
+      pointerHandledClick = false;
+      return;
+    }
     lastJumped = '';
     jumpToLetter(link.dataset.alphaJump, false);
   });
 
-  let dragging = false;
   const scrubFromClientY = (clientY) => {
     const rect = rail.getBoundingClientRect();
     const clampedY = Math.max(rect.top + 2, Math.min(rect.bottom - 2, clientY));
@@ -2522,6 +2527,7 @@ async function renderArtistsView() {
   rail.addEventListener('pointerdown', (ev) => {
     if (ev.button && ev.button !== 0) return;
     dragging = true;
+    pointerHandledClick = true;
     lastJumped = '';
     try { rail.setPointerCapture(ev.pointerId); } catch {}
     scrubFromClientY(ev.clientY);

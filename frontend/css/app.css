@@ -5093,6 +5093,11 @@ body.zen-open {
   }
 }
 
+.artists-main-col .list-stack > .list-row:nth-child(n + 25) {
+  content-visibility: visible;
+  contain: layout style;
+}
+
 /* Apple-style A-Z Alphabet Index Scrubber (Artists View) */
 .artists-layout {
   display: grid;
@@ -5111,6 +5116,7 @@ body.zen-open {
 
 .artist-alpha-section {
   scroll-margin-top: 0.5rem;
+  contain: layout style;
 }
 
 .artists-main-col [data-artist] {
@@ -5129,17 +5135,6 @@ body.zen-open {
   100% {
     background: transparent;
     border-color: transparent;
-  }
-}
-
-.artist-alpha-section:nth-child(n + 5) {
-  content-visibility: auto;
-  contain-intrinsic-size: auto none auto 280px;
-}
-
-@supports not (content-visibility: auto) {
-  .artist-alpha-section:nth-child(n + 5) {
-    contain: layout style paint;
   }
 }
 
