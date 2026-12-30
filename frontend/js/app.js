@@ -27,7 +27,7 @@ import {
   normalizeThemeId,
   syncSliderVars,
 } from './themes.js?v=40';
-import { VUMeter } from './vu.js?v=51';
+import { VUMeter } from './vu.js?v=52';
 import { PrecisionSyncClient } from './ws.js?v=33';
 import { ZenModeController } from './zen.js?v=23';
 
@@ -326,7 +326,7 @@ function updateSeekDisplays(elapsed, duration) {
     }
 
     // Update Technics RS-263AU Cassette Deck counter & dynamic tape pack diameters
-    const cassChassis = document.querySelector('.cass-chassis');
+    const cassChassis = document.querySelector('.cass-photo-chassis');
     if (cassChassis) {
       const cntEl = document.getElementById('cass-counter');
       if (cntEl) {
@@ -418,7 +418,7 @@ function handlePlayerState(data) {
   }
   const deckEl = document.querySelector('.hifi-deck');
   if (deckEl) deckEl.classList.toggle('is-playing', isPlaying);
-  const cassEl = document.querySelector('.cass-chassis');
+  const cassEl = document.querySelector('.cass-photo-chassis');
   if (cassEl) {
     const volPct = (data.bit_perfect_fixed_volume || data.volume_available === false)
       ? 68
@@ -1033,30 +1033,6 @@ function buildVacuumTubesHtml() {
   `;
 }
 
-function buildCassetteSpoolSvg() {
-  return `
-    <svg class="cass-spool-svg" viewBox="0 0 100 100" aria-hidden="true">
-      <circle cx="50" cy="50" r="46" fill="#e9e4d9" stroke="#2c2a26" stroke-width="2.4"/>
-      <circle cx="50" cy="50" r="41" fill="none" stroke="#b9b2a4" stroke-width="1.4"/>
-      <path d="M50 11 A39 39 0 0 1 82.8 31 L67.8 39.6 A22 22 0 0 0 50 28 Z" fill="#181716"/>
-      <path d="M84.4 68.2 A39 39 0 0 1 51.2 88.9 L50.8 71.9 A22 22 0 0 0 69.2 60.4 Z" fill="#181716"/>
-      <path d="M16.2 69 A39 39 0 0 1 16.5 31.8 L31.2 40.3 A22 22 0 0 0 31.2 60.4 Z" fill="#181716"/>
-      <circle cx="50" cy="50" r="24" fill="#ebe6dc" stroke="#6f6a60" stroke-width="1.6"/>
-      <circle cx="50" cy="50" r="18" fill="#1b1917"/>
-      <g fill="#f3efe6">
-        <rect x="46.8" y="31.5" width="6.4" height="6.8" rx="1"/>
-        <rect x="46.8" y="31.5" width="6.4" height="6.8" rx="1" transform="rotate(60 50 50)"/>
-        <rect x="46.8" y="31.5" width="6.4" height="6.8" rx="1" transform="rotate(120 50 50)"/>
-        <rect x="46.8" y="31.5" width="6.4" height="6.8" rx="1" transform="rotate(180 50 50)"/>
-        <rect x="46.8" y="31.5" width="6.4" height="6.8" rx="1" transform="rotate(240 50 50)"/>
-        <rect x="46.8" y="31.5" width="6.4" height="6.8" rx="1" transform="rotate(300 50 50)"/>
-      </g>
-      <circle cx="50" cy="50" r="8.2" fill="#2a2d33" stroke="#9ea4ae" stroke-width="1.6"/>
-      <circle cx="48.6" cy="48.4" r="2.6" fill="#d9dfe8"/>
-    </svg>
-  `;
-}
-
 function buildCassetteDeckStageHtml({
   progressRatio = 0.18,
   elapsedSec = 0,
@@ -1074,176 +1050,51 @@ function buildCassetteDeckStageHtml({
   const vol = Math.max(8, Math.min(96, Math.round(Number(volumePct) || 68)));
   const digits = String(Math.max(0, Math.floor(Number(elapsedSec) || 0)) % 1000).padStart(3, '0');
   const rawLabel = [labelSub, labelTitle].filter(Boolean).join(' — ');
-  const labelText = rawLabel.length > 44 ? `${rawLabel.slice(0, 43)}…` : rawLabel;
+  const labelText = rawLabel.length > 36 ? `${rawLabel.slice(0, 35)}…` : rawLabel;
   return `
     <div class="cass-deck-stage">
-      <div class="cass-cabinet">
-        <div class="cass-chassis" style="--cass-tape-l:${tapeL};--cass-tape-r:${tapeR};--cass-vol:${vol}%">
-          <div class="cass-top-bridge">
-            <div class="cass-brand-group">
-              <div class="cass-brand-badge">
-                <div class="cass-brand-row">
-                  <span class="cass-brand-mark" aria-hidden="true"></span>
-                  <span class="cass-brand-name">PureStream</span>
-                </div>
-                <div class="cass-dolby-mark"><span>&#x25A3;</span> DOLBY SYSTEM</div>
-              </div>
-              <div class="cass-lamps" aria-hidden="true">
-                <div class="cass-lamp lamp-red ${isHiRes || isPlaying ? 'is-lit' : ''}"><span>REC</span></div>
-                <div class="cass-lamp lamp-yellow ${isPlaying ? 'is-lit' : ''}"><span>DOLBY</span></div>
-                <div class="cass-lamp lamp-blue ${isLossless ? 'is-lit' : ''}"><span>CrO<sub>2</sub></span></div>
-              </div>
-            </div>
-            <div class="cass-vu-bay">
-              <canvas id="np-vu-canvas" class="vu-canvas cass-vu-canvas" aria-hidden="true"></canvas>
-              <div class="cass-peak-check" aria-hidden="true">
-                <span class="cass-pk-title">PEAK CHECK</span>
-                <span class="cass-pk-knob"></span>
-                <span class="cass-pk-scale">L — LEVEL — R</span>
-              </div>
-              <div class="cass-vu-glass" aria-hidden="true"></div>
-            </div>
-          </div>
+      <div class="cass-photo-chassis" style="--cass-tape-l:${tapeL};--cass-tape-r:${tapeR};--cass-vol:${vol}%">
+        <span class="cass-lamp-bloom lamp-red ${isHiRes || isPlaying ? 'is-lit' : ''}" aria-hidden="true"></span>
+        <span class="cass-lamp-bloom lamp-yellow ${isPlaying ? 'is-lit' : ''}" aria-hidden="true"></span>
+        <span class="cass-lamp-bloom lamp-blue ${isLossless ? 'is-lit' : ''}" aria-hidden="true"></span>
 
-          <div class="cass-mid-deck">
-            <div class="cass-door">
-              <div class="cass-door-etch">STEREO CASSETTE DECK RS-263AU</div>
-              <div class="cass-window">
-                <div class="cass-shell">
-                  <div class="cass-label-strip">
-                    <span class="cass-label-side">SIDE A • C-90</span>
-                    <span class="cass-label-text">${esc(labelText || 'PureStream Studio Tape')}</span>
-                  </div>
-                  <div class="cass-reel-bay">
-                    <div class="cass-reel-wrap cass-reel-left" aria-hidden="true">
-                      <div class="cass-tape-pack"></div>
-                      <div class="cass-hub-rotator">${buildCassetteSpoolSvg()}</div>
-                    </div>
-                    <div class="cass-window-scale" aria-hidden="true">
-                      <span>100</span>
-                      <span>50</span>
-                      <span>0</span>
-                    </div>
-                    <div class="cass-reel-wrap cass-reel-right" aria-hidden="true">
-                      <div class="cass-tape-pack"></div>
-                      <div class="cass-hub-rotator">${buildCassetteSpoolSvg()}</div>
-                    </div>
-                    <div class="cass-tape-path" aria-hidden="true">
-                      <span class="cass-roller"></span>
-                      <span class="cass-tape-ribbon"></span>
-                      <span class="cass-roller"></span>
-                    </div>
-                  </div>
-                </div>
-                <div class="cass-window-glare" aria-hidden="true"></div>
-              </div>
-              <div class="cass-door-etch cass-door-etch-bot">SUPER PERMALLOY HEAD</div>
-            </div>
-
-            <div class="cass-ctrl-panel">
-              <div class="cass-ctrl-left">
-                <div class="cass-counter-block">
-                  <span class="cass-ctrl-lbl">MEMORY REWIND</span>
-                  <div class="cass-counter-row">
-                    <div class="cass-counter" id="cass-counter" aria-hidden="true">${digits}</div>
-                    <span class="cass-counter-btn" aria-hidden="true"></span>
-                  </div>
-                </div>
-                <div class="cass-toggles" aria-hidden="true">
-                  <div class="cass-toggle-col">
-                    <span class="cass-tg-lbl">DOLBY NR<br>IN</span>
-                    <span class="cass-toggle-bat tip-yellow"></span>
-                    <span class="cass-tg-lbl">OUT</span>
-                  </div>
-                  <div class="cass-toggle-col">
-                    <span class="cass-tg-lbl">TAPE SELECT<br>CrO<sub>2</sub></span>
-                    <span class="cass-toggle-bat tip-blue"></span>
-                    <span class="cass-tg-lbl">NORMAL</span>
-                  </div>
-                  <div class="cass-toggle-col">
-                    <span class="cass-tg-lbl">MEMORY<br>ON</span>
-                    <span class="cass-toggle-bat tip-silver"></span>
-                    <span class="cass-tg-lbl">OFF</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="cass-faders-block" aria-hidden="true">
-                <span class="cass-ctrl-lbl">RECORD LEVEL</span>
-                <div class="cass-faders-grid">
-                  <span class="cass-fader-mark mark-top">MAX</span>
-                  <div class="cass-fader-track">
-                    <span class="cass-fader-cap"></span>
-                  </div>
-                  <div class="cass-fader-track">
-                    <span class="cass-fader-cap"></span>
-                  </div>
-                  <span class="cass-fader-mark mark-bot">MIN</span>
-                </div>
-                <div class="cass-fader-chs">
-                  <span>LEFT</span>
-                  <span>RIGHT</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="cass-bottom-transport">
-            <div class="cass-piano-wrap">
-              <div class="cass-key-legends" aria-hidden="true">
-                <span>REC</span>
-                <span>REW</span>
-                <span>FF</span>
-                <span>PLAY</span>
-                <span>STOP</span>
-                <span>EJECT</span>
-              </div>
-              <div class="cass-piano-keys">
-                <span class="cass-key cass-key-dec key-rec" aria-hidden="true"></span>
-                <button type="button" class="cass-key" id="cass-key-prev" title="${esc(t('pb.prev'))}" aria-label="${esc(t('pb.prev'))}"></button>
-                <button type="button" class="cass-key" id="cass-key-next" title="${esc(t('pb.next'))}" aria-label="${esc(t('pb.next'))}"></button>
-                <button type="button" class="cass-key cass-key-play ${isPlaying ? 'is-latched' : ''}" id="cass-key-play" title="${esc(t('pb.toggle'))}" aria-label="${esc(t('pb.toggle'))}"></button>
-                <button type="button" class="cass-key" id="cass-key-stop" title="${esc(t('pb.stop'))}" aria-label="${esc(t('pb.stop'))}"></button>
-                <span class="cass-key cass-key-dec key-eject" aria-hidden="true"></span>
-              </div>
-            </div>
-
-            <div class="cass-pause-group">
-              <span class="cass-key-lbl">PAUSE</span>
-              <button type="button" class="cass-pause-btn ${isPaused ? 'is-latched' : ''}" id="cass-key-pause" title="${esc(t('pb.toggle'))}" aria-label="${esc(t('pb.toggle'))}"></button>
-            </div>
-
-            <div class="cass-power-group" aria-hidden="true">
-              <div class="cass-power-frame">
-                <div class="cass-power-labels">
-                  <span class="cass-pwr-dot ${isPlaying || isPaused ? 'is-on' : ''}"></span>
-                  <span>OFF &nbsp; ON</span>
-                </div>
-                <div class="cass-power-row">
-                  <span class="cass-power-txt">POWER</span>
-                  <span class="cass-power-cap"></span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="cass-wood-apron" aria-hidden="true">
-            <div class="cass-jacks-plate">
-              <div class="cass-jack-item">
-                <span>PHONES</span>
-                <span class="cass-jack-ring"></span>
-              </div>
-              <div class="cass-jack-item">
-                <span>L</span>
-                <span class="cass-jack-ring"></span>
-              </div>
-              <div class="cass-jack-item">
-                <span>R</span>
-                <span class="cass-jack-ring"></span>
-              </div>
-            </div>
-          </div>
+        <div class="cass-vu-overlay">
+          <canvas id="np-vu-canvas" class="vu-canvas cass-vu-canvas" aria-hidden="true"></canvas>
         </div>
+
+        <div class="cass-window-overlay">
+          <div class="cass-label-strip" aria-hidden="true">
+            <span class="cass-label-side">C-90</span>
+            <span class="cass-label-text">${esc(labelText || 'PureStream')}</span>
+          </div>
+          <div class="cass-reel-wrap cass-reel-left" aria-hidden="true">
+            <div class="cass-tape-pack"></div>
+            <img class="cass-spool-img" src="/img/cassette-spool.png" alt="">
+            <div class="cass-reel-sheen"></div>
+          </div>
+          <div class="cass-window-scale" aria-hidden="true">
+            <span>100</span>
+            <span>50</span>
+            <span>0</span>
+          </div>
+          <div class="cass-reel-wrap cass-reel-right" aria-hidden="true">
+            <div class="cass-tape-pack"></div>
+            <img class="cass-spool-img" src="/img/cassette-spool.png" alt="">
+            <div class="cass-reel-sheen"></div>
+          </div>
+          <div class="cass-tape-ribbon" aria-hidden="true"></div>
+          <div class="cass-window-glare" aria-hidden="true"></div>
+        </div>
+
+        <div class="cass-counter" id="cass-counter" aria-hidden="true">${digits}</div>
+
+        <button type="button" class="cass-hitbox cass-hit-rew" id="cass-key-prev" title="${esc(t('pb.prev'))}" aria-label="${esc(t('pb.prev'))}"></button>
+        <button type="button" class="cass-hitbox cass-hit-ff" id="cass-key-next" title="${esc(t('pb.next'))}" aria-label="${esc(t('pb.next'))}"></button>
+        <button type="button" class="cass-hitbox cass-hit-play ${isPlaying ? 'is-latched' : ''}" id="cass-key-play" title="${esc(t('pb.toggle'))}" aria-label="${esc(t('pb.toggle'))}"></button>
+        <button type="button" class="cass-hitbox cass-hit-stop" id="cass-key-stop" title="${esc(t('pb.stop'))}" aria-label="${esc(t('pb.stop'))}"></button>
+        <button type="button" class="cass-hitbox cass-hit-pause ${isPaused ? 'is-latched' : ''}" id="cass-key-pause" title="${esc(t('pb.toggle'))}" aria-label="${esc(t('pb.toggle'))}"></button>
+
+        <div class="cass-metal-glint" aria-hidden="true"></div>
       </div>
     </div>
   `;
@@ -1355,7 +1206,7 @@ function renderNowPlaying(force = true) {
     heroEl.classList.toggle('is-playing', isPlaying);
     heroEl.classList.toggle('is-paused', isPaused);
     root.querySelector('.hifi-deck')?.classList.toggle('is-playing', isPlaying);
-    const cassEl = root.querySelector('.cass-chassis');
+    const cassEl = root.querySelector('.cass-photo-chassis');
     if (cassEl) cassEl.style.setProperty('--cass-vol', `${cassVolPct}%`);
     if (!isPlaying) resetTubeGlow();
     vu.setPlaying(isPlaying);

@@ -155,16 +155,17 @@ export class VUMeter {
 
     if (this.mode === 'retro-tube') {
       this._drawAnalogTwin(ctx, w, h, {
-        centerGapRatio: 0.22,
+        centerGapRatio: 0.3151,
+        borderless: true,
         frameGradTop: '#24272b',
         frameGradBot: '#0f1114',
         bezelStroke: 'rgba(215, 222, 232, 0.36)',
-        dialInner: '#fff8db',
-        dialMid: '#f6b94c',
-        dialOuter: '#cf8b36',
-        ink: '#1a140e',
-        red: '#c62822',
-        needle: '#1d140c',
+        dialInner: '#fff7d4',
+        dialMid: '#f4b550',
+        dialOuter: '#d39342',
+        ink: '#1f160e',
+        red: '#c02820',
+        needle: '#1c120a',
         needleShadow: 'rgba(36, 18, 4, 0.28)',
         pivot: '#181410',
         peakLed: false,
@@ -207,32 +208,34 @@ export class VUMeter {
   }
 
   _drawAnalogTwin(ctx, w, h, p) {
-    const compact = h < 54;
+    const compact = p.borderless ? h < 42 : h < 54;
     const gap = p.centerGapRatio
       ? Math.round(w * p.centerGapRatio)
       : (compact ? 3 : Math.max(8, Math.min(18, w * 0.03)));
     const meterW = (w - gap) / 2;
     const drawSingle = (x, y, mw, mh, level, chLabel) => {
-      const r = compact ? 2 : (p.lampTop ? 4 : 8);
-      // Outer metallic frame
+      const r = p.borderless ? 2 : (compact ? 2 : (p.lampTop ? 4 : 8));
+      // Outer metallic frame (skipped when embedded borderless inside photographed chrome bezel)
       ctx.save();
-      this._roundRect(ctx, x, y, mw, mh, r);
-      const fg = ctx.createLinearGradient(x, y, x, y + mh);
-      fg.addColorStop(0, p.frameGradTop);
-      fg.addColorStop(1, p.frameGradBot);
-      ctx.fillStyle = fg;
-      ctx.fill();
-      ctx.lineWidth = compact ? 0.8 : 1.25;
-      ctx.strokeStyle = p.bezelStroke;
-      ctx.stroke();
+      if (!p.borderless) {
+        this._roundRect(ctx, x, y, mw, mh, r);
+        const fg = ctx.createLinearGradient(x, y, x, y + mh);
+        fg.addColorStop(0, p.frameGradTop);
+        fg.addColorStop(1, p.frameGradBot);
+        ctx.fillStyle = fg;
+        ctx.fill();
+        ctx.lineWidth = compact ? 0.8 : 1.25;
+        ctx.strokeStyle = p.bezelStroke;
+        ctx.stroke();
+      }
 
       // Inner backlit dial face
-      const pad = compact ? 1.2 : (p.lampTop ? 2.5 : 4);
+      const pad = p.borderless ? 0 : (compact ? 1.2 : (p.lampTop ? 2.5 : 4));
       const dx = x + pad;
       const dy = y + pad;
       const dw = mw - pad * 2;
       const dh = mh - pad * 2;
-      this._roundRect(ctx, dx, dy, dw, dh, Math.max(1, r - 1));
+      this._roundRect(ctx, dx, dy, dw, dh, Math.max(1, r - (p.borderless ? 0 : 1)));
       const dg = p.lampTop
         ? ctx.createRadialGradient(
             dx + dw * 0.5,
@@ -256,6 +259,20 @@ export class VUMeter {
       ctx.fillStyle = dg;
       ctx.fill();
       ctx.clip();
+
+      if (p.borderless) {
+        // Subtle recessed perimeter shadows so dial sits behind photographed chrome glass frame
+        const psL = ctx.createLinearGradient(dx, dy, dx + 6, dy);
+        psL.addColorStop(0, 'rgba(0,0,0,0.28)');
+        psL.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = psL;
+        ctx.fillRect(dx, dy, 6, dh);
+        const psR = ctx.createLinearGradient(dx + dw - 6, dy, dx + dw, dy);
+        psR.addColorStop(0, 'rgba(0,0,0,0)');
+        psR.addColorStop(1, 'rgba(0,0,0,0.26)');
+        ctx.fillStyle = psR;
+        ctx.fillRect(dx + dw - 6, dy, 6, dh);
+      }
 
       // Subtle inner top shadow for depth
       const shH = compact ? Math.min(6, dh * 0.25) : 18;
@@ -317,20 +334,20 @@ export class VUMeter {
         ctx.stroke();
 
         // Hide crowding labels on very small meters
-        if (compact || (dw < 155 && (t.label === '-7' || t.label === '+1' || t.label === '+2'))) continue;
-        const rLab = radius + (p.lampTop ? 10 : 14);
+        if (compact || (dw < 85) || (dw < 155 && (t.label === '-7' || t.label === '-5' || t.label === '+1' || t.label === '+2'))) continue;
+        const rLab = radius + (p.lampTop ? 9 : 14);
         ctx.fillStyle = t.red ? p.red : p.ink;
         ctx.fillText(t.label, cx + Math.cos(ang) * rLab, cy + Math.sin(ang) * rLab);
       }
 
       // Captions: dB + LEFT / RIGHT (omit inside tiny Revox bay since faceplate already labels channels)
-      if (!compact) {
+      if (!compact && (!p.borderless || dh >= 46)) {
         ctx.fillStyle = p.ink;
-        ctx.font = `700 ${Math.max(8, fontSize)}px ui-sans-serif, system-ui, sans-serif`;
-        ctx.fillText(p.lampTop ? 'VU' : 'dB', cx, dy + dh * (p.lampTop ? 0.6 : 0.56));
+        ctx.font = `700 ${Math.max(7, fontSize)}px ui-sans-serif, system-ui, sans-serif`;
+        ctx.fillText(p.lampTop ? 'VU' : 'dB', cx, dy + dh * (p.lampTop ? 0.62 : 0.56));
         ctx.globalAlpha = 0.72;
-        ctx.font = `700 ${Math.max(7, fontSize - 1)}px ui-monospace, monospace`;
-        ctx.fillText(chLabel, cx, dy + dh * (p.lampTop ? 0.77 : 0.72));
+        ctx.font = `700 ${Math.max(6, fontSize - 1)}px ui-monospace, monospace`;
+        ctx.fillText(chLabel, cx, dy + dh * (p.lampTop ? 0.8 : 0.72));
         ctx.globalAlpha = 1;
       }
 
@@ -394,7 +411,7 @@ export class VUMeter {
       ctx.restore();
     };
 
-    const yPad = compact ? 0 : 2;
+    const yPad = p.borderless ? 0 : (compact ? 0 : 2);
     drawSingle(0, yPad, meterW, h - yPad * 2, this.levelL, 'LEFT');
     drawSingle(meterW + gap, yPad, meterW, h - yPad * 2, this.levelR, 'RIGHT');
   }

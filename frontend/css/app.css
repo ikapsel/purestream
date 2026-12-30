@@ -2417,12 +2417,13 @@ body.zen-open {
       transparent 4px
     ),
     linear-gradient(
-      118deg,
-      rgba(255, 255, 255, 0.4) 0%,
-      rgba(255, 255, 255, 0.06) 28%,
-      rgba(30, 36, 44, 0.07) 54%,
-      rgba(255, 255, 255, 0.26) 78%,
-      rgba(26, 32, 40, 0.08) 100%
+      116deg,
+      rgba(255, 255, 255, 0.5) 0%,
+      rgba(255, 255, 255, 0.08) 22%,
+      rgba(30, 36, 44, 0.08) 44%,
+      rgba(255, 255, 255, 0.44) 62%,
+      rgba(255, 255, 255, 0.08) 76%,
+      rgba(26, 32, 40, 0.1) 100%
     ),
     linear-gradient(180deg, #e2e5ea 0%, #cfd3d9 52%, #bfc5cd 100%);
 }
@@ -2598,171 +2599,79 @@ body.zen-open {
   color: #14110b;
 }
 
-/* --- 1970s Technics RS-263AU Stereo Cassette Deck Hero --- */
+/* --- 1970s Technics RS-263AU Photorealistic Stereo Cassette Deck --- */
 :root[data-theme="retro-tube"] .np-hero.has-cassette-deck {
   grid-template-columns: 1fr;
   gap: 1.25rem;
-  max-width: 940px;
+  max-width: 960px;
 }
 
 .cass-deck-stage {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-}
-
-.cass-cabinet {
-  width: 100%;
-  padding: 0 12px 10px;
-  border-radius: 10px 10px 12px 12px;
-  background:
-    linear-gradient(180deg, rgba(255, 232, 198, 0.12) 0%, rgba(0, 0, 0, 0.18) 100%),
-    url("/img/technics-walnut-v.jpg") center / cover repeat-y #7d4e26;
-  box-shadow:
-    0 24px 54px rgba(18, 20, 24, 0.38),
-    0 2px 0 rgba(255, 255, 255, 0.6),
-    inset 0 1px 0 rgba(255, 232, 194, 0.42),
-    inset 0 -3px 8px rgba(0, 0, 0, 0.45);
-}
-
-.cass-chassis {
-  border-radius: 4px 4px 6px 6px;
-  overflow: hidden;
-  border-inline: 3px solid #d9dde4;
-  border-top: 2px solid #eef0f4;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
-  background: #cfd3d9;
-}
-
-/* Tier 1: Matte Crinkle-Black Angled Meter Bridge */
-.cass-top-bridge {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 46%);
-  gap: clamp(0.65rem, 2vw, 1.35rem);
-  align-items: center;
-  padding: 0.72rem clamp(0.75rem, 2vw, 1.35rem);
-  background:
-    radial-gradient(circle at 20% 0%, rgba(255, 255, 255, 0.06), transparent 55%),
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.015) 0 1px, transparent 1px 3px),
-    linear-gradient(180deg, #272b30 0%, #1b1e23 48%, #13161a 100%);
-  border-bottom: 2px solid #b8bec7;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -4px 10px rgba(0, 0, 0, 0.55);
-}
-
-.cass-brand-group {
-  display: flex;
-  align-items: center;
-  gap: clamp(0.65rem, 2vw, 1.35rem);
-  min-width: 0;
-  flex-wrap: wrap;
-}
-
-.cass-brand-badge {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 0.28rem 0.55rem;
-  border-radius: 3px;
-  background: rgba(8, 10, 12, 0.7);
-  border: 1px solid rgba(220, 226, 234, 0.2);
-}
-
-.cass-brand-row {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.cass-brand-mark {
-  width: 14px;
-  height: 14px;
-  border: 1.5px solid #e6ebf2;
-  background:
-    linear-gradient(135deg, transparent 42%, #e6ebf2 42% 58%, transparent 58%),
-    linear-gradient(45deg, transparent 42%, #e6ebf2 42% 58%, transparent 58%);
-  border-radius: 1px;
-  flex: none;
-}
-
-.cass-brand-name {
-  font-size: 0.96rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: #f2f5f9;
-  line-height: 1;
-}
-
-.cass-dolby-mark {
-  font-family: var(--font-mono);
-  font-size: 0.52rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #d6dce5;
-}
-
-.cass-lamps {
-  display: flex;
-  align-items: center;
-  gap: 0.48rem;
-}
-
-.cass-lamp {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  height: 22px;
-  padding: 0 5px;
-  border-radius: 2px;
-  border: 1px solid rgba(0, 0, 0, 0.75);
-  font-family: var(--font-mono);
-  font-size: 0.54rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  color: rgba(20, 14, 10, 0.85);
-  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.35), inset 0 -1px 3px rgba(0, 0, 0, 0.42);
-  transition: filter 220ms ease, box-shadow 220ms ease;
-}
-
-.cass-lamp.lamp-red {
-  background: linear-gradient(180deg, #9f3e3b 0%, #6f2321 100%);
-  color: rgba(255, 232, 230, 0.88);
-}
-.cass-lamp.lamp-red.is-lit {
-  background: linear-gradient(180deg, #ff7068 0%, #d42f28 100%);
-  box-shadow: 0 0 12px rgba(255, 84, 72, 0.65), inset 0 1px 2px rgba(255, 236, 230, 0.7);
-}
-
-.cass-lamp.lamp-yellow {
-  background: linear-gradient(180deg, #9a8d3c 0%, #6b6121 100%);
-  color: rgba(34, 28, 10, 0.9);
-}
-.cass-lamp.lamp-yellow.is-lit {
-  background: linear-gradient(180deg, #fff078 0%, #dfbc25 100%);
-  box-shadow: 0 0 12px rgba(255, 224, 78, 0.65), inset 0 1px 2px rgba(255, 255, 225, 0.75);
-}
-
-.cass-lamp.lamp-blue {
-  background: linear-gradient(180deg, #3c679c 0%, #244068 100%);
-  color: rgba(226, 240, 255, 0.9);
-}
-.cass-lamp.lamp-blue.is-lit {
-  background: linear-gradient(180deg, #6ab2ff 0%, #2b74c9 100%);
-  box-shadow: 0 0 12px rgba(84, 162, 255, 0.62), inset 0 1px 2px rgba(226, 244, 255, 0.7);
-}
-
-/* Twin Warm-Amber Backlit Analog VU Meters + PEAK CHECK center bezel */
-.cass-vu-bay {
   position: relative;
-  height: 78px;
-  padding: 4px;
-  border-radius: 4px;
-  background: linear-gradient(180deg, #2b2f35 0%, #14171b 100%);
-  border: 2px solid #cfd5de;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.cass-photo-chassis {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1180 / 752;
+  border-radius: 10px;
+  background: url("/img/cassette-deck.jpg") center / 100% 100% no-repeat #1a1c20;
   box-shadow:
-    inset 0 2px 6px rgba(0, 0, 0, 0.85),
-    0 2px 6px rgba(0, 0, 0, 0.48);
+    0 26px 60px rgba(12, 16, 22, 0.44),
+    0 2px 0 rgba(255, 255, 255, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
   overflow: hidden;
+  user-select: none;
+}
+
+/* Additive translucent jewel indicator lamp glows */
+.cass-lamp-bloom {
+  position: absolute;
+  top: 14.7%;
+  width: 3.9%;
+  height: 3.6%;
+  border-radius: 2px;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 280ms ease;
+  z-index: 3;
+}
+
+.cass-lamp-bloom.lamp-red {
+  left: 32.3%;
+  background: radial-gradient(circle, rgba(255, 92, 76, 0.92) 0%, rgba(255, 58, 42, 0.4) 55%, transparent 80%);
+  box-shadow: 0 0 18px 4px rgba(255, 68, 52, 0.52);
+}
+
+.cass-lamp-bloom.lamp-yellow {
+  left: 37.3%;
+  background: radial-gradient(circle, rgba(255, 240, 118, 0.92) 0%, rgba(255, 210, 48, 0.4) 55%, transparent 80%);
+  box-shadow: 0 0 18px 4px rgba(255, 224, 68, 0.5);
+}
+
+.cass-lamp-bloom.lamp-blue {
+  left: 42.3%;
+  background: radial-gradient(circle, rgba(108, 186, 255, 0.92) 0%, rgba(44, 128, 242, 0.4) 55%, transparent 80%);
+  box-shadow: 0 0 18px 4px rgba(72, 158, 255, 0.52);
+}
+
+.cass-lamp-bloom.is-lit {
+  opacity: 0.72;
+}
+
+/* Twin live analog VU meters inside exact photographed chrome bezels (center 31.51% transparent for real PEAK CHECK knob) */
+.cass-vu-overlay {
+  position: absolute;
+  left: 53.81%;
+  top: 11.84%;
+  width: 30.93%;
+  height: 9.04%;
+  z-index: 3;
+  pointer-events: none;
 }
 
 .vu-canvas.cass-vu-canvas {
@@ -2771,160 +2680,52 @@ body.zen-open {
   height: 100%;
 }
 
-.cass-peak-check {
+/* Smoked-glass cassette lid viewing window with real spinning 3D spools */
+.cass-window-overlay {
   position: absolute;
-  left: 50%;
-  top: 4px;
-  bottom: 4px;
-  width: 21%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  padding: 4px 2px;
-  background: linear-gradient(180deg, #1d2025 0%, #111317 100%);
-  border-inline: 1px solid rgba(215, 222, 232, 0.25);
-  pointer-events: none;
-  z-index: 2;
-}
-
-.cass-pk-title {
-  font-family: var(--font-mono);
-  font-size: 0.44rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: #dce2ea;
-  text-align: center;
-  line-height: 1;
-}
-
-.cass-pk-knob {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
+  left: 19.32%;
+  top: 38.83%;
+  width: 22.2%;
+  height: 13.7%;
+  border-radius: 3px;
   background:
-    radial-gradient(circle at 38% 34%, #f4f6fa 0%, #a5adb8 55%, #5f6670 100%);
-  border: 1.5px solid #2b2f36;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.65);
-}
-
-.cass-pk-scale {
-  font-family: var(--font-mono);
-  font-size: 0.4rem;
-  letter-spacing: 0.02em;
-  color: #c2cad4;
-  white-space: nowrap;
-}
-
-.cass-vu-glass {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(128deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.02) 34%, transparent 50%);
-  z-index: 3;
-}
-
-/* Tier 2: Brushed Cool Satin-Silver Deck Plate */
-.cass-mid-deck {
-  display: grid;
-  grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr);
-  gap: clamp(0.75rem, 2.2vw, 1.4rem);
-  padding: clamp(0.8rem, 2vw, 1.15rem) clamp(0.8rem, 2.2vw, 1.35rem);
-  background:
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.14) 0px,
-      rgba(255, 255, 255, 0.14) 1px,
-      rgba(24, 30, 38, 0.025) 1px,
-      rgba(24, 30, 38, 0.025) 3px
-    ),
-    linear-gradient(180deg, #eceff3 0%, #e1e4e9 56%, #d3d7de 100%);
-  border-bottom: 1.5px solid #a2aab5;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-}
-
-/* Raised Silver Cassette Lid with Smoked-Acrylic Window */
-.cass-door {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 0.45rem;
-  padding: 0.65rem 0.78rem 0.58rem;
-  border-radius: 4px;
-  background:
-    linear-gradient(180deg, #f3f5f8 0%, #e5e8ed 52%, #d8dce3 100%);
-  border: 1px solid rgba(30, 36, 44, 0.34);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    inset 0 -2px 0 rgba(24, 30, 38, 0.12),
-    0 3px 6px rgba(18, 22, 28, 0.16),
-    0 0 0 2px rgba(24, 30, 38, 0.08);
-}
-
-.cass-door-etch {
-  font-family: var(--font-mono);
-  font-size: 0.54rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-align: center;
-  color: #464e59;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.78);
-}
-
-.cass-door-etch-bot {
-  letter-spacing: 0.16em;
-  font-size: 0.5rem;
-}
-
-.cass-window {
-  position: relative;
-  border-radius: 5px;
-  padding: 6px;
-  background: #0d0f12;
-  border: 2px solid #2b3038;
-  box-shadow:
-    inset 0 5px 14px rgba(0, 0, 0, 0.92),
-    0 1px 0 rgba(255, 255, 255, 0.85);
+    radial-gradient(ellipse 68% 72% at 50% 48%, rgba(255, 220, 158, 0.24) 0%, rgba(120, 84, 48, 0.14) 48%, rgba(10, 10, 11, 0.88) 100%),
+    linear-gradient(180deg, #1b1917 0%, #0e0d0c 100%);
+  box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.88);
   overflow: hidden;
-}
-
-.cass-shell {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 7px 9px 6px;
-  border-radius: 4px;
-  background:
-    linear-gradient(180deg, #272a2f 0%, #17191d 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  z-index: 3;
+  pointer-events: none;
 }
 
 .cass-label-strip {
+  position: absolute;
+  left: 3%;
+  right: 3%;
+  top: 5%;
+  height: 17%;
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 3px 7px;
-  border-radius: 2px;
-  background:
-    linear-gradient(180deg, #f7f3e8 0%, #eae3d2 64%, #cb4b28 64%, #b93d1e 100%);
-  color: #1c1916;
+  gap: 0.35em;
+  padding: 0 5px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, rgba(244, 238, 222, 0.9) 0%, rgba(226, 218, 198, 0.88) 68%, rgba(196, 68, 36, 0.92) 68%, rgba(168, 52, 24, 0.92) 100%);
+  color: #1c1814;
   overflow: hidden;
+  z-index: 2;
 }
 
 .cass-label-side {
   font-family: var(--font-mono);
-  font-size: 0.52rem;
+  font-size: clamp(5px, 0.58vw, 7.5px);
   font-weight: 800;
-  letter-spacing: 0.06em;
   color: #8c2810;
+  letter-spacing: 0.04em;
   white-space: nowrap;
   flex: none;
 }
 
 .cass-label-text {
-  font-size: 0.66rem;
+  font-size: clamp(5.5px, 0.68vw, 9px);
   font-weight: 700;
   color: #1b1713;
   white-space: nowrap;
@@ -2933,34 +2734,24 @@ body.zen-open {
   min-width: 0;
 }
 
-/* Warm illuminated interior tape bay so spinning spools pop unmistakably */
-.cass-reel-bay {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px 18px;
-  min-height: 112px;
-  border-radius: 4px;
-  background:
-    radial-gradient(ellipse 64% 68% at 50% 44%, rgba(255, 214, 146, 0.24) 0%, rgba(168, 118, 62, 0.1) 46%, rgba(8, 8, 9, 0.88) 100%),
-    linear-gradient(180deg, #1b1814 0%, #0d0c0b 100%);
-  border: 1px solid rgba(255, 224, 172, 0.18);
-  box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.85);
-  overflow: hidden;
-}
-
 .cass-reel-wrap {
-  position: relative;
-  width: clamp(66px, 31%, 96px);
+  position: absolute;
+  top: 55%;
+  width: 31%;
   aspect-ratio: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
+  transform: translate(-50%, -50%);
   z-index: 2;
 }
 
+.cass-reel-left {
+  left: 25.5%;
+}
+
+.cass-reel-right {
+  left: 74.5%;
+}
+
+/* Dynamic wound dark ferric-oxide magnetic tape behind cutout windows */
 .cass-tape-pack {
   position: absolute;
   left: 50%;
@@ -2973,15 +2764,14 @@ body.zen-open {
     repeating-radial-gradient(
       circle at center,
       #2a1c13 0px,
-      #1a110b 2px,
-      #342419 3.5px,
-      #1c120c 5px
+      #1a110b 1.8px,
+      #342419 3.2px,
+      #1c120c 4.5px
     );
   box-shadow:
-    0 0 0 1.5px rgba(96, 70, 48, 0.6),
-    inset 0 0 10px rgba(0, 0, 0, 0.8);
+    0 0 0 1px rgba(102, 74, 48, 0.62),
+    inset 0 0 10px rgba(0, 0, 0, 0.82);
   transition: transform 650ms linear;
-  pointer-events: none;
 }
 
 .cass-reel-left .cass-tape-pack {
@@ -2992,40 +2782,35 @@ body.zen-open {
   --cass-tape-scale: var(--cass-tape-r, 0.72);
 }
 
-.cass-hub-rotator {
+.cass-spool-img {
   position: relative;
   width: 100%;
   height: 100%;
-  z-index: 2;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.78));
   will-change: transform;
   animation: cass-spin 3.4s linear infinite;
   animation-play-state: paused;
 }
 
-.cass-reel-left .cass-hub-rotator {
+.cass-reel-left .cass-spool-img {
   animation-duration: 3.4s;
 }
 
-.cass-reel-right .cass-hub-rotator {
+.cass-reel-right .cass-spool-img {
   animation-duration: 2.75s;
   animation-delay: -0.9s;
 }
 
-.is-playing .cass-hub-rotator {
+.is-playing .cass-spool-img {
   animation-play-state: running;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cass-hub-rotator {
+  .cass-spool-img {
     animation: none !important;
   }
-}
-
-.cass-spool-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.72));
 }
 
 @keyframes cass-spin {
@@ -3033,498 +2818,136 @@ body.zen-open {
   to { transform: rotate(-360deg); }
 }
 
-.cass-window-scale {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  font-family: var(--font-mono);
-  font-size: 0.5rem;
-  font-weight: 700;
-  color: rgba(242, 232, 210, 0.65);
-  z-index: 2;
-  pointer-events: none;
-}
-
-.cass-tape-path {
-  position: absolute;
-  left: 10%;
-  right: 10%;
-  bottom: 5px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  z-index: 2;
-  pointer-events: none;
-}
-
-.cass-roller {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #eef2f6, #666d78);
-  border: 1px solid #121418;
-  flex: none;
-}
-
-.cass-tape-ribbon {
-  flex: 1;
-  height: 3px;
-  background: linear-gradient(90deg, #3e2818 0%, #6d472c 50%, #3e2818 100%);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
-}
-
-.cass-window-glare {
+/* Stationary subtle plastic sheen across spinning spools */
+.cass-reel-sheen {
   position: absolute;
   inset: 0;
+  border-radius: 50%;
   pointer-events: none;
-  z-index: 4;
-  background:
-    linear-gradient(124deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 24%, transparent 40%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.16) 0%, transparent 18%, transparent 82%, rgba(0, 0, 0, 0.28) 100%);
+  background: conic-gradient(
+    from 305deg,
+    rgba(255, 255, 255, 0.14) 0deg,
+    transparent 34deg,
+    transparent 185deg,
+    rgba(255, 255, 255, 0.08) 215deg,
+    transparent 245deg,
+    transparent 360deg
+  );
+  mix-blend-mode: screen;
 }
 
-/* Right Control Sub-panel (Black with crisp white Technics hairline frame) */
-.cass-ctrl-panel {
-  display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-  gap: 0.75rem;
-  padding: 0.68rem 0.82rem;
-  border-radius: 3px;
-  background:
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.014) 0 1px, transparent 1px 3px),
-    linear-gradient(180deg, #1b1e23 0%, #111317 100%);
-  border: 1.5px solid #2b3038;
-  box-shadow:
-    inset 0 0 0 1px rgba(235, 240, 248, 0.7),
-    inset 0 4px 10px rgba(0, 0, 0, 0.65),
-    0 1px 0 rgba(255, 255, 255, 0.85);
-  color: #e6ebf2;
-}
-
-.cass-ctrl-left {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 0.7rem;
-}
-
-.cass-counter-block {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
-.cass-ctrl-lbl {
-  font-family: var(--font-mono);
-  font-size: 0.5rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  color: #dde3ec;
-}
-
-.cass-counter-row {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.cass-counter {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 58px;
-  height: 26px;
-  padding: 0 6px;
-  border-radius: 2px;
-  background: #07080a;
-  border: 1px solid #59616d;
-  font-family: var(--font-mono);
-  font-size: 0.96rem;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  color: #f4f6f9;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.92);
-}
-
-.cass-counter-btn {
-  width: 14px;
-  height: 16px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #5c636e 0%, #2d3138 100%);
-  border: 1px solid #14161a;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
-}
-
-.cass-toggles {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.3rem;
-  align-items: center;
-}
-
-.cass-toggle-col {
+.cass-window-scale {
+  position: absolute;
+  left: 50%;
+  top: 56%;
+  transform: translate(-50%, -50%);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 5px;
-  text-align: center;
-}
-
-.cass-tg-lbl {
   font-family: var(--font-mono);
-  font-size: 0.42rem;
-  line-height: 1.15;
-  color: #cfd6df;
-  letter-spacing: 0.03em;
+  font-size: clamp(4.5px, 0.5vw, 6.5px);
+  font-weight: 700;
+  color: rgba(242, 232, 210, 0.62);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  z-index: 3;
 }
 
-.cass-toggle-bat {
-  position: relative;
-  width: 9px;
-  height: 28px;
-  border-radius: 5px;
-  background: linear-gradient(90deg, #6f7680 0%, #eef2f6 45%, #848c98 100%);
-  border: 1px solid #1c2026;
-  box-shadow: 0 3px 5px rgba(0, 0, 0, 0.72);
-}
-
-.cass-toggle-bat::before {
-  content: "";
+.cass-tape-ribbon {
   position: absolute;
-  top: 0;
-  left: -1px;
-  right: -1px;
-  height: 9px;
-  border-radius: 5px 5px 2px 2px;
+  left: 8%;
+  right: 8%;
+  bottom: 5%;
+  height: 2.5px;
+  background: linear-gradient(90deg, #3a2617 0%, #6c462b 50%, #3a2617 100%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  z-index: 2;
 }
 
-.cass-toggle-bat.tip-yellow::before {
-  background: linear-gradient(180deg, #fff074 0%, #cfb022 100%);
-}
-.cass-toggle-bat.tip-blue::before {
-  background: linear-gradient(180deg, #6cb6ff 0%, #2976cb 100%);
-}
-.cass-toggle-bat.tip-silver::before {
-  background: linear-gradient(180deg, #f4f6fa 0%, #adb4be 100%);
+/* Smoked acrylic glass reflection + subtle dust speck over spinning spools */
+.cass-window-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 22% 72%, rgba(255, 255, 255, 0.24) 0 0.7px, transparent 1.1px),
+    radial-gradient(circle at 79% 34%, rgba(255, 255, 255, 0.22) 0 0.7px, transparent 1.1px),
+    linear-gradient(124deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.05) 26%, transparent 42%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.26) 0%, transparent 18%, transparent 80%, rgba(0, 0, 0, 0.36) 100%);
 }
 
-/* Twin Vertical Record Level Faders */
-.cass-faders-block {
+/* Live 3-digit mechanical counter hugging the photographed white-bordered window */
+.cass-counter {
+  position: absolute;
+  left: 56.27%;
+  top: 38.4%;
+  width: 4.92%;
+  height: 3.6%;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.28rem;
-  border-left: 1px solid rgba(226, 232, 240, 0.28);
-  padding-left: 0.65rem;
-}
-
-.cass-faders-grid {
-  position: relative;
-  display: flex;
-  align-items: stretch;
   justify-content: center;
-  gap: 1.55rem;
-  height: 108px;
-  width: 100%;
-  padding: 6px 0;
-  background:
-    repeating-linear-gradient(
-      180deg,
-      rgba(235, 240, 248, 0.45) 0px,
-      rgba(235, 240, 248, 0.45) 1px,
-      transparent 1px,
-      transparent 11px
-    )
-    center / 84% 88% no-repeat;
+  background: #07080a;
+  color: #f4f5f0;
+  font-family: var(--font-mono);
+  font-size: clamp(7px, 1.05vw, 13px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-indent: 0.14em;
+  border-radius: 1px;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.92);
+  pointer-events: none;
+  z-index: 4;
 }
 
-.cass-fader-mark {
+/* Interactive transparent hitboxes aligned directly over photographed piano keys & silver Pause lever */
+.cass-hitbox {
   position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  font-family: var(--font-mono);
-  font-size: 0.42rem;
-  font-weight: 700;
-  color: #cfd6df;
-  background: #14171c;
-  padding: 0 3px;
-}
-
-.cass-fader-mark.mark-top { top: 0; }
-.cass-fader-mark.mark-bot { bottom: 0; }
-
-.cass-fader-track {
-  position: relative;
-  width: 6px;
-  height: 100%;
-  border-radius: 3px;
-  background: #060709;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.9);
-}
-
-.cass-fader-cap {
-  position: absolute;
-  left: 50%;
-  bottom: var(--cass-vol, 68%);
-  width: 22px;
-  height: 13px;
-  transform: translate(-50%, 50%);
-  border-radius: 2px;
-  background:
-    linear-gradient(180deg, #f4f6fa 0%, #c8cfd8 30%, #1c1f24 30%, #121418 70%, #d2d8e0 70%, #8c94a0 100%);
-  border: 1px solid #0e1013;
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.78);
-  transition: bottom 220ms var(--ease-quick);
-}
-
-.cass-fader-chs {
-  display: flex;
-  justify-content: space-around;
-  width: 100%;
-  font-family: var(--font-mono);
-  font-size: 0.46rem;
-  font-weight: 700;
-  color: #cfd6df;
-}
-
-/* Tier 3: Matte Crinkle-Black Piano-Key Transport Console */
-.cass-bottom-transport {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: clamp(0.65rem, 2vw, 1.4rem);
-  padding: 0.62rem clamp(0.75rem, 2.2vw, 1.35rem) 0.72rem;
-  background:
-    linear-gradient(180deg, #212429 0%, #14171b 18%, #0e1013 100%);
-  border-bottom: 2px solid #2b2620;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
-}
-
-.cass-piano-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  flex: 1 1 auto;
-  max-width: 390px;
-}
-
-.cass-key-legends {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 4px;
-  font-family: var(--font-mono);
-  font-size: 0.48rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: #e4e9f0;
-  text-align: center;
-}
-
-.cass-piano-keys {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  border-radius: 3px;
-  background: #08090b;
-  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.92);
-}
-
-.cass-key {
-  position: relative;
-  height: 46px;
+  background: transparent;
+  border: 0;
   padding: 0;
-  border: 1px solid #090a0c;
-  border-top: 2px solid #484f59;
-  border-radius: 2px 2px 4px 4px;
-  background:
-    linear-gradient(180deg, #32363d 0%, #1c1f24 22%, #131519 72%, #24282f 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    0 5px 0 #07080a,
-    0 6px 8px rgba(0, 0, 0, 0.72);
   cursor: pointer;
-  transition: transform 90ms ease, box-shadow 90ms ease, border-color 140ms ease;
-}
-
-.cass-key:hover:not(.cass-key-dec) {
-  border-top-color: #6c7582;
-  background: linear-gradient(180deg, #3d424a 0%, #23272d 22%, #171a1f 72%, #2c3138 100%);
-}
-
-.cass-key:active:not(.cass-key-dec),
-.cass-key.is-latched {
-  transform: translateY(3px);
-  box-shadow:
-    inset 0 3px 8px rgba(0, 0, 0, 0.78),
-    0 1px 0 #07080a;
-}
-
-.cass-key.cass-key-play.is-latched {
-  border-top-color: #e6a941;
-  background: linear-gradient(180deg, #272522 0%, #171614 68%, #2e2920 100%);
-}
-
-.cass-key-dec {
-  cursor: default;
-}
-
-.cass-key.key-rec::after {
-  content: "";
-  position: absolute;
-  left: 3px;
-  right: 3px;
-  top: 4px;
-  height: 4px;
-  border-radius: 1px;
-  background: linear-gradient(180deg, #ff9634 0%, #c85c12 100%);
-}
-
-.cass-key.key-eject::after {
-  content: "";
-  position: absolute;
-  left: 3px;
-  right: 3px;
-  top: 4px;
-  height: 4px;
-  border-radius: 1px;
-  background: linear-gradient(180deg, #4cc6df 0%, #20829c 100%);
-}
-
-.cass-pause-group {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.cass-key-lbl {
-  font-family: var(--font-mono);
-  font-size: 0.48rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: #e4e9f0;
-}
-
-.cass-pause-btn {
-  width: 24px;
-  height: 36px;
-  border-radius: 3px;
-  border: 1px solid #3c424b;
-  background: linear-gradient(180deg, #f3f5f8 0%, #cfd4dc 54%, #9199a5 100%);
-  box-shadow: 0 4px 0 #1f2328, 0 5px 8px rgba(0, 0, 0, 0.72);
-  cursor: pointer;
-  transition: transform 90ms ease, box-shadow 90ms ease;
-}
-
-.cass-pause-btn:active,
-.cass-pause-btn.is-latched {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #1f2328, inset 0 2px 4px rgba(0, 0, 0, 0.35);
-}
-
-.cass-power-group {
-  flex: 1 1 auto;
-  max-width: 290px;
-}
-
-.cass-power-frame {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: flex-end;
-  gap: 0.25rem;
-  padding: 0.48rem 0.75rem;
-  border: 1.5px solid rgba(235, 240, 248, 0.7);
   border-radius: 2px;
-  min-height: 54px;
+  z-index: 5;
+  transition: background 110ms ease, box-shadow 110ms ease;
 }
 
-.cass-power-labels {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-family: var(--font-mono);
-  font-size: 0.45rem;
-  color: #dde3ec;
+.cass-hitbox:hover {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26);
 }
 
-.cass-pwr-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #40211d;
-}
-.cass-pwr-dot.is-on {
-  background: #ff5b4d;
-  box-shadow: 0 0 8px rgba(255, 91, 77, 0.85);
+.cass-hitbox:active,
+.cass-hitbox.is-latched {
+  background: rgba(0, 0, 0, 0.28);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.72), inset 0 -1px 0 rgba(255, 224, 152, 0.35);
 }
 
-.cass-power-row {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
+.cass-hitbox.cass-hit-play.is-latched {
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.72), inset 0 2px 0 rgba(232, 174, 68, 0.85);
 }
 
-.cass-power-txt {
-  font-family: var(--font-mono);
-  font-size: 0.56rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #e4e9f0;
-}
+.cass-hit-rew   { left: 20.93%; top: 74.5%;  width: 4.66%; height: 12.0%; }
+.cass-hit-ff    { left: 25.76%; top: 74.5%;  width: 4.66%; height: 12.0%; }
+.cass-hit-play  { left: 30.59%; top: 74.5%;  width: 4.66%; height: 12.0%; }
+.cass-hit-stop  { left: 35.42%; top: 74.5%;  width: 4.66%; height: 12.0%; }
+.cass-hit-pause { left: 47.6%;  top: 75.8%;  width: 4.1%;  height: 6.4%; }
 
-.cass-power-cap {
-  display: inline-block;
-  width: 34px;
-  height: 15px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #f3f5f8 0%, #c8cfd8 64%, #8d95a2 100%);
-  border: 1px solid #1b1e23;
-  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.72);
-}
-
-/* Tier 4: Real Photographed Honey-Teak Walnut Front Apron + 3-Jack Plate */
-.cass-wood-apron {
-  display: flex;
-  align-items: center;
-  padding: 0.62rem clamp(0.85rem, 2.4vw, 1.5rem);
+/* Soft diagonal brushed-metal ambient glint over entire deck photo */
+.cass-metal-glint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
   background:
-    linear-gradient(180deg, rgba(0, 0, 0, 0.28) 0%, transparent 22%, transparent 78%, rgba(0, 0, 0, 0.36) 100%),
-    url("/img/technics-walnut.jpg") center / cover repeat-x #7c4d26;
-}
-
-.cass-jacks-plate {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.85rem;
-  padding: 0.34rem 0.78rem;
-  border-radius: 3px;
-  background: linear-gradient(180deg, #1b1d21 0%, #101215 100%);
-  border: 1px solid rgba(0, 0, 0, 0.85);
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 224, 180, 0.26);
-}
-
-.cass-jack-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  font-family: var(--font-mono);
-  font-size: 0.42rem;
-  letter-spacing: 0.06em;
-  color: #cfd6df;
-}
-
-.cass-jack-ring {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: radial-gradient(circle at center, #050608 0 42%, #e0e5ec 46% 72%, #5c636e 76% 100%);
-  border: 1px solid #090a0c;
+    linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0.08) 0%,
+      transparent 28%,
+      transparent 68%,
+      rgba(255, 255, 255, 0.04) 84%,
+      transparent 100%
+    );
 }
 
 /* Compact Album Cover & Info Row beneath the Cassette Deck */
@@ -3564,40 +2987,9 @@ body.zen-open {
   font-size: clamp(1.35rem, 2.4vw, 2rem);
 }
 
-@media (max-width: 760px) {
-  .cass-top-bridge {
-    grid-template-columns: 1fr;
-  }
-  .cass-mid-deck {
-    grid-template-columns: 1fr;
-  }
-  .cass-power-group {
+@media (max-width: 640px) {
+  .cass-label-strip {
     display: none;
-  }
-  .cass-cabinet {
-    padding: 0 8px 8px;
-  }
-}
-
-@media (max-width: 520px) {
-  .cass-ctrl-panel {
-    grid-template-columns: 1fr;
-  }
-  .cass-faders-block {
-    border-left: 0;
-    border-top: 1px solid rgba(226, 232, 240, 0.24);
-    padding-left: 0;
-    padding-top: 0.6rem;
-  }
-  .cass-faders-grid {
-    height: 78px;
-  }
-  .cass-key {
-    height: 38px;
-  }
-  .cass-reel-bay {
-    min-height: 96px;
-    padding: 8px 10px 16px;
   }
   .cass-mini-cover {
     width: 68px;
