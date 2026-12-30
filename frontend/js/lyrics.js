@@ -1,5 +1,5 @@
 // LRC szinkronizált dalszöveg feldolgozó és megjelenítő
-import { t } from './i18n.js?v=55';
+import { t } from './i18n.js?v=56';
 
 const TIME_RE = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
 

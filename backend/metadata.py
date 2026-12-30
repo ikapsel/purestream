@@ -2715,6 +2715,190 @@ class MetadataService:
             "fetched_at": int(time.time()),
         }
 
+    # --- Lyrics translation (timestamp-preserving LRC + SQLite cached) ---
+    async def _translate_text_chunk(self, text: str, target_lang: str = "hu") -> str:
+        clean = (text or "").strip()
+        if not clean:
+            return ""
+        # Primary: Google Translate unofficial gtx endpoint
+        try:
+            resp = await self._http.get(
+                "https://translate.googleapis.com/translate_a/single",
+                params={
+                    "client": "gtx",
+                    "sl": "auto",
+                    "tl": target_lang,
+                    "dt": "t",
+                    "q": clean,
+                },
+                timeout=12.0,
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                if isinstance(data, list) and data and isinstance(data[0], list):
+                    joined = "".join(str(seg[0]) for seg in data[0] if seg and seg[0])
+                    if joined.strip():
+                        return joined.strip()
+        except Exception as exc:
+            log.debug("Google translate chunk error: %s", exc)
+
+        # Fallback: MyMemory API (max ~490 chars per query)
+        try:
+            resp = await self._http.get(
+                "https://api.mymemory.translated.net/get",
+                params={"q": clean[:490], "langpair": f"autodetect|{target_lang}"},
+                timeout=12.0,
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                tr = str((data.get("responseData") or {}).get("translatedText") or "").strip()
+                if tr and "MYMEMORY WARNING" not in tr.upper():
+                    return tr
+        except Exception as exc:
+            log.debug("MyMemory translate fallback error: %s", exc)
+
+        return ""
+
+    async def _translate_batch_strict(
+        self, batch: list[str], target_lang: str = "hu"
+    ) -> dict[str, str]:
+        if not batch:
+            return {}
+        joined = "\n".join(batch)
+        translated = await self._translate_text_chunk(joined, target_lang=target_lang)
+        out_lines = [ln.strip() for ln in translated.splitlines() if ln.strip()]
+        if len(out_lines) == len(batch):
+            return dict(zip(batch, out_lines))
+        if len(batch) == 1:
+            return {batch[0]: out_lines[0] if out_lines else batch[0]}
+        # Line count mismatch -> split smaller so every single LRC timestamp stays strictly 1:1 aligned
+        step = 5 if len(batch) > 5 else 1
+        result: dict[str, str] = {}
+        for i in range(0, len(batch), step):
+            sub = batch[i : i + step]
+            result.update(await self._translate_batch_strict(sub, target_lang=target_lang))
+        return result
+
+    async def _translate_lines(self, lines: list[str], target_lang: str = "hu") -> list[str]:
+        unique_lines: list[str] = []
+        seen: set[str] = set()
+        for ln in lines:
+            s = (ln or "").strip()
+            if s and s not in seen:
+                seen.add(s)
+                unique_lines.append(s)
+
+        mapping: dict[str, str] = {}
+        chunk: list[str] = []
+        chunk_len = 0
+        for s in unique_lines:
+            add_len = len(s) + 1
+            if chunk and (len(chunk) >= 25 or chunk_len + add_len > 1400):
+                mapping.update(await self._translate_batch_strict(chunk, target_lang=target_lang))
+                chunk = []
+                chunk_len = 0
+            chunk.append(s)
+            chunk_len += add_len
+        if chunk:
+            mapping.update(await self._translate_batch_strict(chunk, target_lang=target_lang))
+
+        out: list[str] = []
+        for ln in lines:
+            s = (ln or "").strip()
+            if not s:
+                out.append("")
+            else:
+                out.append(mapping.get(s, s))
+        return out
+
+    async def _translate_lrc(self, synced_lrc: str, target_lang: str = "hu") -> str:
+        if not synced_lrc:
+            return ""
+        ts_re = re.compile(r"^((?:\[\d{1,2}:\d{2}(?:\.\d{1,3})?\])+)\s*(.*)$")
+        raw_lines = synced_lrc.splitlines()
+        parsed: list[tuple[str, str, bool]] = []
+        texts_to_tr: list[str] = []
+        for raw in raw_lines:
+            m = ts_re.match(raw.strip())
+            if m:
+                prefix, txt = m.group(1), m.group(2).strip()
+                parsed.append((prefix, txt, True))
+                if txt:
+                    texts_to_tr.append(txt)
+            else:
+                parsed.append((raw, "", False))
+
+        tr_texts = await self._translate_lines(texts_to_tr, target_lang=target_lang)
+        tr_iter = iter(tr_texts)
+        rebuilt: list[str] = []
+        for prefix, txt, is_lrc in parsed:
+            if not is_lrc:
+                rebuilt.append(prefix)
+            elif not txt:
+                rebuilt.append(prefix)
+            else:
+                t_txt = next(tr_iter, txt)
+                rebuilt.append(f"{prefix} {t_txt}")
+        return "\n".join(rebuilt)
+
+    async def translate_lyrics(
+        self,
+        artist: str,
+        title: str,
+        album: str = "",
+        duration: float = 0.0,
+        target_lang: str = "hu",
+    ) -> dict[str, Any]:
+        target = re.sub(r"[^a-zA-Z-]", "", (target_lang or "hu").lower())[:8] or "hu"
+        base = await self.get_lyrics(artist, title, album=album, duration=duration)
+        if base.get("instrumental") or (
+            not (base.get("synced_lrc") or "").strip()
+            and not (base.get("plain_lyrics") or "").strip()
+        ):
+            return {**base, "translated": False, "cached": False, "target_lang": target}
+
+        tr_key = _slug_key("lyrics_tr", str(base.get("track_key") or ""), target)
+        cached = await self.db.get_lyrics(tr_key)
+        if cached and (time.time() - cached["fetched_at"] < CACHE_TTL_SEC):
+            if (cached.get("synced_lrc") or "").strip() or (cached.get("plain_lyrics") or "").strip():
+                return {
+                    **cached,
+                    "translated": True,
+                    "cached": True,
+                    "target_lang": target,
+                }
+
+        orig_synced = (base.get("synced_lrc") or "").strip()
+        orig_plain = (base.get("plain_lyrics") or "").strip()
+        tr_synced = await self._translate_lrc(orig_synced, target_lang=target) if orig_synced else ""
+        if orig_plain:
+            plain_lines = orig_plain.splitlines()
+            tr_plain_lines = await self._translate_lines(plain_lines, target_lang=target)
+            tr_plain = "\n".join(tr_plain_lines).strip()
+        elif tr_synced:
+            tr_plain = ""
+        else:
+            tr_plain = ""
+
+        # Check whether translation actually changed anything meaningful
+        did_translate = bool(
+            (tr_synced and tr_synced != orig_synced)
+            or (tr_plain and tr_plain != orig_plain)
+        )
+        if did_translate:
+            await self.db.save_lyrics(tr_key, tr_synced, tr_plain, False)
+
+        return {
+            "track_key": tr_key,
+            "synced_lrc": tr_synced or orig_synced,
+            "plain_lyrics": tr_plain or orig_plain,
+            "instrumental": False,
+            "translated": did_translate,
+            "cached": False,
+            "target_lang": target,
+            "fetched_at": int(time.time()),
+        }
+
     # --- Track-specific metadata (Wikipedia full extract + infobox + MusicBrainz + Deezer BPM) ---
     async def _wikipedia_track_article(
         self, artist: str, title: str, album: str, lang: str

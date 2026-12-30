@@ -6,7 +6,7 @@ import {
   coverUrl,
   formatTime,
   radioLogoUrl,
-} from './api.js?v=35';
+} from './api.js?v=36';
 import {
   LANGUAGE_OPTIONS,
   applyStaticI18n,
@@ -14,7 +14,7 @@ import {
   getLang,
   setLang,
   t,
-} from './i18n.js?v=55';
+} from './i18n.js?v=56';
 import { LyricsController } from './lyrics.js?v=2';
 import {
   DEFAULT_THEME,
@@ -95,6 +95,11 @@ const state = {
   trackMeta: null,
   trackMetaLoading: false,
   lyricsData: null,
+  lyricsTranslateHu: (() => {
+    try { return localStorage.getItem('purestream-lyrics-translate-hu') === '1'; } catch { return false; }
+  })(),
+  lyricsTranslatedData: null,
+  lyricsTranslating: false,
   dspState: null,
   healthJob: null,
   editingNasId: null,
@@ -498,6 +503,8 @@ function handlePlayerState(data) {
     state.trackMeta = null;
     state.trackMetaLoading = false;
     state.lyricsData = null;
+    state.lyricsTranslatedData = null;
+    state.lyricsTranslating = false;
     const rs = data.radio_station;
     const radioSummary = [
       rs.name,
@@ -527,6 +534,8 @@ function handlePlayerState(data) {
     if (trackKey && trackKey !== state.currentTrackKey && isRealTrack) {
       state.currentTrackKey = trackKey;
       state.lyricsData = null;
+      state.lyricsTranslatedData = null;
+      state.lyricsTranslating = false;
       state.trackMeta = null;
       state.trackMetaLoading = true;
       fetchLyricsForTrack(track);
@@ -639,13 +648,104 @@ function buildTrackSummaryParagraphsHtml(summary) {
   return `<div class="track-summary-body">${paras.map((p) => `<p>${esc(p)}</p>`).join('')}</div>`;
 }
 
+function getActiveLyricsData() {
+  return state.lyricsTranslateHu && state.lyricsTranslatedData
+    ? state.lyricsTranslatedData
+    : state.lyricsData;
+}
+
+function hasTranslatableLyrics(data) {
+  return Boolean(data && !data.instrumental && ((data.synced_lrc || '').trim() || (data.plain_lyrics || '').trim()));
+}
+
+function refreshVisibleLyrics() {
+  if (state.sideTab === 'lyrics') renderSidePanel();
+  const dlg = el('info-dialog');
+  const body = el('info-dialog-body');
+  if (dlg?.open && body?.dataset.mode === 'lyrics') {
+    renderLyricsInto(body);
+  }
+}
+
+async function fetchTranslatedLyricsForTrack(track) {
+  if (!track || !hasTranslatableLyrics(state.lyricsData)) return;
+  const key = `${track.artist}::${track.title}`;
+  if (key !== state.currentTrackKey || state.lyricsTranslatedData || state.lyricsTranslating) return;
+  state.lyricsTranslating = true;
+  refreshVisibleLyrics();
+  try {
+    const res = await api.translateLyrics(track.artist, track.title, track.album || '', track.duration || 0, 'hu');
+    if (key !== state.currentTrackKey) return;
+    if (res?.translated) {
+      state.lyricsTranslatedData = res;
+      zen.setLyrics(getActiveLyricsData());
+    } else {
+      state.lyricsTranslateHu = false;
+      try { localStorage.setItem('purestream-lyrics-translate-hu', '0'); } catch {}
+      toast(t('lyrics.translate_failed'));
+    }
+  } catch {
+    if (key !== state.currentTrackKey) return;
+    state.lyricsTranslateHu = false;
+    try { localStorage.setItem('purestream-lyrics-translate-hu', '0'); } catch {}
+    toast(t('lyrics.translate_failed'));
+  } finally {
+    if (key === state.currentTrackKey) {
+      state.lyricsTranslating = false;
+      refreshVisibleLyrics();
+    }
+  }
+}
+
+function renderLyricsInto(container) {
+  if (!container) return;
+  if (!state.lyricsData) {
+    container.innerHTML = `<div class="empty-state">${esc(t('side.lyrics_loading'))}</div>`;
+    return;
+  }
+  const canTranslate = hasTranslatableLyrics(state.lyricsData);
+  const toolbarHtml = canTranslate
+    ? `<div class="lyrics-toolbar">
+        <button type="button" class="lyrics-translate-btn ${state.lyricsTranslateHu ? 'active' : ''}" aria-pressed="${state.lyricsTranslateHu ? 'true' : 'false'}" ${state.lyricsTranslating ? 'disabled' : ''}>
+          <span class="lyrics-tr-dot" aria-hidden="true"></span>
+          <span>${esc(state.lyricsTranslating ? t('lyrics.translating') : t('lyrics.translate_hu'))}</span>
+        </button>
+      </div>`
+    : '';
+  container.innerHTML = `${toolbarHtml}<div class="lyrics-body"></div>`;
+  const btn = container.querySelector('.lyrics-translate-btn');
+  if (btn) {
+    btn.addEventListener('click', () => {
+      const next = !state.lyricsTranslateHu;
+      state.lyricsTranslateHu = next;
+      try { localStorage.setItem('purestream-lyrics-translate-hu', next ? '1' : '0'); } catch {}
+      if (next && !state.lyricsTranslatedData) {
+        const tr = state.player?.track || state.lastPlayedTrack;
+        if (tr) fetchTranslatedLyricsForTrack(tr);
+        else refreshVisibleLyrics();
+      } else {
+        zen.setLyrics(getActiveLyricsData());
+        refreshVisibleLyrics();
+      }
+    });
+  }
+  const bodyEl = container.querySelector('.lyrics-body');
+  if (bodyEl) {
+    lyrics.setData(bodyEl, getActiveLyricsData());
+    lyrics.updateTime(sync.getElapsed());
+  }
+}
+
 async function fetchLyricsForTrack(track) {
   try {
     const data = await api.getLyrics(track.artist, track.title, track.album, track.duration);
     if (`${track.artist}::${track.title}` !== state.currentTrackKey) return;
     state.lyricsData = data;
-    if (state.sideTab === 'lyrics') renderSidePanel();
-    zen.setLyrics(data);
+    zen.setLyrics(getActiveLyricsData());
+    refreshVisibleLyrics();
+    if (state.lyricsTranslateHu && hasTranslatableLyrics(data)) {
+      fetchTranslatedLyricsForTrack(track);
+    }
   } catch {
     // offline safe
   }
@@ -3876,12 +3976,7 @@ function renderSidePanel() {
     body.innerHTML = buildQueueHtml(state.queue, false);
     bindQueueActions(body);
   } else if (state.sideTab === 'lyrics') {
-    if (state.lyricsData) {
-      lyrics.setData(body, state.lyricsData);
-      lyrics.updateTime(sync.getElapsed());
-    } else {
-      body.innerHTML = `<div class="empty-state">${esc(t('side.lyrics_loading'))}</div>`;
-    }
+    renderLyricsInto(body);
   } else if (state.sideTab === 'info') {
     const d = state.player;
     const isRadio = d?.source !== 'airplay' && d?.playback_context === 'radio' && Boolean(d?.radio_station);
@@ -3942,6 +4037,7 @@ async function openTrackInfoDialog(track, forceRefresh = false) {
   if (!track?.artist || !track?.title) return;
   const dlg = el('info-dialog');
   const body = el('info-dialog-body');
+  if (body) body.dataset.mode = 'info';
   const refreshBtn = el('info-refresh-btn');
   el('info-dialog-title').textContent = `${track.title} — ${track.artist}`;
   body.innerHTML = `<div class="empty-state">${esc(t('tr.loading'))}</div>`;
@@ -3982,6 +4078,7 @@ async function openTrackInfoDialog(track, forceRefresh = false) {
 async function openInfoDialog(artist, album, forceRefresh = false) {
   const dlg = el('info-dialog');
   const body = el('info-dialog-body');
+  if (body) body.dataset.mode = 'info';
   const refreshBtn = el('info-refresh-btn');
   el('info-dialog-title').textContent = `${album} — ${artist}`;
   body.innerHTML = `<div class="empty-state">${esc(t('info.loading'))}</div>`;
@@ -4021,9 +4118,9 @@ function openLyricsDialog() {
   const body = el('info-dialog-body');
   const refreshBtn = el('info-refresh-btn');
   if (refreshBtn) refreshBtn.hidden = true;
+  if (body) body.dataset.mode = 'lyrics';
   el('info-dialog-title').textContent = state.player?.track?.title || t('np.lyrics');
-  lyrics.setData(body, state.lyricsData);
-  lyrics.updateTime(sync.getElapsed());
+  renderLyricsInto(body);
   if (!dlg.open) dlg.showModal();
 }
 

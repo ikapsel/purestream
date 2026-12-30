@@ -142,6 +142,8 @@ export const api = {
     apiFetch(`/api/metadata/track?artist=${encodeURIComponent(artist)}&title=${encodeURIComponent(title)}&album=${encodeURIComponent(album)}&lang=${encodeURIComponent(lang)}&refresh=${refresh ? 1 : 0}`),
   getLyrics: (artist, title, album = '', duration = 0) =>
     apiFetch(`/api/metadata/lyrics?artist=${encodeURIComponent(artist)}&title=${encodeURIComponent(title)}&album=${encodeURIComponent(album)}&duration=${duration || 0}`),
+  translateLyrics: (artist, title, album = '', duration = 0, target = 'hu') =>
+    apiFetch(`/api/metadata/lyrics/translate?artist=${encodeURIComponent(artist)}&title=${encodeURIComponent(title)}&album=${encodeURIComponent(album)}&duration=${duration || 0}&target=${encodeURIComponent(target)}`),
 
   getSettings: () => apiFetch('/api/settings'),
   saveSettings: (payload) => apiFetch('/api/settings', { method: 'PUT', body: payload }),

@@ -1013,6 +1013,81 @@ img {
   border: 1px solid var(--border);
 }
 
+.lyrics-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0.1rem 0 0.55rem;
+  margin-bottom: 0.35rem;
+  background: linear-gradient(180deg, var(--bg-panel) 72%, transparent 100%);
+}
+
+dialog.ps-dialog .lyrics-toolbar {
+  background: transparent;
+  padding-top: 0;
+}
+
+.lyrics-translate-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 30px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 650;
+  color: var(--text-muted);
+  background: var(--bg-hover);
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+  transition: background 150ms var(--ease-quick), border-color 150ms var(--ease-quick), color 150ms var(--ease-quick), box-shadow 150ms var(--ease-quick);
+}
+
+.lyrics-translate-btn:hover:not(:disabled) {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border-strong));
+}
+
+.lyrics-translate-btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.lyrics-tr-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-subtle);
+  transition: background 150ms ease, box-shadow 150ms ease;
+}
+
+.lyrics-translate-btn.active {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg-elevated));
+  border-color: color-mix(in srgb, var(--accent) 62%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.lyrics-translate-btn.active .lyrics-tr-dot {
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+
+:root[data-theme="retro-tube"] .lyrics-translate-btn.active {
+  color: #7a3f06;
+  background: linear-gradient(180deg, rgba(240, 198, 108, 0.42) 0%, rgba(218, 162, 54, 0.28) 100%);
+  border-color: rgba(145, 80, 12, 0.58);
+  box-shadow: 0 1px 6px rgba(145, 80, 12, 0.16);
+}
+
+:root[data-theme="retro-tube"] .lyrics-translate-btn.active .lyrics-tr-dot {
+  background: #a4560a;
+  box-shadow: 0 0 6px rgba(164, 86, 10, 0.55);
+}
+
 /* Buttons */
 .btn {
   display: inline-flex;

@@ -1317,6 +1317,20 @@ def create_app(config: AppConfig) -> Starlette:
         data = await hub.metadata.get_lyrics(artist, title, album=album, duration=duration)
         return JSONResponse(data)
 
+    async def api_meta_lyrics_translate(req: Request) -> JSONResponse:
+        artist = req.query_params.get("artist", "")
+        title = req.query_params.get("title", "")
+        album = req.query_params.get("album", "")
+        target = req.query_params.get("target", "hu") or "hu"
+        try:
+            duration = float(req.query_params.get("duration", 0) or 0)
+        except Exception:
+            duration = 0.0
+        data = await hub.metadata.translate_lyrics(
+            artist, title, album=album, duration=duration, target_lang=target
+        )
+        return JSONResponse(data)
+
     async def api_cover(req: Request) -> Response:
         source = req.query_params.get("source", "")
         if source == "airplay" or hub.shairport.is_active() and req.query_params.get("current") == "1":
@@ -2184,6 +2198,7 @@ def create_app(config: AppConfig) -> Starlette:
         Route("/api/metadata/resolve", api_meta_resolve, methods=["POST"]),
         Route("/api/metadata/track", api_meta_track),
         Route("/api/metadata/lyrics", api_meta_lyrics),
+        Route("/api/metadata/lyrics/translate", api_meta_lyrics_translate),
         Route("/api/cover", api_cover),
         Route("/api/artist-image", api_artist_image, methods=["GET"]),
         Route("/api/artist-image", api_artist_image_delete, methods=["DELETE"]),
