@@ -821,8 +821,8 @@ async function renderView() {
   }
 }
 
-const TONEARM_MIN_DEG = 29.0;
-const TONEARM_SPAN_DEG = 21.2;
+const TONEARM_MIN_DEG = 30.0;
+const TONEARM_SPAN_DEG = 15.4;
 
 function computeVinylSideProgress(playerState, queue, elapsed, duration) {
   const track = playerState?.track;

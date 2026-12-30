@@ -4062,12 +4062,12 @@ body.zen-open {
 }
 
 .is-playing .tonearm-pivot-group {
-  transform: rotate(var(--tonearm-play-deg, 29deg));
+  transform: rotate(var(--tonearm-play-deg, 30deg));
   transition: transform 700ms linear;
 }
 
 .is-paused .tonearm-pivot-group {
-  transform: rotate(var(--tonearm-play-deg, 29deg));
+  transform: rotate(var(--tonearm-play-deg, 30deg));
 }
 
 .turntable-plinth.is-flipping .tonearm-pivot-group {
