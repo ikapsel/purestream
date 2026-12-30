@@ -2932,131 +2932,65 @@ body.zen-open {
 .vinyl-scene-stage {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1.34fr) minmax(0, 0.92fr);
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 0.9fr);
   gap: clamp(1.2rem, 3vw, 2.35rem);
   align-items: center;
   padding: clamp(1rem, 2.4vw, 1.65rem);
   border-radius: calc(var(--radius-lg) + 4px);
   background:
-    radial-gradient(ellipse 68% 72% at 32% 40%, rgba(235, 166, 102, 0.14) 0%, transparent 66%),
-    radial-gradient(ellipse 56% 58% at 76% 62%, rgba(180, 118, 66, 0.08) 0%, transparent 62%),
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 224, 194, 0.018) 0px,
-      rgba(255, 224, 194, 0.018) 1px,
-      transparent 1px,
-      transparent 28px
-    ),
-    linear-gradient(155deg, #1b130e 0%, #120c09 55%, #0d0907 100%);
-  border: 1px solid rgba(232, 168, 112, 0.18);
+    radial-gradient(ellipse 72% 76% at 32% 38%, rgba(255, 210, 152, 0.08) 0%, transparent 66%),
+    radial-gradient(ellipse 68% 68% at 50% 50%, transparent 45%, rgba(6, 3, 1, 0.56) 100%),
+    url("/img/table-walnut.jpg") center / cover no-repeat,
+    #140d09;
+  border: 1px solid rgba(232, 168, 112, 0.22);
   box-shadow:
-    inset 0 1px 0 rgba(255, 228, 196, 0.08),
-    inset 0 -22px 46px rgba(0, 0, 0, 0.55),
-    0 22px 54px rgba(0, 0, 0, 0.58);
+    inset 0 1px 0 rgba(255, 228, 196, 0.14),
+    inset 0 -22px 46px rgba(0, 0, 0, 0.52),
+    0 22px 54px rgba(0, 0, 0, 0.62);
   overflow: hidden;
 }
 
-/* Dark Walnut Turntable Plinth */
+/* Photographed Vintage Oiled-Walnut & Brushed-Metal Turntable Plinth */
 .turntable-plinth {
   position: relative;
   width: 100%;
-  aspect-ratio: 440 / 340;
-  border-radius: 14px;
-  background:
-    repeating-linear-gradient(
-      178deg,
-      rgba(255, 200, 145, 0.028) 0px,
-      rgba(255, 200, 145, 0.028) 2px,
-      rgba(0, 0, 0, 0.08) 2px,
-      rgba(0, 0, 0, 0.08) 7px
-    ),
-    radial-gradient(circle at 26% 18%, rgba(145, 86, 44, 0.28) 0%, transparent 56%),
-    linear-gradient(145deg, #3a2315 0%, #27160d 48%, #180e08 100%);
-  border: 1.5px solid rgba(226, 162, 102, 0.28);
+  aspect-ratio: 1056 / 820;
+  border-radius: 5px;
+  background: url("/img/turntable-plinth.jpg") center / 100% 100% no-repeat #24160e;
   box-shadow:
-    inset 0 1px 1px rgba(255, 226, 196, 0.22),
-    inset 0 -8px 20px rgba(0, 0, 0, 0.65),
-    0 24px 48px rgba(0, 0, 0, 0.72),
-    0 6px 14px rgba(0, 0, 0, 0.55);
+    0 1px 0 rgba(255, 228, 196, 0.18),
+    0 16px 34px rgba(0, 0, 0, 0.72),
+    12px 26px 46px rgba(0, 0, 0, 0.56),
+    -4px 8px 18px rgba(0, 0, 0, 0.42);
   overflow: hidden;
 }
 
-.turntable-plinth::after {
-  content: "";
-  position: absolute;
-  inset: 7px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 214, 174, 0.08);
-  pointer-events: none;
-}
-
-/* Machined Aluminum Strobe Platter */
+/* Spinning Vinyl LP flush inside the photographed strobe dots */
 .turntable-platter {
   position: absolute;
-  left: 40.45%;
-  top: 50%;
+  left: 39.25%;
+  top: 50.0%;
   transform: translate(-50%, -50%);
-  width: 65.45%;
+  width: 56.1%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 32% 28%, #5b554e 0%, #2d2925 56%, #14110f 100%);
-  box-shadow:
-    inset 0 1px 2px rgba(255, 240, 222, 0.3),
-    0 0 0 3px rgba(10, 7, 5, 0.85),
-    0 12px 28px rgba(0, 0, 0, 0.7);
   display: grid;
   place-items: center;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(0, 0, 0, 0.65);
 }
 
-.turntable-strobe-rim {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 3px dotted rgba(226, 206, 182, 0.44);
-  pointer-events: none;
-  opacity: 0.72;
-}
-
-/* Spinning Vinyl Record */
 .vinyl-disc {
   position: relative;
-  width: 93.5%;
+  width: 100%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background:
-    conic-gradient(
-      from 28deg,
-      rgba(255, 214, 170, 0.22) 0deg,
-      transparent 34deg,
-      transparent 148deg,
-      rgba(255, 214, 170, 0.18) 186deg,
-      transparent 224deg,
-      transparent 325deg,
-      rgba(255, 214, 170, 0.12) 348deg,
-      transparent 360deg
-    ),
-    radial-gradient(
-      circle at center,
-      #141210 0% 35%,
-      rgba(255, 232, 210, 0.05) 35.5%,
-      #090808 38%,
-      #11100e 42%
-    ),
-    repeating-radial-gradient(
-      circle at center,
-      #090909 0px,
-      #090909 1.6px,
-      #191715 2.4px,
-      #0e0d0c 3.2px
-    );
-  box-shadow:
-    inset 0 0 0 1.5px rgba(255, 218, 182, 0.12),
-    0 2px 10px rgba(0, 0, 0, 0.65);
+  background: url("/img/vinyl-record.jpg") center / 100% 100% no-repeat #090909;
+  box-shadow: inset 0 0 0 1px rgba(255, 232, 204, 0.12);
   display: grid;
   place-items: center;
-  animation: vinyl-spin 5.5s linear infinite;
+  animation: vinyl-spin 2.6s linear infinite;
   animation-play-state: paused;
+  will-change: transform;
 }
 
 .is-playing .vinyl-disc {
@@ -3064,98 +2998,94 @@ body.zen-open {
 }
 
 .vinyl-label {
-  width: 34%;
+  width: 34.8%;
   aspect-ratio: 1;
   border-radius: 50%;
   background-size: cover;
   background-position: center;
-  border: 2.5px solid #1a120c;
+  border: 1.5px solid #18130e;
   box-shadow:
-    0 0 0 1px rgba(224, 145, 82, 0.45),
-    inset 0 0 12px rgba(0, 0, 0, 0.35);
+    inset 0 0 0 1px rgba(255, 240, 220, 0.14),
+    inset 0 0 10px rgba(0, 0, 0, 0.34),
+    0 0 0 1px rgba(0, 0, 0, 0.65);
   position: relative;
 }
 
-.vinyl-spindle {
+/* Subtle embossed inner press ring on record label */
+.vinyl-label::after {
+  content: "";
   position: absolute;
-  width: 4.4%;
-  aspect-ratio: 1;
+  inset: 28%;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #f6f2eb 0%, #8e8579 58%, #2a241e 100%);
-  box-shadow: 0 0 0 2px #140f0b, 0 2px 4px rgba(0, 0, 0, 0.7);
+  border: 1px solid rgba(0, 0, 0, 0.28);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+/* Stationary studio bowtie light reflection (does NOT spin with the record!) */
+.vinyl-specular-overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background:
+    conic-gradient(
+      from 316deg,
+      rgba(255, 236, 208, 0.24) 0deg,
+      rgba(255, 236, 208, 0.06) 24deg,
+      transparent 46deg,
+      transparent 140deg,
+      rgba(255, 226, 188, 0.18) 178deg,
+      rgba(255, 226, 188, 0.05) 204deg,
+      transparent 230deg,
+      transparent 334deg,
+      rgba(255, 236, 208, 0.24) 360deg
+    );
+  opacity: 0.85;
   z-index: 2;
 }
 
-/* Plinth Hardware Controls */
-.turntable-power-btn {
-  position: absolute;
-  left: 4.5%;
-  bottom: 5.5%;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 8px;
-  border-radius: 5px;
-  font-size: 0.56rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: rgba(242, 224, 202, 0.72);
-  background: linear-gradient(180deg, #2b231d 0%, #16110e 100%);
-  border: 1px solid rgba(255, 220, 180, 0.18);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
-}
-
-.turntable-led {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #4b2d18;
-  transition: background 240ms ease, box-shadow 240ms ease;
-}
-
-.is-playing .turntable-led {
-  background: #ffb25c;
-  box-shadow: 0 0 8px #ff9b34, 0 0 14px rgba(255, 155, 52, 0.65);
-}
-
-.turntable-speed-ind {
-  position: absolute;
-  left: 20%;
-  bottom: 6.2%;
-  display: flex;
-  gap: 6px;
-  font-family: var(--font-mono);
-  font-size: 0.54rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: rgba(242, 224, 202, 0.35);
-}
-
-.turntable-speed-ind .is-on {
-  color: #f0b27a;
-}
-
-.turntable-pitch-slot {
-  position: absolute;
-  right: 3.4%;
-  bottom: 10%;
-  width: 5px;
-  height: 22%;
-  border-radius: 999px;
-  background: #0c0806;
-  border: 1px solid rgba(255, 214, 174, 0.16);
-}
-
-.turntable-pitch-knob {
+/* Stationary machined stainless center spindle pin */
+.vinyl-spindle {
   position: absolute;
   left: 50%;
-  top: 48%;
+  top: 50%;
   transform: translate(-50%, -50%);
-  width: 14px;
-  height: 10px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, #dcd4c9 0%, #6e665c 100%);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.7);
+  width: 4.1%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #ffffff 0%, #c8c0b4 36%, #564f47 72%, #1a1511 100%);
+  box-shadow:
+    0 0 0 1.4px rgba(10, 7, 5, 0.9),
+    2px 3px 5px rgba(0, 0, 0, 0.78);
+  z-index: 3;
+}
+
+/* Live warm-amber glow pulse over the photographed strobe prism */
+.turntable-play-glow {
+  position: absolute;
+  left: 20.49%;
+  top: 84.93%;
+  width: 11%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 198, 102, 0.65) 0%, rgba(255, 146, 36, 0.28) 38%, transparent 72%);
+  opacity: 0.12;
+  transition: opacity 0.45s ease;
+  z-index: 3;
+}
+
+.is-playing .turntable-play-glow {
+  opacity: 0.92;
+  animation: tt-strobe-pulse 2.2s ease-in-out infinite alternate;
+}
+
+@keyframes tt-strobe-pulse {
+  from { opacity: 0.78; }
+  to { opacity: 1; }
 }
 
 /* S-shaped Tonearm SVG Overlay */
@@ -3174,19 +3104,20 @@ body.zen-open {
 }
 
 .is-playing .tonearm-pivot-group {
-  transform: rotate(var(--tonearm-play-deg, 34deg));
+  transform: rotate(var(--tonearm-play-deg, 34.5deg));
 }
 
-/* Album Jacket + Shifted White Paper Inner Sleeve */
+/* Album Jacket + Die-Cut White Archival Paper Inner Sleeve (transparent hole + thumb notch!) */
 .vinyl-jacket-area {
   position: relative;
   width: 100%;
-  max-width: 320px;
+  max-width: 326px;
   aspect-ratio: 1.18 / 1;
   margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: flex-start;
+  filter: drop-shadow(8px 18px 22px rgba(0, 0, 0, 0.62));
 }
 
 .vinyl-paper-sleeve {
@@ -3195,47 +3126,28 @@ body.zen-open {
   aspect-ratio: 1;
   right: 0;
   bottom: 4%;
-  border-radius: 3px;
+  border-radius: 2px;
   background:
-    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.65) 0%, transparent 55%),
-    linear-gradient(148deg, #f4efe6 0%, #e9e2d5 62%, #d8cfc0 100%);
-  border: 1px solid rgba(110, 96, 78, 0.28);
+    radial-gradient(circle at 18% 16%, rgba(255, 255, 255, 0.55) 0%, transparent 56%),
+    repeating-linear-gradient(
+      0deg,
+      rgba(120, 108, 92, 0.025) 0px,
+      rgba(120, 108, 92, 0.025) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(148deg, #f3ede2 0%, #e7dfd0 64%, #d6ccba 100%);
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
-    inset 14px 0 1px -13px rgba(120, 106, 86, 0.2),
-    inset -14px 0 1px -13px rgba(120, 106, 86, 0.2),
-    inset 0 -14px 1px -13px rgba(120, 106, 86, 0.2),
-    0 18px 34px rgba(0, 0, 0, 0.56);
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6),
+    inset 14px 0 1px -13px rgba(108, 92, 72, 0.28),
+    inset -14px 0 1px -13px rgba(108, 92, 72, 0.28),
+    inset 0 -14px 1px -13px rgba(108, 92, 72, 0.28);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3Cmask id='m'%3E%3Crect width='100' height='100' fill='white'/%3E%3Ccircle cx='50' cy='50' r='17' fill='black'/%3E%3Ccircle cx='50' cy='0' r='11' fill='black'/%3E%3C/mask%3E%3C/defs%3E%3Crect width='100' height='100' fill='white' mask='url(%23m)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3Cmask id='m'%3E%3Crect width='100' height='100' fill='white'/%3E%3Ccircle cx='50' cy='50' r='17' fill='black'/%3E%3Ccircle cx='50' cy='0' r='11' fill='black'/%3E%3C/mask%3E%3C/defs%3E%3Crect width='100' height='100' fill='white' mask='url(%23m)'/%3E%3C/svg%3E");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
   transform: rotate(5deg);
-  display: grid;
-  place-items: center;
-  overflow: hidden;
   transition: transform 320ms var(--ease-settle);
-}
-
-/* Top semicircular thumb notch */
-.vinyl-paper-sleeve::before {
-  content: "";
-  position: absolute;
-  top: -8%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 24%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #140e0a;
-  box-shadow: inset 0 -2px 5px rgba(0, 0, 0, 0.55);
-}
-
-.vinyl-paper-hole {
-  width: 34%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 42% 38%, #1e1610 0%, #0e0a07 78%);
-  border: 1px solid rgba(100, 86, 68, 0.38);
-  box-shadow:
-    inset 0 3px 10px rgba(0, 0, 0, 0.72),
-    0 0 0 1px rgba(255, 255, 255, 0.45);
 }
 
 .vinyl-jacket-cover {
@@ -3243,16 +3155,16 @@ body.zen-open {
   z-index: 2;
   width: 80%;
   aspect-ratio: 1;
-  border-radius: 4px;
+  border-radius: 3px;
   overflow: hidden;
   transform: rotate(-3.5deg);
-  border: 1px solid rgba(255, 232, 206, 0.16);
+  border: 1px solid rgba(255, 232, 206, 0.2);
   background: var(--bg-elevated);
   box-shadow:
-    inset 3px 0 6px rgba(255, 255, 255, 0.12),
+    inset 3px 0 6px rgba(255, 255, 255, 0.14),
     inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-    -4px 12px 26px rgba(0, 0, 0, 0.58),
-    12px 20px 38px rgba(0, 0, 0, 0.62);
+    -4px 10px 22px rgba(0, 0, 0, 0.52),
+    10px 18px 30px rgba(0, 0, 0, 0.56);
   transition: transform 320ms var(--ease-settle);
 }
 
@@ -3262,8 +3174,9 @@ body.zen-open {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at center, transparent 58%, rgba(255, 255, 255, 0.06) 66%, transparent 72%),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.12) 0%, transparent 4.5%, rgba(0, 0, 0, 0.16) 6.5%, transparent 10%);
+    radial-gradient(circle at 26% 20%, rgba(255, 240, 214, 0.1) 0%, transparent 52%),
+    radial-gradient(circle at center, transparent 58%, rgba(255, 255, 255, 0.07) 66%, transparent 72%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.14) 0%, transparent 4.5%, rgba(0, 0, 0, 0.2) 6.5%, transparent 10%);
   pointer-events: none;
 }
 
@@ -3284,14 +3197,11 @@ body.zen-open {
 
 :root[data-theme="vinyl-lounge"]:has(> head > meta[name="color-scheme"][content="light"]) .vinyl-scene-stage {
   background:
-    radial-gradient(ellipse 68% 72% at 32% 40%, rgba(224, 145, 82, 0.18) 0%, transparent 66%),
-    linear-gradient(155deg, #e5d8c8 0%, #d4c4b2 100%);
-  border-color: rgba(84, 58, 36, 0.22);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 16px 38px rgba(48, 32, 18, 0.18);
-}
-
-:root[data-theme="vinyl-lounge"]:has(> head > meta[name="color-scheme"][content="light"]) .vinyl-paper-sleeve::before {
-  background: #d9cabb;
+    radial-gradient(ellipse 68% 72% at 32% 40%, rgba(255, 224, 184, 0.24) 0%, transparent 66%),
+    url("/img/table-walnut.jpg") center / cover no-repeat,
+    #d4c4b2;
+  border-color: rgba(84, 58, 36, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 16px 38px rgba(48, 32, 18, 0.24);
 }
 
 @keyframes vinyl-spin {

@@ -314,9 +314,9 @@ function updateSeekDisplays(elapsed, duration) {
     const armGroup = document.querySelector('.tonearm-pivot-group');
     if (armGroup && dur > 0 && !isLive) {
       const ratio = Math.min(1, Math.max(0, elap / dur));
-      const deg = 31 + ratio * 21;
+      const deg = TONEARM_MIN_DEG + ratio * TONEARM_SPAN_DEG;
       const prevDeg = Number(armGroup.dataset.deg || 0);
-      if (!prevDeg || Math.abs(deg - prevDeg) >= 0.2) {
+      if (!prevDeg || Math.abs(deg - prevDeg) >= 0.15) {
         armGroup.dataset.deg = deg.toFixed(1);
         armGroup.style.setProperty('--tonearm-play-deg', `${deg.toFixed(1)}deg`);
       }
@@ -654,97 +654,148 @@ async function renderView() {
   }
 }
 
+const TONEARM_MIN_DEG = 34.5;
+const TONEARM_SPAN_DEG = 17.5;
+
 function buildVinylTurntableStageHtml(cov, albumAlt, progressRatio = 0) {
   const clamped = Math.min(1, Math.max(0, Number(progressRatio) || 0));
-  const deg = (31 + clamped * 21).toFixed(1);
+  const deg = (TONEARM_MIN_DEG + clamped * TONEARM_SPAN_DEG).toFixed(1);
   return `
     <div class="vinyl-scene-stage">
       <div class="turntable-plinth" aria-hidden="true">
         <div class="turntable-platter">
-          <div class="turntable-strobe-rim"></div>
           <div class="vinyl-disc">
             <div class="vinyl-label" style="background-image:url('${esc(cov)}')"></div>
-            <div class="vinyl-spindle"></div>
           </div>
+          <div class="vinyl-specular-overlay"></div>
+          <div class="vinyl-spindle"></div>
         </div>
 
-        <div class="turntable-power-btn">
-          <span class="turntable-led"></span>
-          <span>START</span>
-        </div>
-        <div class="turntable-speed-ind">
-          <span class="is-on">33</span>
-          <span>45</span>
-        </div>
-        <div class="turntable-pitch-slot">
-          <span class="turntable-pitch-knob"></span>
-        </div>
+        <div class="turntable-play-glow"></div>
 
-        <svg class="turntable-arm-svg" viewBox="0 0 440 340" aria-hidden="true">
+        <svg class="turntable-arm-svg" viewBox="0 0 440 342" aria-hidden="true">
           <defs>
-            <linearGradient id="tt-metal" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#f3efe8"/>
-              <stop offset="42%" stop-color="#b8aea0"/>
-              <stop offset="78%" stop-color="#6e655c"/>
-              <stop offset="100%" stop-color="#e2d9cb"/>
+            <linearGradient id="tt-chrome-tube" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#4e4740"/>
+              <stop offset="18%" stop-color="#bdb5aa"/>
+              <stop offset="42%" stop-color="#faf6f0"/>
+              <stop offset="68%" stop-color="#8b8379"/>
+              <stop offset="88%" stop-color="#dcd5ca"/>
+              <stop offset="100%" stop-color="#3c352f"/>
             </linearGradient>
-            <linearGradient id="tt-copper" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stop-color="#8e5226"/>
-              <stop offset="45%" stop-color="#f0b77f"/>
-              <stop offset="100%" stop-color="#6e3a16"/>
+            <linearGradient id="tt-counterweight" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2c2621"/>
+              <stop offset="22%" stop-color="#bfb7ac"/>
+              <stop offset="44%" stop-color="#f4efe7"/>
+              <stop offset="68%" stop-color="#756d64"/>
+              <stop offset="100%" stop-color="#1e1915"/>
             </linearGradient>
-            <radialGradient id="tt-gimbal" cx="38%" cy="34%" r="65%">
-              <stop offset="0%" stop-color="#5a5047"/>
-              <stop offset="55%" stop-color="#221b16"/>
-              <stop offset="100%" stop-color="#0d0907"/>
+            <linearGradient id="tt-brass" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#6b3e19"/>
+              <stop offset="36%" stop-color="#f2be83"/>
+              <stop offset="66%" stop-color="#b87638"/>
+              <stop offset="100%" stop-color="#5a3110"/>
+            </linearGradient>
+            <linearGradient id="tt-headshell" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#39332e"/>
+              <stop offset="45%" stop-color="#191512"/>
+              <stop offset="100%" stop-color="#0b0907"/>
+            </linearGradient>
+            <radialGradient id="tt-gimbal-cap" cx="38%" cy="32%" r="68%">
+              <stop offset="0%" stop-color="#f5f0e8"/>
+              <stop offset="38%" stop-color="#9e958a"/>
+              <stop offset="76%" stop-color="#3f3831"/>
+              <stop offset="100%" stop-color="#191410"/>
             </radialGradient>
-            <filter id="tt-arm-shadow" x="-30%" y="-20%" width="160%" height="160%">
-              <feDropShadow dx="4" dy="8" stdDeviation="4.5" flood-color="#000" flood-opacity="0.62"/>
+            <radialGradient id="tt-gimbal-ring" cx="36%" cy="30%" r="72%">
+              <stop offset="0%" stop-color="#6a6157"/>
+              <stop offset="55%" stop-color="#26201b"/>
+              <stop offset="100%" stop-color="#0d0a08"/>
+            </radialGradient>
+            <filter id="tt-arm-shadow" x="-30%" y="-20%" width="170%" height="170%">
+              <feDropShadow dx="5" dy="9" stdDeviation="4.8" flood-color="#000" flood-opacity="0.58"/>
+              <feDropShadow dx="1.5" dy="3" stdDeviation="1.4" flood-color="#000" flood-opacity="0.45"/>
             </filter>
           </defs>
 
-          <!-- Fixed armrest & gimbal mount -->
+          <!-- Fixed tonearm armrest saddle (parked cleanly between platter & pitch fader) -->
           <g class="turntable-armrest">
-            <rect x="369" y="227" width="14" height="10" rx="3" fill="#231c17" stroke="rgba(255,220,180,0.22)" stroke-width="1"/>
-            <path d="M368 230 h16 v4 c0 2 -2 3 -4 3 h-8 c-2 0 -4 -1 -4 -3 z" fill="none" stroke="#c8beb2" stroke-width="1.2"/>
+            <rect x="342" y="232" width="16" height="12" rx="3" fill="#241e19" stroke="rgba(255,236,214,0.22)" stroke-width="0.9"/>
+            <rect x="344" y="235" width="12" height="5" rx="1.5" fill="#100d0a"/>
+            <path d="M342 234 h16 v5 c0 2.2 -1.8 3.6 -4 3.6 h-8 c-2.2 0 -4 -1.4 -4 -3.6 z" fill="none" stroke="url(#tt-chrome-tube)" stroke-width="1.3"/>
+            <circle cx="350" cy="245.5" r="2.2" fill="#4f4840" stroke="#18130f" stroke-width="0.7"/>
           </g>
-          <circle cx="376" cy="84" r="34" fill="url(#tt-gimbal)" stroke="rgba(240,188,136,0.28)" stroke-width="1.2"/>
-          <circle cx="376" cy="84" r="24" fill="#17110d" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
 
-          <!-- Articulated S-shaped tonearm -->
-          <g class="tonearm-pivot-group" data-deg="${deg}" style="transform-origin:376px 84px;--tonearm-play-deg:${deg}deg" filter="url(#tt-arm-shadow)">
-            <!-- Counterweight -->
-            <rect x="362" y="34" width="28" height="24" rx="4" fill="url(#tt-metal)" stroke="#241c16" stroke-width="1"/>
-            <rect x="362" y="42" width="28" height="4" fill="#1c1612" opacity="0.72"/>
-            <rect x="372" y="57" width="8" height="22" rx="2" fill="url(#tt-metal)"/>
-            <!-- S-shaped arm tube -->
-            <path d="M376 84 C376 124, 392 146, 388 182 C384 214, 366 236, 376 266"
-                  fill="none" stroke="#18120e" stroke-width="7.2" stroke-linecap="round"/>
-            <path d="M376 84 C376 124, 392 146, 388 182 C384 214, 366 236, 376 266"
-                  fill="none" stroke="url(#tt-metal)" stroke-width="4.8" stroke-linecap="round"/>
-            <!-- Collar -->
-            <rect x="370.5" y="258" width="11" height="8" rx="1.5" fill="url(#tt-copper)" stroke="#1b120b" stroke-width="0.8"/>
-            <!-- Angled headshell + finger lift + cartridge -->
-            <g transform="translate(376 265) rotate(16)">
-              <path d="M5 10 L17 13" stroke="url(#tt-metal)" stroke-width="2" stroke-linecap="round"/>
-              <rect x="-7.5" y="0" width="15" height="28" rx="2.5" fill="#1c1612" stroke="rgba(240,188,136,0.38)" stroke-width="1"/>
-              <rect x="-5" y="4" width="10" height="3" rx="1" fill="url(#tt-copper)"/>
-              <line x1="-2.8" y1="11" x2="-2.8" y2="21" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" stroke-linecap="round"/>
-              <line x1="2.8" y1="11" x2="2.8" y2="21" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" stroke-linecap="round"/>
-              <circle cx="0" cy="24.5" r="2.2" fill="#f0b27a"/>
+          <!-- Articulated machined S-shaped SME tonearm -->
+          <g class="tonearm-pivot-group" data-deg="${deg}" style="transform-origin:348.6px 96.3px;--tonearm-play-deg:${deg}deg" filter="url(#tt-arm-shadow)">
+            <!-- Rear stub shaft -->
+            <rect x="344.8" y="64" width="7.6" height="26" rx="1.5" fill="url(#tt-chrome-tube)" stroke="#1b1510" stroke-width="0.7"/>
+            <!-- Knurled brushed-steel counterweight -->
+            <rect x="333.5" y="42" width="30.2" height="25" rx="3.2" fill="url(#tt-counterweight)" stroke="#1a1511" stroke-width="0.9"/>
+            <g stroke="#2a241f" stroke-width="0.65" opacity="0.48">
+              <line x1="337" y1="44" x2="337" y2="65"/>
+              <line x1="340" y1="44" x2="340" y2="65"/>
+              <line x1="343" y1="44" x2="343" y2="65"/>
+              <line x1="346" y1="44" x2="346" y2="65"/>
+              <line x1="349" y1="44" x2="349" y2="65"/>
+              <line x1="352" y1="44" x2="352" y2="65"/>
+              <line x1="355" y1="44" x2="355" y2="65"/>
+              <line x1="358" y1="44" x2="358" y2="65"/>
+              <line x1="361" y1="44" x2="361" y2="65"/>
             </g>
-            <!-- Gimbal center cap -->
-            <circle cx="376" cy="84" r="15" fill="url(#tt-metal)" stroke="#231a13" stroke-width="1.5"/>
-            <circle cx="376" cy="84" r="8" fill="#1d1510" stroke="rgba(240,188,136,0.45)" stroke-width="1"/>
-            <circle cx="376" cy="84" r="2.8" fill="#d9a441"/>
+            <!-- Calibrated black tracking-force dial collar -->
+            <rect x="334.6" y="61" width="28" height="6.2" rx="1" fill="#181411" stroke="rgba(255,244,230,0.22)" stroke-width="0.6"/>
+            <line x1="348.6" y1="62" x2="348.6" y2="66.2" stroke="#f0b27a" stroke-width="1"/>
+
+            <!-- Multi-layer machined chrome S-shaped arm tube -->
+            <path d="M348.6 96.3 C348.6 136, 366 158, 361 196 C356.5 228, 342 246, 348.6 268"
+                  fill="none" stroke="#16110d" stroke-width="7.8" stroke-linecap="round"/>
+            <path d="M348.6 96.3 C348.6 136, 366 158, 361 196 C356.5 228, 342 246, 348.6 268"
+                  fill="none" stroke="url(#tt-chrome-tube)" stroke-width="5.6" stroke-linecap="round"/>
+            <path d="M347.7 97 C347.7 136, 364.8 158, 359.8 196 C355.4 228, 341 246, 347.6 267.5"
+                  fill="none" stroke="rgba(255,252,246,0.72)" stroke-width="1.25" stroke-linecap="round"/>
+
+            <!-- Knurled brass/copper SME locking collar -->
+            <rect x="342.4" y="261.5" width="12.4" height="7.5" rx="1.2" fill="url(#tt-brass)" stroke="#1b120b" stroke-width="0.8"/>
+            <g stroke="#3d220d" stroke-width="0.6" opacity="0.55">
+              <line x1="345" y1="262.2" x2="345" y2="268.2"/>
+              <line x1="348.6" y1="262.2" x2="348.6" y2="268.2"/>
+              <line x1="352.2" y1="262.2" x2="352.2" y2="268.2"/>
+            </g>
+
+            <!-- Perforated matte-black SME headshell + finger lift + MC cartridge + stylus -->
+            <g transform="translate(348.6 268) rotate(21)">
+              <!-- Curved chrome finger lift -->
+              <path d="M6.8 9 C14 9.5, 19 12, 22.5 16.5" fill="none" stroke="#18120e" stroke-width="3.2" stroke-linecap="round"/>
+              <path d="M6.8 9 C14 9.5, 19 12, 22.5 16.5" fill="none" stroke="url(#tt-chrome-tube)" stroke-width="1.8" stroke-linecap="round"/>
+              <!-- Headshell body -->
+              <rect x="-8.4" y="0" width="16.8" height="31" rx="2.6" fill="url(#tt-headshell)" stroke="rgba(240,214,182,0.34)" stroke-width="0.9"/>
+              <!-- Weight-reduction cutouts -->
+              <rect x="-4.8" y="4.5" width="3" height="10" rx="1.2" fill="#090706" stroke="rgba(255,255,255,0.12)" stroke-width="0.5"/>
+              <rect x="1.8" y="4.5" width="3" height="10" rx="1.2" fill="#090706" stroke="rgba(255,255,255,0.12)" stroke-width="0.5"/>
+              <!-- Cartridge screws -->
+              <circle cx="-4.2" cy="18.2" r="1.35" fill="#d8d0c4" stroke="#1a1410" stroke-width="0.4"/>
+              <circle cx="4.2" cy="18.2" r="1.35" fill="#d8d0c4" stroke="#1a1410" stroke-width="0.4"/>
+              <!-- Copper Moving-Coil cartridge body + tiny gold stylus tip -->
+              <rect x="-6.2" y="21" width="12.4" height="9" rx="1.4" fill="url(#tt-brass)" stroke="#231307" stroke-width="0.7"/>
+              <line x1="0" y1="30" x2="0" y2="34.2" stroke="#f5d49c" stroke-width="1.35" stroke-linecap="round"/>
+              <circle cx="0" cy="34.5" r="1.5" fill="#ffe3a8"/>
+            </g>
+
+            <!-- Machined gimbal yoke & bearing housing -->
+            <circle cx="348.6" cy="96.3" r="19" fill="url(#tt-gimbal-ring)" stroke="rgba(232,216,198,0.28)" stroke-width="1"/>
+            <rect x="331" y="92" width="35.2" height="8.6" rx="2.5" fill="url(#tt-chrome-tube)" stroke="#1b1510" stroke-width="0.7"/>
+            <circle cx="334.8" cy="96.3" r="2.2" fill="#18130f"/>
+            <circle cx="362.4" cy="96.3" r="2.2" fill="#18130f"/>
+            <circle cx="348.6" cy="96.3" r="11.2" fill="url(#tt-gimbal-cap)" stroke="#1f1812" stroke-width="1.2"/>
+            <circle cx="348.6" cy="96.3" r="5.2" fill="#1a1410" stroke="rgba(240,188,136,0.52)" stroke-width="0.8"/>
+            <circle cx="348.6" cy="96.3" r="2" fill="#d9a441"/>
           </g>
         </svg>
       </div>
 
       <div class="vinyl-jacket-area">
-        <div class="vinyl-paper-sleeve" aria-hidden="true">
-          <div class="vinyl-paper-hole"></div>
-        </div>
+        <div class="vinyl-paper-sleeve" aria-hidden="true"></div>
         <div class="vinyl-jacket-cover">
           <img src="${esc(cov)}" alt="${esc(albumAlt)}">
         </div>
