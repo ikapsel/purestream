@@ -14,7 +14,7 @@ import {
   getLang,
   setLang,
   t,
-} from './i18n.js?v=46';
+} from './i18n.js?v=47';
 import { LyricsController } from './lyrics.js';
 import {
   DEFAULT_THEME,
@@ -121,6 +121,9 @@ const state = {
   timerSourceRadios: [],
   editingAlarmId: '',
   editingAlarmFallback: null,
+  vinylStackKey: '',
+  vinylStackAlbums: [],
+  vinylStackCache: {},
 };
 
 const el = (id) => document.getElementById(id);
@@ -473,6 +476,7 @@ function handlePlayerState(data) {
       state.albumMeta = null;
       state.artistMeta = null;
       fetchAlbumAndArtistMeta(track.album_artist || track.artist, track.album);
+      fetchVinylStackAlbums(track.album_artist || track.artist, track.album);
     }
     if (trackKey && trackKey !== state.currentTrackKey && isRealTrack) {
       state.currentTrackKey = trackKey;
@@ -672,7 +676,136 @@ async function renderView() {
 const TONEARM_MIN_DEG = 34.5;
 const TONEARM_SPAN_DEG = 17.5;
 
-function buildVinylTurntableStageHtml(cov, albumAlt, progressRatio = 0) {
+function _vinylStackHash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function buildVinylStackHtml(stackAlbums = []) {
+  if (!Array.isArray(stackAlbums) || !stackAlbums.length) return '';
+  return stackAlbums
+    .slice(0, 2)
+    .map(
+      (a, i) => `
+      <button type="button" class="vinyl-stack-jacket vinyl-stack-jacket-${i + 1}" data-stack-idx="${i}" title="${esc(a.artist)} — ${esc(a.album)}" aria-label="${esc(a.artist)} — ${esc(a.album)}">
+        <img src="${esc(coverUrl(a))}" alt="${esc(a.album)}" loading="lazy">
+      </button>`
+    )
+    .join('');
+}
+
+function bindVinylStackClicks(slotEl, stackAlbums = []) {
+  if (!slotEl) return;
+  slotEl.querySelectorAll('[data-stack-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const a = stackAlbums[Number(btn.dataset.stackIdx)];
+      if (!a) return;
+      state.selectedAlbum = a;
+      state.albumBackContext = null;
+      setView('album-detail', a.album);
+    });
+  });
+}
+
+function updateVinylStackDom() {
+  const slot = document.getElementById('vinyl-stack-slot');
+  if (!slot) return;
+  slot.innerHTML = buildVinylStackHtml(state.vinylStackAlbums);
+  bindVinylStackClicks(slot, state.vinylStackAlbums);
+}
+
+async function fetchVinylStackAlbums(artist, album) {
+  const cleanArtist = String(artist || '').trim();
+  const cleanAlbum = String(album || '').trim();
+  const key = `${cleanArtist}::${cleanAlbum}`;
+  if (!cleanAlbum) {
+    state.vinylStackKey = '';
+    state.vinylStackAlbums = [];
+    updateVinylStackDom();
+    return;
+  }
+  if (state.vinylStackCache[key]) {
+    state.vinylStackKey = key;
+    state.vinylStackAlbums = state.vinylStackCache[key];
+    updateVinylStackDom();
+    return;
+  }
+
+  const curLow = cleanAlbum.toLowerCase();
+  const picked = [];
+  const seen = new Set([`${cleanArtist.toLowerCase()}::${curLow}`]);
+
+  try {
+    if (cleanArtist) {
+      const artRes = await api.getArtistAlbums(cleanArtist).catch(() => ({ albums: [] }));
+      for (const a of (artRes?.albums || [])) {
+        const aName = String(a?.album || '').trim();
+        const aArt = String(a?.artist || cleanArtist).trim();
+        if (!aName || aName.toLowerCase() === curLow) continue;
+        const k = `${aArt.toLowerCase()}::${aName.toLowerCase()}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        picked.push({
+          artist: aArt,
+          album: aName,
+          year: a.year || '',
+          cover_file: a.cover_file || '',
+          sample_file: a.sample_file || '',
+        });
+        if (picked.length >= 2) break;
+      }
+    }
+
+    if (picked.length < 2) {
+      let pool = state.albumsCache && state.albumsCache.length ? state.albumsCache : [];
+      if (!pool.length) {
+        const allRes = await api.getAlbums({ sort: 'artist' }).catch(() => ({ albums: [] }));
+        pool = allRes?.albums || [];
+        if (pool.length) state.albumsCache = pool;
+      }
+      const candidates = pool.filter((a) => {
+        const aName = String(a?.album || '').trim();
+        const aArt = String(a?.artist || '').trim();
+        if (!aName) return false;
+        const k = `${aArt.toLowerCase()}::${aName.toLowerCase()}`;
+        return !seen.has(k);
+      });
+      if (candidates.length) {
+        const start = _vinylStackHash(key) % candidates.length;
+        const step = candidates.length > 3 ? Math.max(1, Math.floor(candidates.length / 3)) : 1;
+        for (let i = 0; i < candidates.length && picked.length < 2; i += 1) {
+          const cand = candidates[(start + i * step) % candidates.length];
+          const cKey = `${String(cand.artist || '').toLowerCase()}::${String(cand.album || '').toLowerCase()}`;
+          if (seen.has(cKey)) continue;
+          seen.add(cKey);
+          picked.push({
+            artist: cand.artist || '',
+            album: cand.album || '',
+            year: cand.year || '',
+            cover_file: cand.cover_file || '',
+            sample_file: cand.sample_file || '',
+          });
+        }
+      }
+    }
+  } catch {
+    // offline safe
+  }
+
+  state.vinylStackCache[key] = picked;
+  if (state.currentAlbumKey && state.currentAlbumKey !== key) return;
+  state.vinylStackKey = key;
+  state.vinylStackAlbums = picked;
+  if (state.view === 'now-playing' && normalizeThemeId(state.theme.theme) === 'vinyl-lounge') {
+    updateVinylStackDom();
+  }
+}
+
+function buildVinylTurntableStageHtml(cov, albumAlt, progressRatio = 0, stackAlbums = []) {
   const clamped = Math.min(1, Math.max(0, Number(progressRatio) || 0));
   const deg = (TONEARM_MIN_DEG + clamped * TONEARM_SPAN_DEG).toFixed(1);
   return `
@@ -809,7 +942,13 @@ function buildVinylTurntableStageHtml(cov, albumAlt, progressRatio = 0) {
         </svg>
       </div>
 
+      <div class="vinyl-whisky-wrap" aria-hidden="true">
+        <div class="vinyl-whisky-caustic"></div>
+        <img class="vinyl-whisky-img" src="/img/whisky-glass.png" alt="">
+      </div>
+
       <div class="vinyl-jacket-area">
+        <div class="vinyl-stack-slot" id="vinyl-stack-slot">${buildVinylStackHtml(stackAlbums)}</div>
         <div class="vinyl-paper-sleeve" aria-hidden="true"></div>
         <div class="vinyl-jacket-cover">
           <img src="${esc(cov)}" alt="${esc(albumAlt)}">
@@ -1174,6 +1313,8 @@ function renderNowPlaying(force = true) {
   const dspOn = Boolean(d?.dsp?.enabled);
 
   const initialProg = dur > 0 ? Math.min(1, Math.max(0, elap / dur)) : 0.18;
+  const curAlbKey = `${track?.album_artist || track?.artist || ''}::${track?.album || ''}`;
+  const stackForRender = showVinyl && state.vinylStackKey === curAlbKey ? state.vinylStackAlbums : [];
   const trackEyebrow = `
     ${fmt.badge ? `<span class="tech-badge ${fmt.is_hires ? 'hires' : ''}">${esc(fmt.badge)}</span>` : ''}
     ${track ? `<button type="button" class="tech-badge tech-badge-btn ${sigClass}" id="np-signal-btn" title="${esc(t('sig.title'))}">● ${esc(sigLabel)}</button>` : ''}
@@ -1191,7 +1332,7 @@ function renderNowPlaying(force = true) {
   root.innerHTML = `
     <section class="np-hero ${showVinyl ? 'has-turntable' : ''} ${showScandi ? 'has-scandi-streamer' : ''} ${showR2R ? 'has-r2r-deck' : ''} ${isPlaying ? 'is-playing' : ''}">
       ${showVinyl
-        ? buildVinylTurntableStageHtml(cov, track?.album || 'Borító', initialProg)
+        ? buildVinylTurntableStageHtml(cov, track?.album || 'Borító', initialProg, stackForRender)
         : showScandi
           ? buildScandiStreamerStageHtml({
               cov,
@@ -1269,6 +1410,13 @@ function renderNowPlaying(force = true) {
   vu.setMode(activeTheme);
   vu.setCanvas(document.getElementById('np-vu-canvas'));
   vu.setPlaying(isPlaying);
+
+  if (showVinyl) {
+    bindVinylStackClicks(document.getElementById('vinyl-stack-slot'), stackForRender);
+    if (track?.album && state.vinylStackKey !== curAlbKey) {
+      fetchVinylStackAlbums(track.album_artist || track.artist, track.album);
+    }
+  }
 
   const mobSeek = document.getElementById('np-mob-seek');
   if (mobSeek) bindSeekSlider(mobSeek);

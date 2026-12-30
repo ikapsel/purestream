@@ -3617,25 +3617,128 @@ body.zen-open {
   transform: rotate(var(--tonearm-play-deg, 34.5deg));
 }
 
-/* Album Jacket + Die-Cut White Archival Paper Inner Sleeve (transparent hole + thumb notch!) */
+/* Crystal whisky glass with amber caustic resting in top-right corner */
+.vinyl-whisky-wrap {
+  position: absolute;
+  top: 4.5%;
+  right: 2.8%;
+  width: clamp(58px, 8.6%, 90px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.vinyl-whisky-caustic {
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 54% 58%,
+    rgba(246, 168, 52, 0.34) 0%,
+    rgba(212, 114, 24, 0.14) 44%,
+    transparent 72%
+  );
+  transform: translate(18%, 18%) scale(1.25);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.vinyl-whisky-img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter:
+    drop-shadow(5px 9px 10px rgba(0, 0, 0, 0.72))
+    drop-shadow(1px 3px 3px rgba(0, 0, 0, 0.55));
+}
+
+/* Album Jacket + Die-Cut White Archival Paper Inner Sleeve + Stacked Related Albums */
 .vinyl-jacket-area {
   position: relative;
   width: 100%;
-  max-width: 326px;
-  aspect-ratio: 1.18 / 1;
+  max-width: 318px;
+  aspect-ratio: 1.04 / 1;
   margin: 0 auto;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: flex-start;
+  padding-top: 8%;
   filter: drop-shadow(8px 18px 22px rgba(0, 0, 0, 0.62));
+}
+
+.vinyl-stack-slot {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.vinyl-stack-jacket {
+  position: absolute;
+  width: 78%;
+  aspect-ratio: 1;
+  border-radius: 3px;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid rgba(255, 228, 198, 0.16);
+  cursor: pointer;
+  pointer-events: auto;
+  background: #1a1410;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.62);
+  transition: transform 260ms var(--ease-settle), filter 220ms ease;
+}
+
+.vinyl-stack-jacket::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.08) 55%, transparent 100%),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0%, transparent 5%, rgba(0, 0, 0, 0.18) 8%, transparent 12%);
+  pointer-events: none;
+}
+
+.vinyl-stack-jacket img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.vinyl-stack-jacket-1 {
+  left: -2%;
+  top: 23%;
+  z-index: 1;
+  transform: rotate(-6.5deg);
+  filter: brightness(0.86);
+}
+
+.vinyl-stack-jacket-1:hover {
+  transform: rotate(-5deg) translate(-3px, 6px);
+  filter: brightness(1);
+}
+
+.vinyl-stack-jacket-2 {
+  left: 7%;
+  top: 29%;
+  z-index: 0;
+  transform: rotate(3.2deg);
+  filter: brightness(0.76);
+}
+
+.vinyl-stack-jacket-2:hover {
+  transform: rotate(4.2deg) translate(4px, 7px);
+  filter: brightness(0.96);
 }
 
 .vinyl-paper-sleeve {
   position: absolute;
+  z-index: 2;
   width: 78%;
   aspect-ratio: 1;
   right: 0;
-  bottom: 4%;
+  top: 9%;
   border-radius: 2px;
   background:
     radial-gradient(circle at 18% 16%, rgba(255, 255, 255, 0.55) 0%, transparent 56%),
@@ -3662,7 +3765,7 @@ body.zen-open {
 
 .vinyl-jacket-cover {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   width: 80%;
   aspect-ratio: 1;
   border-radius: 3px;
@@ -3703,6 +3806,20 @@ body.zen-open {
 
 .vinyl-jacket-area:hover .vinyl-paper-sleeve {
   transform: rotate(6.5deg) translateX(4px);
+}
+
+@media (max-width: 780px) {
+  .vinyl-whisky-wrap {
+    top: 3%;
+    right: 3%;
+    width: 54px;
+  }
+}
+
+@media (max-width: 520px) {
+  .vinyl-whisky-wrap {
+    display: none;
+  }
 }
 
 :root[data-theme="vinyl-lounge"]:has(> head > meta[name="color-scheme"][content="light"]) .vinyl-scene-stage {
