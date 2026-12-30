@@ -1,5 +1,5 @@
 // Multi-mode audiophile meter engine for PureStream
-// Modes: 'retro-tube' | 'mcintosh-vu' | 'scandi-editorial' | 'vinyl-lounge'
+// Modes: 'retro-tube' | 'mcintosh-vu' | 'scandi-editorial' | 'vinyl-lounge' | 'vintage-radio'
 export class VUMeter {
   constructor(canvas) {
     this.canvas = canvas;
@@ -141,7 +141,9 @@ export class VUMeter {
           ? 34
           : this.mode === 'scandi-editorial'
             ? 52
-            : 56;
+            : this.mode === 'vintage-radio'
+              ? 22
+              : 56;
     const h = this.canvas.clientHeight || defaultH;
     if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
       this.canvas.width = Math.round(w * dpr);
@@ -190,6 +192,8 @@ export class VUMeter {
       this._drawScandiDb(ctx, w, h);
     } else if (this.mode === 'vinyl-lounge') {
       this._drawMiniTube(ctx, w, h);
+    } else if (this.mode === 'vintage-radio') {
+      this._drawMagicEye(ctx, w, h);
     } else {
       this._drawScandiDb(ctx, w, h);
     }
@@ -571,5 +575,79 @@ export class VUMeter {
     ctx.strokeStyle = 'rgba(255, 224, 185, 0.28)';
     ctx.lineWidth = 1;
     ctx.stroke();
+  }
+
+  _drawMagicEye(ctx, w, h) {
+    const r = Math.min(4, h * 0.28);
+    ctx.save();
+    this._roundRect(ctx, 0, 0, w, h, r);
+    ctx.fillStyle = '#050a07';
+    ctx.fill();
+    ctx.clip();
+
+    const active = this.playing || this.levelL > 0.005 || this.levelR > 0.005;
+    if (active) {
+      const eL = Math.max(0, Math.min(1, this.levelL * 0.72 + this.levelR * 0.28));
+      const eR = Math.max(0, Math.min(1, this.levelR * 0.72 + this.levelL * 0.28));
+      const lenL = w * (0.17 + eL * 0.345);
+      const lenR = w * (0.17 + eR * 0.345);
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(46, 255, 128, 0.85)';
+      ctx.shadowBlur = Math.max(6, h * 0.45);
+
+      const gL = ctx.createLinearGradient(0, 0, lenL, 0);
+      gL.addColorStop(0, '#0ca848');
+      gL.addColorStop(0.68, '#26f06e');
+      gL.addColorStop(1, '#a8ffcb');
+      ctx.fillStyle = gL;
+      ctx.fillRect(0, 1, lenL, Math.max(1, h - 2));
+
+      const xR = w - lenR;
+      const gR = ctx.createLinearGradient(w, 0, xR, 0);
+      gR.addColorStop(0, '#0ca848');
+      gR.addColorStop(0.68, '#26f06e');
+      gR.addColorStop(1, '#a8ffcb');
+      ctx.fillStyle = gR;
+      ctx.fillRect(xR, 1, lenR, Math.max(1, h - 2));
+      ctx.restore();
+
+      if (lenL + lenR >= w * 0.96) {
+        const cx = w * 0.5;
+        const flareW = Math.max(6, w * 0.14);
+        const fg = ctx.createRadialGradient(cx, h * 0.5, 0.5, cx, h * 0.5, flareW);
+        fg.addColorStop(0, 'rgba(215, 255, 232, 0.55)');
+        fg.addColorStop(1, 'rgba(46, 255, 128, 0)');
+        ctx.fillStyle = fg;
+        ctx.fillRect(cx - flareW, 0, flareW * 2, h);
+      }
+    } else {
+      const standW = w * 0.15;
+      ctx.fillStyle = 'rgba(22, 128, 62, 0.28)';
+      ctx.fillRect(0, 1, standW, Math.max(1, h - 2));
+      ctx.fillRect(w - standW, 1, standW, Math.max(1, h - 2));
+    }
+
+    // Inner-cavity top/bottom shadow
+    const shTop = ctx.createLinearGradient(0, 0, 0, h * 0.34);
+    shTop.addColorStop(0, 'rgba(0, 0, 0, 0.56)');
+    shTop.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = shTop;
+    ctx.fillRect(0, 0, w, h * 0.34);
+
+    const shBot = ctx.createLinearGradient(0, h, 0, h * 0.68);
+    shBot.addColorStop(0, 'rgba(0, 0, 0, 0.58)');
+    shBot.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = shBot;
+    ctx.fillRect(0, h * 0.68, w, h * 0.32);
+
+    // Curved glass top specular highlight
+    const spec = ctx.createLinearGradient(0, 0, 0, h * 0.38);
+    spec.addColorStop(0, 'rgba(255, 255, 255, 0.24)');
+    spec.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = spec;
+    ctx.fillRect(1, 1, Math.max(0, w - 2), h * 0.38);
+
+    ctx.restore();
   }
 }

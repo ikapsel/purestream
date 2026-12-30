@@ -27,7 +27,7 @@ import {
   normalizeThemeId,
   syncSliderVars,
 } from './themes.js?v=40';
-import { VUMeter } from './vu.js?v=52';
+import { VUMeter } from './vu.js?v=53';
 import { PrecisionSyncClient } from './ws.js?v=33';
 import { ZenModeController } from './zen.js?v=24';
 
@@ -433,7 +433,7 @@ function handlePlayerState(data) {
   const isPaused = data.state === 'pause';
   el('icon-play')?.toggleAttribute('hidden', isPlaying);
   el('icon-pause')?.toggleAttribute('hidden', !isPlaying);
-  vu.setMode(normalizeThemeId(state.theme.theme));
+  vu.setMode(getActiveVuMode(data));
   vu.setPlaying(isPlaying);
   const npHeroEl = document.querySelector('.np-hero');
   if (npHeroEl) {
@@ -1244,6 +1244,59 @@ let _tubeGlowR = 0;
 let _lastTubeCssL = -1;
 let _lastTubeCssR = -1;
 
+function getActiveVuMode(playerData = state.player) {
+  return playerData?.radio_station?.url ? 'vintage-radio' : normalizeThemeId(state.theme.theme);
+}
+
+let _lastRadioNeedlePct = null;
+
+function computeRadioDialPosition(rs) {
+  const name = String(rs?.name || '');
+  const m = name.match(/\b(8[89]|9\d|10[0-8])(?:[.,](\d))?\b/);
+  let mhz = null;
+  if (m) {
+    const parsed = Number(`${m[1]}.${m[2] || '0'}`);
+    if (parsed >= 88.0 && parsed <= 108.0) mhz = parsed;
+  }
+  if (mhz === null) {
+    const seed = String(rs?.url || rs?.name || 'radio');
+    let h = 2166136261;
+    for (let i = 0; i < seed.length; i += 1) {
+      h ^= seed.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    const norm = (h >>> 0) / 4294967295;
+    mhz = Math.round((88.4 + norm * 19.2) * 10) / 10;
+  }
+  const pct = Math.max(0, Math.min(100, ((mhz - 88.0) / 20.0) * 100));
+  return { mhz, pct };
+}
+
+function buildVintageRadioStageHtml({ stationName, initialPct }) {
+  const playLabel = t('pb.toggle');
+  const tuneLabel = t('np.radio_browse');
+  return `
+    <div class="vintage-radio-stage">
+      <div class="vintage-radio-chassis" role="group" aria-label="${esc(stationName || 'PureStream')}">
+        <div class="radio-dial-glow" aria-hidden="true">
+          <div class="radio-dial-lamp radio-dial-lamp-l"></div>
+          <div class="radio-dial-lamp radio-dial-lamp-r"></div>
+          <div class="radio-dial-glass-sheen"></div>
+        </div>
+        <div class="radio-magic-eye-window" aria-hidden="true">
+          <canvas id="np-vu-canvas" class="vu-canvas radio-magic-eye-canvas" aria-hidden="true"></canvas>
+          <div class="radio-magic-eye-bloom"></div>
+        </div>
+        <div class="radio-dial-track" aria-hidden="true">
+          <div class="radio-dial-needle" id="radio-dial-needle" style="--radio-needle-x:${initialPct.toFixed(2)}%"></div>
+        </div>
+        <button type="button" class="radio-knob-hit radio-knob-left" id="radio-knob-power" title="${esc(playLabel)}" aria-label="${esc(playLabel)}"></button>
+        <button type="button" class="radio-knob-hit radio-knob-right" id="radio-knob-tune" title="${esc(tuneLabel)}" aria-label="${esc(tuneLabel)}"></button>
+      </div>
+    </div>
+  `;
+}
+
 function resetTubeGlow() {
   _tubeGlowL = 0;
   _tubeGlowR = 0;
@@ -1508,89 +1561,33 @@ function renderNowPlaying(force = true) {
     const logo = radioLogoUrl(rs);
     const displayTitle = track?.title || rs.name;
     const displaySub = track?.title && track.title !== rs.name ? rs.name : (rs.country || t('np.live_radio'));
-    const showScandi = activeTheme === 'scandi-editorial';
-    const showR2R = activeTheme === 'mcintosh-vu';
-    const showCassette = activeTheme === 'retro-tube';
-    const inlineVu =
-      activeTheme === 'vinyl-lounge'
-        ? `<div class="vu-wrapper"><canvas id="np-vu-canvas" class="vu-canvas" aria-hidden="true"></canvas></div>`
-        : '';
-    const deckVu = '';
-    const radioEyebrow = `
-      <span class="tech-badge radio-live">● ${esc(t('np.live_radio_badge'))}</span>
-      ${fmt.badge ? `<span class="tech-badge ${fmt.is_hires ? 'hires' : ''}">${esc(fmt.badge)}</span>` : ''}
-      ${fmt.bitrate ? `<span class="tech-badge">${esc(fmt.bitrate)} kbps</span>` : ''}
-      ${rs.countrycode ? `<span class="tech-badge">${esc(rs.countrycode)}</span>` : ''}
-    `;
+    const { mhz: freqMhz, pct: targetPct } = computeRadioDialPosition(rs);
+    const initialPct = _lastRadioNeedlePct === null ? targetPct : _lastRadioNeedlePct;
     const radioAlbumLine = [rs.country, rs.tags].filter(Boolean).join(' • ');
     root.innerHTML = `
-      <section class="np-hero ${showScandi ? 'has-scandi-streamer' : ''} ${showR2R ? 'has-r2r-deck' : ''} ${showCassette ? 'has-cassette-deck' : ''} ${isPlaying ? 'is-playing' : ''} ${isPaused ? 'is-paused' : ''}">
-        ${showScandi
-          ? buildScandiStreamerStageHtml({
-              cov: logo,
-              coverAlt: rs.name,
-              title: displayTitle,
-              artist: displaySub,
-              albumLine: radioAlbumLine,
-              eyebrowHtml: radioEyebrow,
-              coverImgId: 'np-radio-img',
-              isRadio: true,
-            })
-          : showCassette
-            ? buildCassetteDeckStageHtml({
-                progressRatio: 0.36,
-                elapsedSec: elap,
-                labelTitle: displayTitle,
-                labelSub: displaySub,
-                isPlaying,
-                isPaused,
-                isHiRes: Boolean(fmt.is_hires),
-                isLossless: Boolean(fmt.is_lossless !== false),
-                volumePct: cassVolPct,
-              })
-          : showR2R
-            ? buildR2RDeckStageHtml(0.35, elap)
-            : `<div class="np-cover-stage">
-                <div class="np-cover-wrap radio-np-cover">
-                  <img id="np-radio-img" src="${esc(logo)}" alt="${esc(rs.name)}">
-                </div>
-              </div>`}
+      <section class="np-hero has-vintage-radio ${isPlaying ? 'is-playing' : ''} ${isPaused ? 'is-paused' : ''}">
+        ${buildVintageRadioStageHtml({ stationName: rs.name, initialPct })}
         <div class="np-meta">
-          ${showScandi ? '' : (showR2R || showCassette) ? `
-            <div class="${showCassette ? 'cass-album-row' : 'r2r-album-row'}">
-              <div class="${showCassette ? 'cass-mini-cover' : 'r2r-mini-cover'}">
-                <img id="np-radio-img" src="${esc(logo)}" alt="${esc(rs.name)}">
+          <div class="radio-station-row">
+            <div class="radio-mini-cover">
+              <img id="np-radio-img" src="${esc(logo)}" alt="${esc(rs.name)}">
+            </div>
+            <div class="radio-station-text">
+              <div class="np-eyebrow">
+                <span class="tech-badge radio-live">● ${esc(t('np.live_radio_badge'))}</span>
+                ${fmt.badge ? `<span class="tech-badge ${fmt.is_hires ? 'hires' : ''}">${esc(fmt.badge)}</span>` : ''}
+                <span class="tech-badge radio-freq-badge">FM ${freqMhz.toFixed(1)} MHz</span>
               </div>
-              <div class="${showCassette ? 'cass-album-text' : 'r2r-album-text'}">
-                <div class="np-eyebrow">
-                  <span class="tech-badge radio-live">● ${esc(t('np.live_radio_badge'))}</span>
-                  ${fmt.badge ? `<span class="tech-badge ${fmt.is_hires ? 'hires' : ''}">${esc(fmt.badge)}</span>` : ''}
-                </div>
-                <h2 class="np-title">${esc(displayTitle)}</h2>
-                <div class="np-artist">${esc(displaySub)}</div>
-                <div class="np-album">${esc(radioAlbumLine)}</div>
-              </div>
+              <h2 class="np-title">${esc(displayTitle)}</h2>
+              <div class="np-artist">${esc(displaySub)}</div>
+              <div class="np-album">${esc(radioAlbumLine)}</div>
             </div>
-            <div class="tech-strip">
-              ${fmt.bitrate ? `<span class="tech-badge">${esc(fmt.bitrate)} kbps</span>` : ''}
-              ${rs.countrycode ? `<span class="tech-badge">${esc(rs.countrycode)}</span>` : ''}
-            </div>
-          ` : `
-            <div class="np-eyebrow">
-              <span class="tech-badge radio-live">● ${esc(t('np.live_radio_badge'))}</span>
-              ${fmt.badge ? `<span class="tech-badge ${fmt.is_hires ? 'hires' : ''}">${esc(fmt.badge)}</span>` : ''}
-            </div>
-            <h2 class="np-title">${esc(displayTitle)}</h2>
-            <div class="np-artist">${esc(displaySub)}</div>
-            <div class="np-album">${esc(radioAlbumLine)}</div>
+          </div>
 
-            <div class="tech-strip">
-              ${fmt.bitrate ? `<span class="tech-badge">${esc(fmt.bitrate)} kbps</span>` : ''}
-              ${rs.countrycode ? `<span class="tech-badge">${esc(rs.countrycode)}</span>` : ''}
-            </div>
-          `}
-
-          ${inlineVu}
+          <div class="tech-strip">
+            ${fmt.bitrate ? `<span class="tech-badge">${esc(fmt.bitrate)} kbps</span>` : ''}
+            ${rs.countrycode ? `<span class="tech-badge">${esc(rs.countrycode)}</span>` : ''}
+          </div>
 
           <div class="mobile-seek-card">
             <div class="seek-row">
@@ -1607,7 +1604,6 @@ function renderNowPlaying(force = true) {
           </div>
         </div>
       </section>
-      ${deckVu}
 
       ${rs.tags || rs.homepage || rs.country ? `
         <article class="info-card">
@@ -1623,15 +1619,20 @@ function renderNowPlaying(force = true) {
         if (npImg.src !== RADIO_FALLBACK_IMG) npImg.src = RADIO_FALLBACK_IMG;
       };
     }
-    vu.setMode(activeTheme);
+    const needleEl = document.getElementById('radio-dial-needle');
+    if (needleEl && Math.abs(targetPct - initialPct) > 0.05) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          needleEl.style.setProperty('--radio-needle-x', `${targetPct.toFixed(2)}%`);
+        });
+      });
+    }
+    _lastRadioNeedlePct = targetPct;
+    vu.setMode(getActiveVuMode(d));
     vu.setCanvas(document.getElementById('np-vu-canvas'));
     vu.setPlaying(isPlaying);
-    document.getElementById('scandi-knob-play')?.addEventListener('click', () => api.toggle());
-    document.getElementById('cass-key-prev')?.addEventListener('click', () => api.prev());
-    document.getElementById('cass-key-next')?.addEventListener('click', () => api.next());
-    document.getElementById('cass-key-play')?.addEventListener('click', () => api.toggle());
-    document.getElementById('cass-key-stop')?.addEventListener('click', () => api.stop());
-    document.getElementById('cass-key-pause')?.addEventListener('click', () => api.toggle());
+    document.getElementById('radio-knob-power')?.addEventListener('click', () => api.toggle());
+    document.getElementById('radio-knob-tune')?.addEventListener('click', () => setView('radio'));
     document.getElementById('np-zen-btn')?.addEventListener('click', () => zen.open());
     document.getElementById('np-radio-browse')?.addEventListener('click', () => setView('radio'));
     document.getElementById('np-fav-btn')?.addEventListener('click', () => toggleCurrentFav());
@@ -1824,7 +1825,7 @@ function renderNowPlaying(force = true) {
     ${npInfoCardHtml}
   `;
 
-  vu.setMode(activeTheme);
+  vu.setMode(getActiveVuMode(d));
   vu.setCanvas(document.getElementById('np-vu-canvas'));
   vu.setPlaying(isPlaying);
 
@@ -4358,7 +4359,7 @@ let themeSaveTimer;
 function updateTheme(patch) {
   const prevTheme = state.theme.theme;
   state.theme = applyTheme({ ...state.theme, ...patch }, true);
-  vu.setMode(state.theme.theme);
+  vu.setMode(getActiveVuMode());
   syncThemeControls();
   if (state.theme.theme !== prevTheme && state.view === 'now-playing') {
     renderNowPlaying();
@@ -6577,7 +6578,7 @@ function init() {
         // Always sync server-stored per-theme wallpapers across devices
         state.theme = applyTheme({ ...state.theme, backgrounds: serverTheme.backgrounds }, true);
       }
-      vu.setMode(state.theme.theme);
+      vu.setMode(getActiveVuMode());
       if (state.view === 'now-playing') renderNowPlaying();
     }
   }).catch(() => {});

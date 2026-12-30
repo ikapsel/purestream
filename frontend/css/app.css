@@ -5283,3 +5283,262 @@ body.zen-open {
 .disc-section-header:first-child {
   padding-top: 0.2rem;
 }
+
+/* --- Photorealistic 1950s European Tube Radio (Unified Web Radio Hero) --- */
+.np-hero.has-vintage-radio {
+  grid-template-columns: 1fr;
+  gap: 1.2rem;
+  max-width: 860px;
+}
+
+.vintage-radio-stage {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.vintage-radio-chassis {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1160 / 760;
+  border-radius: 14px;
+  background: url("/img/vintage-radio.jpg") center / 100% 100% no-repeat #1a1917;
+  box-shadow:
+    0 26px 64px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 232, 196, 0.14);
+  overflow: hidden;
+  user-select: none;
+}
+
+.radio-dial-glow {
+  position: absolute;
+  left: 10.00%;
+  top: 55.53%;
+  width: 79.83%;
+  height: 18.68%;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 4px;
+  z-index: 2;
+}
+
+.radio-dial-lamp {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 24%;
+  mix-blend-mode: screen;
+  opacity: 0.34;
+  transition: opacity 420ms ease;
+}
+
+.radio-dial-lamp-l {
+  left: -4%;
+  background: radial-gradient(ellipse at 14% 58%, rgba(255, 212, 128, 0.85) 0%, rgba(235, 146, 52, 0.32) 48%, transparent 78%);
+}
+
+.radio-dial-lamp-r {
+  right: -4%;
+  background: radial-gradient(ellipse at 86% 58%, rgba(255, 212, 128, 0.85) 0%, rgba(235, 146, 52, 0.32) 48%, transparent 78%);
+}
+
+.np-hero.has-vintage-radio.is-playing .radio-dial-lamp {
+  opacity: 0.92;
+  animation: radio-lamp-breathe 5.2s ease-in-out infinite alternate;
+}
+
+@keyframes radio-lamp-breathe {
+  from { opacity: 0.82; }
+  to { opacity: 0.98; }
+}
+
+.radio-dial-glass-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(122deg, rgba(255, 248, 232, 0.1) 0%, rgba(255, 248, 232, 0.02) 34%, transparent 48%);
+  pointer-events: none;
+}
+
+.radio-magic-eye-window {
+  position: absolute;
+  left: 44.66%;
+  top: 58.82%;
+  width: 10.69%;
+  height: 2.89%;
+  border-radius: 4px;
+  overflow: visible;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.vu-canvas.radio-magic-eye-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+}
+
+.radio-magic-eye-bloom {
+  position: absolute;
+  inset: -45% -16%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(48, 255, 132, 0.38) 0%, rgba(16, 180, 82, 0.12) 48%, transparent 78%);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transition: opacity 320ms ease;
+  pointer-events: none;
+}
+
+.np-hero.has-vintage-radio.is-playing .radio-magic-eye-bloom {
+  opacity: 0.78;
+}
+
+.radio-dial-track {
+  position: absolute;
+  left: 35.34%;
+  top: 63.42%;
+  width: 29.22%;
+  height: 10.26%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.radio-dial-needle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--radio-needle-x, 50%);
+  width: clamp(2px, 0.24vw, 3px);
+  transform: translateX(-50%);
+  border-radius: 1.5px;
+  background: linear-gradient(180deg, #ffd1a6 0%, #ff5a26 32%, #e63914 78%, #ff8248 100%);
+  box-shadow:
+    0 0 8px rgba(255, 84, 34, 0.92),
+    0 0 18px rgba(255, 118, 52, 0.48);
+  opacity: 0.94;
+  transition: left 850ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
+  will-change: left;
+}
+
+.radio-dial-needle::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 7px;
+  height: 4px;
+  transform: translateX(-50%);
+  border-radius: 1px;
+  background: linear-gradient(180deg, #e7c98e 0%, #8a6a32 100%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+
+.np-hero.has-vintage-radio.is-paused .radio-dial-needle,
+.np-hero.has-vintage-radio:not(.is-playing) .radio-dial-needle {
+  opacity: 0.52;
+  box-shadow: 0 0 4px rgba(255, 84, 34, 0.4);
+}
+
+.radio-knob-hit {
+  position: absolute;
+  top: 82.89%;
+  width: 9.31%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  z-index: 6;
+  padding: 0;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 120ms ease;
+}
+
+.radio-knob-left {
+  left: 21.72%;
+}
+
+.radio-knob-right {
+  left: 78.10%;
+}
+
+.radio-knob-hit:hover,
+.radio-knob-hit:focus-visible {
+  outline: none;
+  border-color: rgba(242, 198, 114, 0.68);
+  box-shadow: 0 0 18px rgba(242, 198, 114, 0.34), inset 0 0 12px rgba(255, 224, 162, 0.16);
+}
+
+.radio-knob-hit:active {
+  transform: translate(-50%, -50%) scale(0.95);
+}
+
+.radio-station-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.radio-mini-cover {
+  width: 76px;
+  height: 76px;
+  flex: 0 0 76px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bg-elevated);
+  border: 1px solid rgba(128, 128, 128, 0.28);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+}
+
+.radio-mini-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.radio-station-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+  min-width: 0;
+}
+
+.np-hero.has-vintage-radio .np-title {
+  font-size: clamp(1.35rem, 2.5vw, 2rem);
+}
+
+.radio-freq-badge {
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 720px) {
+  .np-hero.has-vintage-radio {
+    gap: 0.95rem;
+  }
+  .radio-station-row {
+    gap: 0.75rem;
+  }
+  .radio-mini-cover {
+    width: 60px;
+    height: 60px;
+    flex: 0 0 60px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radio-dial-needle {
+    transition: opacity 200ms ease;
+  }
+  .np-hero.has-vintage-radio.is-playing .radio-dial-lamp {
+    animation: none;
+  }
+  .radio-dial-lamp,
+  .radio-magic-eye-bloom,
+  .radio-knob-hit {
+    transition: none;
+  }
+}
