@@ -944,7 +944,7 @@ function buildVinylTurntableStageHtml(cov, albumAlt, progressRatio = 0, stackAlb
 
       <div class="vinyl-whisky-wrap" aria-hidden="true">
         <div class="vinyl-whisky-caustic"></div>
-        <img class="vinyl-whisky-img" src="/img/whisky-glass.png" alt="">
+        <img class="vinyl-whisky-img" src="/img/whisky-glass.png?v=48" alt="">
       </div>
 
       <div class="vinyl-jacket-area">

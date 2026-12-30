@@ -3450,7 +3450,7 @@ body.zen-open {
   background:
     radial-gradient(ellipse 72% 76% at 32% 38%, rgba(255, 210, 152, 0.08) 0%, transparent 66%),
     radial-gradient(ellipse 68% 68% at 50% 50%, transparent 45%, rgba(6, 3, 1, 0.56) 100%),
-    url("/img/table-walnut.jpg") center / cover no-repeat,
+    url("/img/table-walnut.jpg?v=48") right top / cover no-repeat,
     #140d09;
   border: 1px solid rgba(232, 168, 112, 0.22);
   box-shadow:
@@ -3620,9 +3620,9 @@ body.zen-open {
 /* Crystal whisky glass with amber caustic resting in top-right corner */
 .vinyl-whisky-wrap {
   position: absolute;
-  top: 4.5%;
-  right: 2.8%;
-  width: clamp(58px, 8.6%, 90px);
+  top: 3.4%;
+  right: 2.2%;
+  width: clamp(68px, 10.2%, 108px);
   aspect-ratio: 1;
   pointer-events: none;
   z-index: 4;
@@ -3658,13 +3658,13 @@ body.zen-open {
 .vinyl-jacket-area {
   position: relative;
   width: 100%;
-  max-width: 318px;
+  max-width: 310px;
   aspect-ratio: 1.04 / 1;
   margin: 0 auto;
   display: flex;
   align-items: flex-start;
   justify-content: flex-start;
-  padding-top: 8%;
+  padding-top: 10%;
   filter: drop-shadow(8px 18px 22px rgba(0, 0, 0, 0.62));
 }
 
@@ -3825,7 +3825,7 @@ body.zen-open {
 :root[data-theme="vinyl-lounge"]:has(> head > meta[name="color-scheme"][content="light"]) .vinyl-scene-stage {
   background:
     radial-gradient(ellipse 68% 72% at 32% 40%, rgba(255, 224, 184, 0.24) 0%, transparent 66%),
-    url("/img/table-walnut.jpg") center / cover no-repeat,
+    url("/img/table-walnut.jpg?v=48") right top / cover no-repeat,
     #d4c4b2;
   border-color: rgba(84, 58, 36, 0.28);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 16px 38px rgba(48, 32, 18, 0.24);
