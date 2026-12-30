@@ -1584,8 +1584,31 @@ def create_app(config: AppConfig) -> Starlette:
         )
 
     # --- FLAC + CUE Splitter ---
-    async def api_cue_scan(_req: Request) -> JSONResponse:
-        return JSONResponse(await hub.cue_splitter.scan())
+    async def api_cue_scan(req: Request) -> JSONResponse:
+        subpath = req.query_params.get("subpath", "").strip()
+        force = req.query_params.get("force", "") in ("1", "true")
+
+        async def _on_scan_progress(scan_status: dict[str, Any]) -> None:
+            await hub.broadcast({"type": "cue_scan", "data": scan_status})
+
+        try:
+            status = await hub.cue_splitter.start_scan(
+                subpath=subpath,
+                force=force,
+                wait_seconds=1.8,
+                on_progress=_on_scan_progress,
+            )
+            return JSONResponse(status)
+        except ValueError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=400)
+
+    async def api_cue_scan_cancel(_req: Request) -> JSONResponse:
+        status = hub.cue_splitter.cancel_scan()
+        await hub.broadcast({"type": "cue_scan", "data": status})
+        return JSONResponse(status)
+
+    async def api_cue_scan_status(_req: Request) -> JSONResponse:
+        return JSONResponse(hub.cue_splitter.get_scan_status())
 
     async def api_cue_split(req: Request) -> JSONResponse:
         body = await _json_body(req)
@@ -2217,6 +2240,8 @@ def create_app(config: AppConfig) -> Starlette:
         Route("/api/backgrounds/{theme_id}", api_bg_delete, methods=["DELETE"]),
         Route("/api/backgrounds/{filename}", api_bg_get, methods=["GET"]),
         Route("/api/cue/scan", api_cue_scan, methods=["GET"]),
+        Route("/api/cue/scan/cancel", api_cue_scan_cancel, methods=["POST"]),
+        Route("/api/cue/scan/status", api_cue_scan_status, methods=["GET"]),
         Route("/api/cue/split", api_cue_split, methods=["POST"]),
         Route("/api/cue/split/cancel", api_cue_cancel, methods=["POST"]),
         Route("/api/cue/status", api_cue_status, methods=["GET"]),

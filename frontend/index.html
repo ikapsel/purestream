@@ -713,10 +713,16 @@
         <div id="cue-current" style="font-size:0.8rem;color:var(--text-muted);min-height:1.1em"></div>
       </div>
 
+      <div id="cue-scope-bar" style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;flex-wrap:wrap;font-size:0.82rem;color:var(--text-muted)" hidden>
+        <span id="cue-scope-label" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+        <button type="button" class="btn" id="btn-scan-full-cue" data-i18n="cue.scan_full">Teljes könyvtár keresése</button>
+      </div>
+
       <div style="display:flex;flex-wrap:wrap;gap:0.55rem">
         <button type="button" class="btn btn-primary" id="btn-start-cue-split" data-i18n="cue.split_all">Összes darabolása</button>
         <button type="button" class="btn btn-danger" id="btn-cancel-cue-split" hidden data-i18n="cov.stop">Leállítás</button>
         <button type="button" class="btn" id="btn-rescan-cue" data-i18n="cov.rescan">Újraellenőrzés</button>
+        <button type="button" class="btn btn-danger" id="btn-cancel-cue-scan" hidden data-i18n="cov.stop">Leállítás</button>
       </div>
 
       <div>
@@ -1132,6 +1138,6 @@
 
   <div class="toast-region" id="toast-region" popover="manual" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="/js/app.js?v=61"></script>
+  <script type="module" src="/js/app.js?v=62"></script>
 </body>
 </html>

@@ -207,7 +207,15 @@ export const api = {
   deleteThemeBackground: (themeId) =>
     apiFetch(`/api/backgrounds/${encodeURIComponent(themeId)}`, { method: 'DELETE' }),
 
-  scanCueAlbums: () => apiFetch('/api/cue/scan'),
+  scanCueAlbums: (subpath = '', force = false) => {
+    const params = new URLSearchParams();
+    if (subpath) params.set('subpath', subpath);
+    if (force) params.set('force', '1');
+    const qs = params.toString();
+    return apiFetch(qs ? `/api/cue/scan?${qs}` : '/api/cue/scan');
+  },
+  getCueScanStatus: () => apiFetch('/api/cue/scan/status'),
+  cancelCueScan: () => apiFetch('/api/cue/scan/cancel', { method: 'POST' }),
   startCueSplit: (payload = {}) => apiFetch('/api/cue/split', { method: 'POST', body: payload }),
   cancelCueSplit: () => apiFetch('/api/cue/split/cancel', { method: 'POST' }),
   getCueStatus: () => apiFetch('/api/cue/status'),

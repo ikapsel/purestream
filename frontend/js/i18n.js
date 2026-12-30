@@ -551,6 +551,9 @@ export const TRANSLATIONS = {
     'cue.tracks_word': '{count} dal',
     'cue.error': 'Hiba',
     'cue.backup': 'Eredeti biztonsági mentés: {path}',
+    'cue.scan_progress': 'Keresés… {dirs} mappa átvizsgálva ({found} találat)',
+    'cue.scope_folder': 'Aktuális mappa: {path}',
+    'cue.scan_full': 'Teljes könyvtár keresése',
 
     'info.title': 'Információk',
     'info.loading': 'Metaadatok letöltése (MusicBrainz / Wikipedia)…',
@@ -1155,6 +1158,9 @@ export const TRANSLATIONS = {
     'cue.tracks_word': '{count} tracks',
     'cue.error': 'Error',
     'cue.backup': 'Original backed up to: {path}',
+    'cue.scan_progress': 'Scanning… {dirs} folders checked ({found} found)',
+    'cue.scope_folder': 'Current folder: {path}',
+    'cue.scan_full': 'Scan full library',
 
     'info.title': 'Information',
     'info.loading': 'Fetching metadata (MusicBrainz / Wikipedia)…',
@@ -1759,6 +1765,9 @@ export const TRANSLATIONS = {
     'cue.tracks_word': '{count} Titel',
     'cue.error': 'Fehler',
     'cue.backup': 'Original gesichert in: {path}',
+    'cue.scan_progress': 'Suche… {dirs} Ordner geprüft ({found} gefunden)',
+    'cue.scope_folder': 'Aktueller Ordner: {path}',
+    'cue.scan_full': 'Gesamte Bibliothek scannen',
 
     'info.title': 'Informationen',
     'info.loading': 'Metadaten werden geladen (MusicBrainz / Wikipedia)…',
@@ -2363,6 +2372,9 @@ export const TRANSLATIONS = {
     'cue.tracks_word': '{count} pistas',
     'cue.error': 'Error',
     'cue.backup': 'Copia original en: {path}',
+    'cue.scan_progress': 'Buscando… {dirs} carpetas revisadas ({found} encontradas)',
+    'cue.scope_folder': 'Carpeta actual: {path}',
+    'cue.scan_full': 'Escanear toda la biblioteca',
 
     'info.title': 'Información',
     'info.loading': 'Descargando metadatos (MusicBrainz / Wikipedia)…',
@@ -2967,6 +2979,9 @@ export const TRANSLATIONS = {
     'cue.tracks_word': '{count} треков',
     'cue.error': 'Ошибка',
     'cue.backup': 'Резервная копия: {path}',
+    'cue.scan_progress': 'Поиск… проверено папок: {dirs} (найдено: {found})',
+    'cue.scope_folder': 'Текущая папка: {path}',
+    'cue.scan_full': 'Сканировать всю библиотеку',
 
     'info.title': 'Информация',
     'info.loading': 'Загрузка метаданных (MusicBrainz / Wikipedia)…',
@@ -3571,6 +3586,9 @@ export const TRANSLATIONS = {
     'cue.tracks_word': '{count} utworów',
     'cue.error': 'Błąd',
     'cue.backup': 'Kopia oryginału w: {path}',
+    'cue.scan_progress': 'Skanowanie… sprawdzono {dirs} folderów (znaleziono: {found})',
+    'cue.scope_folder': 'Bieżący folder: {path}',
+    'cue.scan_full': 'Skanuj całą bibliotekę',
 
     'info.title': 'Informacje',
     'info.loading': 'Pobieranie metadanych (MusicBrainz / Wikipedia)…',

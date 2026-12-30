@@ -6,7 +6,7 @@ import {
   coverUrl,
   formatTime,
   radioLogoUrl,
-} from './api.js?v=36';
+} from './api.js?v=37';
 import {
   LANGUAGE_OPTIONS,
   applyStaticI18n,
@@ -14,7 +14,7 @@ import {
   getLang,
   setLang,
   t,
-} from './i18n.js?v=56';
+} from './i18n.js?v=57';
 import { LyricsController } from './lyrics.js?v=2';
 import {
   DEFAULT_THEME,
@@ -28,7 +28,7 @@ import {
   syncSliderVars,
 } from './themes.js?v=40';
 import { VUMeter } from './vu.js?v=53';
-import { PrecisionSyncClient } from './ws.js?v=33';
+import { PrecisionSyncClient } from './ws.js?v=34';
 import { ZenModeController } from './zen.js?v=24';
 
 const COMPILATIONS_KEY = '__compilations__';
@@ -113,6 +113,7 @@ const state = {
   vinylFlipMidTimer: null,
   cueScan: null,
   cueJob: null,
+  cueScopeSubpath: '',
   playlists: [],
   selectedPlaylistId: '',
   pendingTrackForPlaylist: null,
@@ -258,6 +259,7 @@ const sync = new PrecisionSyncClient({
   },
   onCoverJob: (job) => handleCoverJobUpdate(job),
   onCueJob: (job) => handleCueJobUpdate(job),
+  onCueScan: (scan) => handleCueScanUpdate(scan),
   onTimerEvent: (ev) => {
     if (ev?.message) toast(ev.message);
   },
@@ -2722,7 +2724,7 @@ async function renderFoldersView(path) {
     state.folderPath = parent;
     renderFoldersView(parent);
   });
-  document.getElementById('folder-open-cue')?.addEventListener('click', () => openCueDialog());
+  document.getElementById('folder-open-cue')?.addEventListener('click', () => openCueDialog(state.folderPath || ''));
   root.querySelectorAll('[data-dir]').forEach((b) => {
     b.addEventListener('click', () => {
       state.folderPath = b.dataset.dir;
@@ -4709,21 +4711,63 @@ function handleCoverJobUpdate(job) {
 }
 
 // --- FLAC + CUE Splitter Dialog ---
-async function openCueDialog() {
+let _cueScanPollTimer = null;
+
+function _stopCueScanPoll() {
+  if (_cueScanPollTimer) {
+    clearInterval(_cueScanPollTimer);
+    _cueScanPollTimer = null;
+  }
+}
+
+function _ensureCueScanPoll() {
+  if (_cueScanPollTimer) return;
+  _cueScanPollTimer = setInterval(async () => {
+    if (!el('cue-dialog')?.open) {
+      _stopCueScanPoll();
+      return;
+    }
+    try {
+      const scan = await api.getCueScanStatus();
+      handleCueScanUpdate(scan);
+      if (!scan?.scan_running) _stopCueScanPoll();
+    } catch {
+      // transient poll error ignored
+    }
+  }, 1500);
+}
+
+async function openCueDialog(subpath = '', force = false) {
   const dlg = el('cue-dialog');
   if (!dlg.open) dlg.showModal();
+  state.cueScopeSubpath = String(subpath || '');
+  _stopCueScanPoll();
   el('cue-list').innerHTML = `<div class="empty-state">${esc(t('cue.scanning'))}</div>`;
   try {
     const [scan, s] = await Promise.all([
-      api.scanCueAlbums(),
+      api.scanCueAlbums(state.cueScopeSubpath, force),
       api.getSettings().catch(() => null),
     ]);
     state.cueScan = scan;
     state.cueJob = scan.job || null;
     if (s) el('cue-delete-orig').checked = Boolean(s.cue_delete_original);
     renderCueDialog(scan, state.cueJob);
+    if (scan?.scan_running) {
+      _ensureCueScanPoll();
+    }
   } catch (err) {
     el('cue-list').innerHTML = `<div class="empty-state">${esc(t('common.error', { msg: err.message }))}</div>`;
+  }
+}
+
+function handleCueScanUpdate(scan) {
+  if (!scan) return;
+  state.cueScan = scan;
+  if (scan.job) state.cueJob = scan.job;
+  if (!scan.scan_running) _stopCueScanPoll();
+  const dlg = el('cue-dialog');
+  if (dlg?.open) {
+    renderCueDialog(scan, state.cueJob);
   }
 }
 
@@ -4732,7 +4776,21 @@ function renderCueDialog(scan, job) {
   const totalTracks = albums.reduce((sum, a) => sum + (a.track_count || 0), 0);
   const ffmpegOk = Boolean(job?.ffmpeg_available ?? scan?.ffmpeg_available);
   const isRunning = Boolean(job?.running);
+  const isScanning = Boolean(scan?.scan_running);
   const hasJobResults = Boolean(job && (job.running || (job.results && job.results.length > 0)));
+
+  const scopeBar = el('cue-scope-bar');
+  const scopeLabel = el('cue-scope-label');
+  if (scopeBar && scopeLabel) {
+    const activeScope = scan?.subpath || state.cueScopeSubpath || '';
+    if (activeScope) {
+      scopeBar.hidden = false;
+      scopeLabel.textContent = t('cue.scope_folder', { path: activeScope });
+    } else {
+      scopeBar.hidden = true;
+      scopeLabel.textContent = '';
+    }
+  }
 
   el('cue-stat-albums').textContent = String(albums.length);
   el('cue-stat-tracks').textContent = String(totalTracks);
@@ -4763,13 +4821,26 @@ function renderCueDialog(scan, job) {
       progText.textContent = t('cue.done', { ok: job.succeeded || 0, err: job.failed || 0 });
       currentEl.textContent = '';
     }
+  } else if (isScanning) {
+    progWrap.hidden = false;
+    progBar.removeAttribute('value');
+    progText.textContent = scan.scan_cancelled
+      ? t('cov.cancelling')
+      : t('cue.scan_progress', { dirs: scan.scanned_dirs || 0, found: albums.length });
+    progCount.textContent = `${albums.length}`;
+    currentEl.textContent = scan.current_dir || '';
   } else {
     progWrap.hidden = true;
+    progBar.value = 0;
   }
 
   el('btn-start-cue-split').disabled = isRunning || !ffmpegOk || albums.length === 0;
   el('btn-cancel-cue-split').hidden = !isRunning;
-  el('btn-rescan-cue').disabled = isRunning;
+  el('btn-rescan-cue').disabled = isRunning || isScanning;
+  const cancelScanBtn = el('btn-cancel-cue-scan');
+  if (cancelScanBtn) cancelScanBtn.hidden = !isScanning || isRunning;
+  const scanFullBtn = el('btn-scan-full-cue');
+  if (scanFullBtn) scanFullBtn.disabled = isRunning;
 
   const listHeading = el('cue-list-heading');
   const listEl = el('cue-list');
@@ -4799,7 +4870,7 @@ function renderCueDialog(scan, job) {
 
   listHeading.textContent = albums.length ? t('cue.found_heading', { count: albums.length }) : t('cue.list_heading');
   if (!albums.length) {
-    listEl.innerHTML = `<div class="empty-state">${esc(t('cue.none'))}</div>`;
+    listEl.innerHTML = `<div class="empty-state">${esc(isScanning ? t('cue.scanning') : t('cue.none'))}</div>`;
     return;
   }
 
@@ -4855,6 +4926,9 @@ function handleCueJobUpdate(job) {
       toast(t('toast.cue_done', { ok: job.succeeded || 0, err: job.failed ? `, ${job.failed}` : '' }));
     }
     if (state.view === 'folders') renderFoldersView(state.folderPath);
+    api.getCueScanStatus().then((scan) => {
+      if (scan) state.cueScan = scan;
+    }).catch(() => {});
   }
 }
 
@@ -6071,14 +6145,17 @@ function init() {
   );
   el('btn-open-cue-settings').addEventListener('click', () => {
     el('settings-dialog').close();
-    openCueDialog();
+    openCueDialog('');
   });
   el('cue-delete-orig').addEventListener('change', (e) =>
     api.saveSettings({ cue_delete_original: e.target.checked }).catch(() => {})
   );
   el('btn-start-cue-split').addEventListener('click', async () => {
     try {
-      const job = await api.startCueSplit({ delete_original: el('cue-delete-orig').checked });
+      const albums = state.cueScan?.albums || [];
+      const payload = { delete_original: el('cue-delete-orig').checked };
+      if (albums.length) payload.folders = albums.map((a) => a.folder);
+      const job = await api.startCueSplit(payload);
       state.cueJob = job;
       renderCueDialog(state.cueScan, job);
       toast(t('toast.cue_started'));
@@ -6095,7 +6172,17 @@ function init() {
       toast(`Hiba: ${err.message}`);
     }
   });
-  el('btn-rescan-cue').addEventListener('click', () => openCueDialog());
+  el('btn-rescan-cue').addEventListener('click', () => openCueDialog(state.cueScopeSubpath, true));
+  el('btn-scan-full-cue')?.addEventListener('click', () => openCueDialog('', true));
+  el('btn-cancel-cue-scan')?.addEventListener('click', async () => {
+    try {
+      const scan = await api.cancelCueScan();
+      handleCueScanUpdate(scan);
+    } catch (err) {
+      toast(`Hiba: ${err.message}`);
+    }
+  });
+  el('cue-dialog')?.addEventListener('close', () => _stopCueScanPoll());
   el('btn-zen-mode').addEventListener('click', () => zen.open());
   el('zen-back-btn').addEventListener('click', () => zen.close());
   el('zen-open-album')?.addEventListener('click', () => {
