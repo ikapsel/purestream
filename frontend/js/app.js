@@ -520,6 +520,8 @@ function handlePlayerState(data) {
     renderNowPlaying(false);
   } else if (state.view === 'radio') {
     refreshRadioActiveIndicators();
+  } else if (state.view === 'album-detail') {
+    refreshAlbumActiveTrack();
   }
   if (state.sideTab === 'queue') renderSidePanel();
   syncSleepTicker(data.sleep_timer);
@@ -1800,6 +1802,44 @@ async function renderAlbumsView() {
   document.getElementById('alb-fetch-covers')?.addEventListener('click', () => openCoversDialog());
 }
 
+function getActiveAlbumTrackState() {
+  const d = state.player;
+  if (!d || d.source === 'airplay' || d.playback_context === 'radio' || d.state === 'stop') {
+    return { file: '', isPlaying: false };
+  }
+  return {
+    file: String(d.track?.file || '').replace(/^\/+/, ''),
+    isPlaying: d.state === 'play',
+  };
+}
+
+function refreshAlbumActiveTrack() {
+  if (state.view !== 'album-detail') return;
+  const active = getActiveAlbumTrackState();
+  const rows = document.querySelectorAll('#view-root .album-track-row');
+  rows.forEach((row) => {
+    const isCurrent = Boolean(active.file && row.dataset.trackFile && row.dataset.trackFile === active.file);
+    row.classList.toggle('active', isCurrent);
+    if (isCurrent) {
+      row.setAttribute('aria-current', 'true');
+    } else {
+      row.removeAttribute('aria-current');
+    }
+    const idxEl = row.querySelector('.album-track-idx');
+    if (!idxEl) return;
+    if (isCurrent) {
+      const bars = idxEl.querySelector('.eq-bars');
+      if (bars) {
+        bars.classList.toggle('playing', active.isPlaying);
+      } else {
+        idxEl.innerHTML = eqBarsHtml(active.isPlaying);
+      }
+    } else if (idxEl.querySelector('.eq-bars') || idxEl.textContent !== (row.dataset.trackNum || '')) {
+      idxEl.textContent = row.dataset.trackNum || '';
+    }
+  });
+}
+
 async function renderAlbumDetailView(artist, album) {
   const root = el('view-root');
   const backCtx = state.albumBackContext;
@@ -1813,6 +1853,7 @@ async function renderAlbumDetailView(artist, album) {
   const tracks = trRes.tracks || [];
   const first = tracks[0] || state.selectedAlbum;
 
+  const activeTrack = getActiveAlbumTrackState();
   const discNumOf = (tr) => {
     const p = String(tr?.disc || '1').split('/')[0].trim();
     const n = parseInt(p, 10);
@@ -1830,9 +1871,12 @@ async function renderAlbumDetailView(artist, album) {
         const sub = tItem.disc_subtitle ? ` — ${esc(tItem.disc_subtitle)}` : '';
         headerHtml = `<div class="disc-section-header">${esc(t('alb.disc_header', { n: dNum }))}${sub}</div>`;
       }
+      const normFile = String(tItem.file || '').replace(/^\/+/, '');
+      const trackNumLabel = String(tItem.track || i + 1);
+      const isCurrent = Boolean(activeTrack.file && normFile && normFile === activeTrack.file);
       return `${headerHtml}
-        <div class="list-row">
-          <span class="row-dur" style="width:26px;text-align:center">${esc(tItem.track || i + 1)}</span>
+        <div class="list-row album-track-row ${isCurrent ? 'active' : ''}" data-track-file="${esc(normFile)}" data-track-num="${esc(trackNumLabel)}"${isCurrent ? ' aria-current="true"' : ''}>
+          <span class="row-dur album-track-idx">${isCurrent ? eqBarsHtml(activeTrack.isPlaying) : esc(trackNumLabel)}</span>
           <button type="button" class="row-main" style="text-align:left" data-play-idx="${i}">
             <div class="row-title">${esc(tItem.title)}</div>
             <div class="row-sub">${esc(tItem.artist)} • ${esc(tItem.format?.badge || '')}</div>
@@ -1875,7 +1919,7 @@ async function renderAlbumDetailView(artist, album) {
           <span id="album-label-badge-slot"></span>
         </div>
         <h2 style="margin:0.4rem 0 0.25rem;font-size:1.85rem">${esc(album)}</h2>
-        <div style="color:var(--accent);font-weight:600;margin-bottom:0.65rem">${esc(artist)}<span id="album-year-slot">${first?.date ? ` • ${esc(first.date.slice(0, 4))}` : ''}</span></div>
+        <div class="detail-artist-line">${esc(artist)}<span id="album-year-slot">${first?.date ? ` • ${esc(first.date.slice(0, 4))}` : ''}</span></div>
         <div style="display:flex;flex-wrap:wrap;gap:0.55rem">
           <button type="button" class="btn btn-primary" id="play-full-album">${uiIcon('play')}<span>${esc(t('alb.play'))}</span></button>
           <button type="button" class="btn" id="album-zen-btn">${esc(t('pb.zen'))}</button>

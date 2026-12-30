@@ -803,6 +803,36 @@ img {
   border-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
+.detail-artist-line {
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: 0.65rem;
+}
+
+.album-track-idx {
+  width: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.list-row.album-track-row.active {
+  background: color-mix(in srgb, var(--accent) 18%, var(--bg-elevated));
+  border-color: color-mix(in srgb, var(--accent) 52%, transparent);
+  box-shadow: inset 3.5px 0 0 var(--accent);
+}
+
+.list-row.album-track-row.active .row-title {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.list-row.album-track-row.active .row-dur {
+  color: var(--text);
+  font-weight: 600;
+}
+
 .row-thumb {
   width: 42px;
   height: 42px;
@@ -2483,6 +2513,7 @@ body.zen-open {
 }
 
 :root[data-theme="retro-tube"] .np-artist,
+:root[data-theme="retro-tube"] .detail-artist-line,
 :root[data-theme="retro-tube"] .artist-alpha-heading,
 :root[data-theme="retro-tube"] .lyric-line.active,
 :root[data-theme="retro-tube"] .nav-btn.active svg,
@@ -2491,6 +2522,30 @@ body.zen-open {
 :root[data-theme="retro-tube"] .icon-btn[data-open="true"],
 :root[data-theme="retro-tube"] .alpha-scrub-hud {
   color: #7a3f06;
+}
+
+:root[data-theme="retro-tube"] .list-row.album-track-row.active {
+  background: linear-gradient(
+    90deg,
+    rgba(214, 146, 36, 0.28) 0%,
+    rgba(250, 248, 243, 0.88) 44%,
+    rgba(246, 248, 252, 0.84) 100%
+  );
+  border-color: rgba(145, 80, 12, 0.56);
+  box-shadow: inset 3.5px 0 0 #b86a0b, 0 2px 10px rgba(18, 22, 28, 0.14);
+}
+
+:root[data-theme="retro-tube"] .list-row.album-track-row.active .row-title {
+  color: #6a3404;
+  font-weight: 700;
+}
+
+:root[data-theme="retro-tube"] .list-row.album-track-row.active .row-sub {
+  color: #2b3038;
+}
+
+:root[data-theme="retro-tube"] .list-row.album-track-row.active .eq-bars i {
+  background: #9e5308;
 }
 
 :root[data-theme="retro-tube"] .nav-btn.active,
