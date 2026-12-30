@@ -140,7 +140,7 @@ export class VUMeter {
         : this.mode === 'mcintosh-vu'
           ? 126
           : this.mode === 'scandi-editorial'
-            ? 68
+            ? 52
             : 56;
     const h = this.canvas.clientHeight || defaultH;
     if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
@@ -382,15 +382,18 @@ export class VUMeter {
   }
 
   _drawScandiDb(ctx, w, h) {
-    this._roundRect(ctx, 0.5, 0.5, w - 1, h - 1, 8);
-    ctx.fillStyle = '#121212';
+    const compact = h < 56;
+    this._roundRect(ctx, 0.5, 0.5, w - 1, h - 1, compact ? 6 : 8);
+    ctx.fillStyle = 'rgba(8, 10, 14, 0.78)';
     ctx.fill();
     ctx.lineWidth = 1;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
     ctx.stroke();
 
-    const padX = 16;
-    const trackW = Math.max(80, w - padX * 2);
+    const labelW = compact ? 13 : 16;
+    const padL = (compact ? 8 : 14) + labelW;
+    const padR = compact ? 10 : 16;
+    const trackW = Math.max(60, w - padL - padR);
     const marks = [
       { pos: 0.0, label: '-60' },
       { pos: 0.36, label: '-24' },
@@ -399,42 +402,57 @@ export class VUMeter {
       { pos: 1.0, label: '0 dB' },
     ];
 
-    ctx.font = '500 10px ui-monospace, "SF Mono", monospace';
-    ctx.fillStyle = 'rgba(242, 241, 238, 0.52)';
+    const scaleY = compact ? 4 : 7;
+    const tickTop = compact ? 16 : 22;
+    const tickBot = h - (compact ? 5 : 8);
+    ctx.font = compact
+      ? '500 8.5px ui-monospace, "SF Mono", monospace'
+      : '500 10px ui-monospace, "SF Mono", monospace';
+    ctx.fillStyle = 'rgba(242, 241, 238, 0.54)';
     ctx.textBaseline = 'top';
     for (const m of marks) {
-      const mx = padX + trackW * m.pos;
+      const mx = padL + trackW * m.pos;
       ctx.textAlign = m.pos === 0 ? 'left' : m.pos === 1 ? 'right' : 'center';
-      ctx.fillText(m.label, mx, 8);
-      ctx.fillStyle = 'rgba(255,255,255,0.14)';
-      ctx.fillRect(Math.round(mx), 24, 1, h - 32);
-      ctx.fillStyle = 'rgba(242, 241, 238, 0.52)';
+      ctx.fillText(m.label, mx, scaleY);
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(Math.round(mx), tickTop, 1, Math.max(8, tickBot - tickTop));
+      ctx.fillStyle = 'rgba(242, 241, 238, 0.54)';
     }
 
-    const drawBar = (y, level, peak) => {
-      const bh = 4;
+    const barH = compact ? 4 : 5;
+    const drawBar = (y, level, peak, chLabel) => {
+      ctx.font = compact
+        ? '700 8px ui-monospace, "SF Mono", monospace'
+        : '700 9px ui-monospace, "SF Mono", monospace';
+      ctx.fillStyle = 'rgba(242, 241, 238, 0.48)';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(chLabel, compact ? 7 : 12, y + barH * 0.5);
+
       ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-      ctx.fillRect(padX, y, trackW, bh);
+      ctx.fillRect(padL, y, trackW, barH);
 
       const lw = Math.max(0, Math.min(1, level)) * trackW;
       const splitX = trackW * 0.62;
       if (lw > 0) {
-        ctx.fillStyle = '#e5e3de';
-        ctx.fillRect(padX, y, Math.min(lw, splitX), bh);
+        ctx.fillStyle = '#eceae4';
+        ctx.fillRect(padL, y, Math.min(lw, splitX), barH);
         if (lw > splitX) {
-          ctx.fillStyle = '#d9a441';
-          ctx.fillRect(padX + splitX, y, lw - splitX, bh);
+          ctx.fillStyle = '#e5b04a';
+          ctx.fillRect(padL + splitX, y, lw - splitX, barH);
         }
       }
       if (peak > 0.02) {
-        const px = padX + Math.min(1, peak) * trackW;
+        const px = padL + Math.min(1, peak) * trackW;
         ctx.fillStyle = peak > 0.62 ? '#f5b951' : '#ffffff';
-        ctx.fillRect(px - 1, y - 2, 2, bh + 4);
+        ctx.fillRect(px - 1, y - 1.5, 2, barH + 3);
       }
     };
 
-    drawBar(Math.round(h * 0.53), this.levelL, this.peakL);
-    drawBar(Math.round(h * 0.72), this.levelR, this.peakR);
+    const yL = compact ? Math.round(h * 0.46) : Math.round(h * 0.52);
+    const yR = compact ? Math.round(h * 0.72) : Math.round(h * 0.74);
+    drawBar(yL, this.levelL, this.peakL, 'L');
+    drawBar(yR, this.levelR, this.peakR, 'R');
   }
 
   _drawMiniTube(ctx, w, h) {

@@ -27,7 +27,7 @@ import {
   normalizeThemeId,
   syncSliderVars,
 } from './themes.js?v=39';
-import { VUMeter } from './vu.js?v=38';
+import { VUMeter } from './vu.js?v=44';
 import { PrecisionSyncClient } from './ws.js?v=33';
 import { ZenModeController } from './zen.js?v=23';
 
@@ -852,6 +852,45 @@ function buildVacuumTubesHtml() {
   `;
 }
 
+function buildScandiStreamerStageHtml({
+  cov,
+  coverAlt,
+  title,
+  artist,
+  albumLine,
+  eyebrowHtml,
+  coverImgId = '',
+  isRadio = false,
+}) {
+  return `
+    <div class="scandi-streamer-stage">
+      <div class="scandi-streamer-unit">
+        <div class="scandi-oled-screen">
+          <div class="scandi-oled-bg" style="background-image:url('${esc(cov)}')" aria-hidden="true"></div>
+          <div class="scandi-oled-content">
+            <div class="scandi-oled-cover ${isRadio ? 'is-radio' : ''}">
+              <img${coverImgId ? ` id="${esc(coverImgId)}"` : ''} src="${esc(cov)}" alt="${esc(coverAlt)}">
+            </div>
+            <div class="scandi-oled-info">
+              <div class="scandi-oled-eyebrow">${eyebrowHtml}</div>
+              <h2 class="scandi-oled-title">${esc(title)}</h2>
+              <div class="scandi-oled-artist">${esc(artist)}</div>
+              <div class="scandi-oled-album">${esc(albumLine)}</div>
+              <div class="scandi-oled-vu-wrap">
+                <canvas id="np-vu-canvas" class="vu-canvas scandi-oled-vu" aria-hidden="true"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="scandi-oled-glare" aria-hidden="true"></div>
+        </div>
+        <button type="button" class="scandi-knob-btn" id="scandi-knob-play" title="${esc(t('pb.toggle'))}" aria-label="${esc(t('pb.toggle'))}">
+          <span class="scandi-knob-halo" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  `;
+}
+
 function renderNowPlaying(force = true) {
   const root = el('view-root');
   const d = state.player;
@@ -896,8 +935,9 @@ function renderNowPlaying(force = true) {
     const logo = radioLogoUrl(rs);
     const displayTitle = track?.title || rs.name;
     const displaySub = track?.title && track.title !== rs.name ? rs.name : (rs.country || t('np.live_radio'));
+    const showScandi = activeTheme === 'scandi-editorial';
     const inlineVu =
-      activeTheme === 'scandi-editorial' || activeTheme === 'vinyl-lounge'
+      activeTheme === 'vinyl-lounge'
         ? `<div class="vu-wrapper"><canvas id="np-vu-canvas" class="vu-canvas" aria-hidden="true"></canvas></div>`
         : '';
     const deckVu =
@@ -906,26 +946,46 @@ function renderNowPlaying(force = true) {
         : activeTheme === 'mcintosh-vu'
           ? `<div class="vu-wrapper mcintosh-deck"><canvas id="np-vu-canvas" class="vu-canvas analog-vu-blue" aria-hidden="true"></canvas></div>`
           : '';
+    const radioEyebrow = `
+      <span class="tech-badge radio-live">● ${esc(t('np.live_radio_badge'))}</span>
+      ${fmt.badge ? `<span class="tech-badge ${fmt.is_hires ? 'hires' : ''}">${esc(fmt.badge)}</span>` : ''}
+      ${fmt.bitrate ? `<span class="tech-badge">${esc(fmt.bitrate)} kbps</span>` : ''}
+      ${rs.countrycode ? `<span class="tech-badge">${esc(rs.countrycode)}</span>` : ''}
+    `;
+    const radioAlbumLine = [rs.country, rs.tags].filter(Boolean).join(' • ');
     root.innerHTML = `
-      <section class="np-hero ${isPlaying ? 'is-playing' : ''}">
-        <div class="np-cover-stage">
-          <div class="np-cover-wrap radio-np-cover">
-            <img id="np-radio-img" src="${esc(logo)}" alt="${esc(rs.name)}">
-          </div>
-        </div>
+      <section class="np-hero ${showScandi ? 'has-scandi-streamer' : ''} ${isPlaying ? 'is-playing' : ''}">
+        ${showScandi
+          ? buildScandiStreamerStageHtml({
+              cov: logo,
+              coverAlt: rs.name,
+              title: displayTitle,
+              artist: displaySub,
+              albumLine: radioAlbumLine,
+              eyebrowHtml: radioEyebrow,
+              coverImgId: 'np-radio-img',
+              isRadio: true,
+            })
+          : `<div class="np-cover-stage">
+              <div class="np-cover-wrap radio-np-cover">
+                <img id="np-radio-img" src="${esc(logo)}" alt="${esc(rs.name)}">
+              </div>
+            </div>`}
         <div class="np-meta">
-          <div class="np-eyebrow">
-            <span class="tech-badge radio-live">● ${esc(t('np.live_radio_badge'))}</span>
-            ${fmt.badge ? `<span class="tech-badge ${fmt.is_hires ? 'hires' : ''}">${esc(fmt.badge)}</span>` : ''}
-          </div>
-          <h2 class="np-title">${esc(displayTitle)}</h2>
-          <div class="np-artist">${esc(displaySub)}</div>
-          <div class="np-album">${esc([rs.country, rs.tags].filter(Boolean).join(' • '))}</div>
+          ${showScandi ? '' : `
+            <div class="np-eyebrow">
+              <span class="tech-badge radio-live">● ${esc(t('np.live_radio_badge'))}</span>
+              ${fmt.badge ? `<span class="tech-badge ${fmt.is_hires ? 'hires' : ''}">${esc(fmt.badge)}</span>` : ''}
+            </div>
+            <h2 class="np-title">${esc(displayTitle)}</h2>
+            <div class="np-artist">${esc(displaySub)}</div>
+            <div class="np-album">${esc(radioAlbumLine)}</div>
 
-          <div class="tech-strip">
-            ${fmt.bitrate ? `<span class="tech-badge">${esc(fmt.bitrate)} kbps</span>` : ''}
-            ${rs.countrycode ? `<span class="tech-badge">${esc(rs.countrycode)}</span>` : ''}
-          </div>
+            <div class="tech-strip">
+              ${fmt.bitrate ? `<span class="tech-badge">${esc(fmt.bitrate)} kbps</span>` : ''}
+              ${rs.countrycode ? `<span class="tech-badge">${esc(rs.countrycode)}</span>` : ''}
+            </div>
+          `}
 
           ${inlineVu}
 
@@ -963,6 +1023,7 @@ function renderNowPlaying(force = true) {
     vu.setMode(activeTheme);
     vu.setCanvas(document.getElementById('np-vu-canvas'));
     vu.setPlaying(isPlaying);
+    document.getElementById('scandi-knob-play')?.addEventListener('click', () => api.toggle());
     document.getElementById('np-zen-btn')?.addEventListener('click', () => zen.open());
     document.getElementById('np-radio-browse')?.addEventListener('click', () => setView('radio'));
     document.getElementById('np-fav-btn')?.addEventListener('click', () => toggleCurrentFav());
@@ -979,8 +1040,9 @@ function renderNowPlaying(force = true) {
   const gainDb = d?.track_loudness?.gain_db;
   const gainTxt = typeof gainDb === 'number' ? ` ${gainDb >= 0 ? '+' : ''}${gainDb.toFixed(1)} dB` : '';
   const showVinyl = activeTheme === 'vinyl-lounge';
+  const showScandi = activeTheme === 'scandi-editorial';
   const inlineVu =
-    activeTheme === 'scandi-editorial' || activeTheme === 'vinyl-lounge'
+    activeTheme === 'vinyl-lounge'
       ? `<div class="vu-wrapper"><canvas id="np-vu-canvas" class="vu-canvas" aria-hidden="true"></canvas></div>`
       : '';
   const deckVu =
@@ -1050,31 +1112,51 @@ function renderNowPlaying(force = true) {
   const dspOn = Boolean(d?.dsp?.enabled);
 
   const initialProg = dur > 0 ? Math.min(1, Math.max(0, elap / dur)) : 0.18;
+  const trackEyebrow = `
+    ${fmt.badge ? `<span class="tech-badge ${fmt.is_hires ? 'hires' : ''}">${esc(fmt.badge)}</span>` : ''}
+    ${track ? `<button type="button" class="tech-badge tech-badge-btn ${sigClass}" id="np-signal-btn" title="${esc(t('sig.title'))}">● ${esc(sigLabel)}</button>` : ''}
+    ${drBadgeHtml}
+    ${isAirPlay ? `<span class="tech-badge hires">AirPlay • Apple Music</span>` : ''}
+  `;
+  const trackAlbumLine = `${track?.album || ''}${track?.date ? ` • ${track.date.slice(0, 4)}` : ''}`;
+  const scandiEyebrow = `
+    ${fmt.badge ? `<span class="tech-badge ${fmt.is_hires ? 'hires' : ''}">${esc(fmt.badge)}</span>` : ''}
+    ${track ? `<button type="button" class="tech-badge tech-badge-btn ${sigClass}" id="np-signal-btn" title="${esc(t('sig.title'))}">● ${esc(sigLabel)}</button>` : ''}
+    ${drBadgeHtml}
+    ${fmt.bitrate ? `<span class="tech-badge">${esc(fmt.bitrate)} kbps</span>` : ''}
+    ${isAirPlay ? `<span class="tech-badge hires">AirPlay</span>` : ''}
+  `;
   root.innerHTML = `
-    <section class="np-hero ${showVinyl ? 'has-turntable' : ''} ${isPlaying ? 'is-playing' : ''}">
+    <section class="np-hero ${showVinyl ? 'has-turntable' : ''} ${showScandi ? 'has-scandi-streamer' : ''} ${isPlaying ? 'is-playing' : ''}">
       ${showVinyl
         ? buildVinylTurntableStageHtml(cov, track?.album || 'Borító', initialProg)
-        : `<div class="np-cover-stage">
-            <div class="np-cover-wrap">
-              <img src="${esc(cov)}" alt="${esc(track?.album || 'Borító')}">
-            </div>
-          </div>`}
+        : showScandi
+          ? buildScandiStreamerStageHtml({
+              cov,
+              coverAlt: track?.album || 'Borító',
+              title: track?.title || t('np.pick_music'),
+              artist: track?.artist || '',
+              albumLine: trackAlbumLine,
+              eyebrowHtml: scandiEyebrow,
+            })
+          : `<div class="np-cover-stage">
+              <div class="np-cover-wrap">
+                <img src="${esc(cov)}" alt="${esc(track?.album || 'Borító')}">
+              </div>
+            </div>`}
       <div class="np-meta">
-        <div class="np-eyebrow">
-          ${fmt.badge ? `<span class="tech-badge ${fmt.is_hires ? 'hires' : ''}">${esc(fmt.badge)}</span>` : ''}
-          ${track ? `<button type="button" class="tech-badge tech-badge-btn ${sigClass}" id="np-signal-btn" title="${esc(t('sig.title'))}">● ${esc(sigLabel)}</button>` : ''}
-          ${drBadgeHtml}
-          ${isAirPlay ? `<span class="tech-badge hires">AirPlay • Apple Music</span>` : ''}
-        </div>
-        <h2 class="np-title">${esc(track?.title || t('np.pick_music'))}</h2>
-        <div class="np-artist">${esc(track?.artist || '')}</div>
-        <div class="np-album">${esc(track?.album || '')}${track?.date ? ` • ${esc(track.date.slice(0, 4))}` : ''}</div>
+        ${showScandi ? '' : `
+          <div class="np-eyebrow">${trackEyebrow}</div>
+          <h2 class="np-title">${esc(track?.title || t('np.pick_music'))}</h2>
+          <div class="np-artist">${esc(track?.artist || '')}</div>
+          <div class="np-album">${esc(trackAlbumLine)}</div>
 
-        <div class="tech-strip">
-          ${fmt.bitrate ? `<span class="tech-badge">${esc(fmt.bitrate)} kbps</span>` : ''}
-          ${meta?.label ? `<span class="tech-badge">${esc(meta.label)}</span>` : ''}
-          ${track?.genre ? `<span class="tech-badge">${esc(track.genre)}</span>` : ''}
-        </div>
+          <div class="tech-strip">
+            ${fmt.bitrate ? `<span class="tech-badge">${esc(fmt.bitrate)} kbps</span>` : ''}
+            ${meta?.label ? `<span class="tech-badge">${esc(meta.label)}</span>` : ''}
+            ${track?.genre ? `<span class="tech-badge">${esc(track.genre)}</span>` : ''}
+          </div>
+        `}
 
         ${inlineVu}
 
@@ -1110,6 +1192,7 @@ function renderNowPlaying(force = true) {
   const mobSeek = document.getElementById('np-mob-seek');
   if (mobSeek) bindSeekSlider(mobSeek);
 
+  document.getElementById('scandi-knob-play')?.addEventListener('click', () => api.toggle());
   document.getElementById('np-signal-btn')?.addEventListener('click', () => openSignalPathDialog());
   document.getElementById('np-dsp-btn')?.addEventListener('click', () => openDspDialog());
   document.getElementById('np-booklet-btn')?.addEventListener('click', () => {

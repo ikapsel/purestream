@@ -2867,7 +2867,247 @@ body.zen-open {
   border: 1px solid rgba(206, 222, 240, 0.32);
 }
 
-/* --- 3. SKANDINÁV AUDIOFIL (B&O / Braun Editorial) --- */
+/* --- 3. SKANDINÁV AUDIOFIL (Eversolo DMP-A6 Gen 2 OLED Streamer) --- */
+:root[data-theme="scandi-editorial"] .np-hero.has-scandi-streamer {
+  grid-template-columns: 1fr;
+  gap: 1.15rem;
+  max-width: 980px;
+}
+
+.scandi-streamer-stage {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.scandi-streamer-unit {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1280 / 411;
+  border-radius: 10px;
+  background: url("/img/scandi-streamer.jpg") center / 100% 100% no-repeat #151515;
+  box-shadow:
+    0 24px 54px rgba(0, 0, 0, 0.56),
+    0 4px 14px rgba(0, 0, 0, 0.38);
+  overflow: hidden;
+}
+
+/* Flush-mounted center OLED glass screen inside the photographed bezel */
+.scandi-oled-screen {
+  position: absolute;
+  left: 25.32%;
+  top: 13.7%;
+  width: 49.35%;
+  height: 64.2%;
+  border-radius: 2px;
+  background: #060709;
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+  color: #f4f3ef;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85);
+}
+
+.scandi-oled-bg {
+  position: absolute;
+  inset: -24%;
+  background-size: cover;
+  background-position: center;
+  filter: blur(28px) saturate(1.25) brightness(0.32);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.scandi-oled-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(0.55rem, 1.5vw, 0.95rem);
+  align-items: center;
+  padding: clamp(0.45rem, 1.25vw, 0.8rem);
+  min-width: 0;
+}
+
+.scandi-oled-cover {
+  height: 100%;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #101216;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
+  flex-shrink: 0;
+}
+
+.scandi-oled-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.scandi-oled-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(2px, 0.35vw, 4px);
+  height: 100%;
+  min-width: 0;
+}
+
+.scandi-oled-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+.scandi-oled-eyebrow .tech-badge {
+  font-size: clamp(0.52rem, 0.72vw, 0.64rem);
+  padding: 0.14rem 0.42rem;
+  background: rgba(18, 20, 26, 0.78);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: rgba(242, 241, 238, 0.86);
+  white-space: nowrap;
+}
+
+.scandi-oled-eyebrow .tech-badge.hires {
+  color: #f2c25d;
+  border-color: rgba(217, 164, 65, 0.5);
+  background: rgba(217, 164, 65, 0.14);
+}
+
+.scandi-oled-eyebrow .tech-badge.bitperfect {
+  color: #5ee29c;
+  border-color: rgba(63, 185, 124, 0.5);
+  background: rgba(63, 185, 124, 0.14);
+}
+
+.scandi-oled-eyebrow .tech-badge.leveling {
+  color: #7cc0ff;
+  border-color: rgba(96, 165, 250, 0.5);
+  background: rgba(96, 165, 250, 0.14);
+}
+
+.scandi-oled-eyebrow .dr-badge {
+  font-size: clamp(0.52rem, 0.7vw, 0.62rem);
+  padding: 0.12rem 0.36rem;
+}
+
+.scandi-oled-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(0.86rem, 1.85vw, 1.45rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: #f8f7f3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scandi-oled-artist {
+  font-size: clamp(0.68rem, 1.1vw, 0.9rem);
+  font-weight: 600;
+  color: #e5b04a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scandi-oled-album {
+  font-size: clamp(0.58rem, 0.88vw, 0.76rem);
+  color: rgba(242, 241, 238, 0.66);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scandi-oled-vu-wrap {
+  margin-top: auto;
+  padding-top: clamp(3px, 0.5vw, 6px);
+  width: 100%;
+  min-width: 0;
+}
+
+.vu-canvas.scandi-oled-vu {
+  display: block;
+  width: 100%;
+  height: clamp(42px, 5.8vw, 56px);
+}
+
+.scandi-oled-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(126deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.015) 28%, transparent 48%);
+}
+
+/* Interactive illuminated rotary volume/play knob */
+.scandi-knob-btn {
+  position: absolute;
+  left: 85.97%;
+  top: 45.83%;
+  width: 13.07%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 140ms var(--ease-quick);
+}
+
+.scandi-knob-btn:hover {
+  transform: translate(-50%, -50%) scale(1.03);
+}
+
+.scandi-knob-btn:active {
+  transform: translate(-50%, -50%) scale(0.96);
+}
+
+.scandi-knob-halo {
+  position: absolute;
+  inset: -4%;
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: 0 0 14px rgba(255, 232, 186, 0.28), inset 0 0 8px rgba(255, 232, 186, 0.16);
+  opacity: 0.35;
+  transition: opacity 0.4s ease;
+}
+
+.is-playing .scandi-knob-halo {
+  opacity: 0.92;
+  animation: scandi-halo-pulse 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes scandi-halo-pulse {
+  from { opacity: 0.72; }
+  to { opacity: 1; }
+}
+
+:root[data-theme="scandi-editorial"] .np-hero.has-scandi-streamer .np-meta {
+  align-items: center;
+  text-align: center;
+}
+
+:root[data-theme="scandi-editorial"] .np-hero.has-scandi-streamer .np-actions {
+  justify-content: center;
+  margin-top: 0;
+}
+
+:root[data-theme="scandi-editorial"] .np-hero.has-scandi-streamer .mobile-seek-card {
+  width: 100%;
+}
+
 :root[data-theme="scandi-editorial"] .np-title {
   font-family: var(--font-display);
   font-weight: 500;
@@ -2888,6 +3128,47 @@ body.zen-open {
 
 :root[data-theme="scandi-editorial"] .vu-canvas {
   height: 68px;
+}
+
+:root[data-theme="scandi-editorial"] .vu-canvas.scandi-oled-vu {
+  height: clamp(42px, 5.8vw, 56px);
+}
+
+@media (max-width: 720px) {
+  .scandi-streamer-unit {
+    aspect-ratio: auto;
+    background: linear-gradient(180deg, #c8c9cc 0px, #28292b 4px, #121214 100%);
+    padding: 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  .scandi-oled-screen {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+  }
+  .scandi-oled-content {
+    grid-template-columns: 88px minmax(0, 1fr);
+    padding: 0.7rem;
+    gap: 0.75rem;
+  }
+  .scandi-oled-cover {
+    width: 88px;
+    height: 88px;
+  }
+  .scandi-oled-title {
+    font-size: 1.05rem;
+    white-space: normal;
+  }
+  :root[data-theme="scandi-editorial"] .vu-canvas.scandi-oled-vu {
+    height: 48px;
+  }
+  .scandi-knob-btn {
+    display: none;
+  }
 }
 
 :root[data-theme="scandi-editorial"] .icon-btn.play-main {
@@ -3246,8 +3527,9 @@ body.zen-open {
 
 .theme-swatch.swatch-scandi-editorial {
   background:
-    linear-gradient(90deg, transparent 15%, #e5e3de 15% 60%, #d9a441 60% 78%, transparent 78%) center 70% / 100% 5px no-repeat,
-    linear-gradient(135deg, #151515 0%, #242321 100%);
+    radial-gradient(circle at 84% 52%, transparent 0 11%, rgba(255, 232, 186, 0.85) 12% 14%, transparent 15%),
+    linear-gradient(180deg, #060709 0 100%) 48% 52% / 48% 60% no-repeat,
+    linear-gradient(180deg, #d8d9dc 0 12%, #191a1c 12% 100%);
 }
 
 .theme-swatch.swatch-vinyl-lounge {
