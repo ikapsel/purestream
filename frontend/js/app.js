@@ -14,8 +14,8 @@ import {
   getLang,
   setLang,
   t,
-} from './i18n.js?v=51';
-import { LyricsController } from './lyrics.js';
+} from './i18n.js?v=55';
+import { LyricsController } from './lyrics.js?v=2';
 import {
   DEFAULT_THEME,
   THEME_DEFAULTS_MAP,

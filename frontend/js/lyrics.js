@@ -1,5 +1,5 @@
 // LRC szinkronizált dalszöveg feldolgozó és megjelenítő
-import { t } from './i18n.js';
+import { t } from './i18n.js?v=55';
 
 const TIME_RE = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
 
@@ -69,10 +69,13 @@ export class LyricsController {
       return;
     }
     if (this.plain) {
+      const hint = document.createElement('div');
+      hint.className = 'lyrics-plain-hint';
+      hint.textContent = t('lyrics.plain_hint');
       const div = document.createElement('div');
       div.className = 'lyrics-plain';
       div.textContent = this.plain;
-      this.container.replaceChildren(div);
+      this.container.replaceChildren(hint, div);
       return;
     }
     this.container.innerHTML = `<div class="empty-state">${t('lyrics.not_found')}</div>`;

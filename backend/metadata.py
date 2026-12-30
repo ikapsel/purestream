@@ -21,6 +21,8 @@ log = logging.getLogger("purestream.metadata")
 
 USER_AGENT = "PureStream/1.0 (https://localhost/purestream)"
 CACHE_TTL_SEC = 60 * 60 * 24 * 30  # 30 days
+PLAIN_LYRICS_TTL_SEC = 60 * 60 * 24 * 7  # 7 days
+LYRICS_SYNC_UPGRADE_TS = 1798641600  # one-time retry for pre-fix plain-only cache rows
 
 
 def _slug_key(*parts: str) -> str:
@@ -2567,6 +2569,69 @@ class MetadataService:
 
         return _artist_placeholder_svg(clean), "image/svg+xml"
 
+    @staticmethod
+    def _clean_lyrics_title(title: str) -> str:
+        cleaned = re.sub(
+            r"\s*[\(\[]\s*(?:\d{4}\s+)?(?:remaster(?:ed)?|super\s+deluxe|deluxe(?:\s+edition)?|bonus\s+track|mono|stereo|anniversary(?:\s+edition)?|expanded(?:\s+edition)?|re-?issue|version|edit)[^\)\]]*[\)\]]",
+            "",
+            title or "",
+            flags=re.IGNORECASE,
+        )
+        return re.sub(r"\s+", " ", cleaned).strip() or (title or "").strip()
+
+    @staticmethod
+    def _norm_lyrics_tokens(text: str) -> set[str]:
+        return {tok for tok in re.findall(r"[a-z0-9]+", (text or "").lower()) if len(tok) > 1}
+
+    @classmethod
+    def _pick_best_lrclib_hit(
+        cls,
+        hits: list[dict[str, Any]],
+        artist: str,
+        title: str,
+        duration: float = 0.0,
+    ) -> dict[str, Any] | None:
+        if not hits:
+            return None
+        req_artist = cls._norm_lyrics_tokens(artist)
+        req_title = cls._norm_lyrics_tokens(cls._clean_lyrics_title(title))
+        has_dur = bool(duration and duration > 10)
+
+        def _is_match(h: dict[str, Any]) -> bool:
+            cand_a = cls._norm_lyrics_tokens(str(h.get("artistName") or ""))
+            cand_t = cls._norm_lyrics_tokens(cls._clean_lyrics_title(str(h.get("trackName") or "")))
+            if req_artist and cand_a and not (req_artist & cand_a):
+                return False
+            if req_title and cand_t:
+                overlap = len(req_title & cand_t) / len(req_title)
+                if overlap < 0.6:
+                    return False
+            return True
+
+        def _dur_diff(h: dict[str, Any]) -> float:
+            hd = float(h.get("duration") or 0.0)
+            if not has_dur or hd <= 0:
+                return 9999.0
+            return abs(hd - duration)
+
+        matched = [h for h in hits if _is_match(h)]
+        pool = matched if matched else hits
+
+        synced_pool = [h for h in pool if (h.get("syncedLyrics") or "").strip()]
+        if synced_pool:
+            if has_dur:
+                close = [h for h in synced_pool if _dur_diff(h) <= 15.0]
+                if close:
+                    return min(close, key=_dur_diff)
+                # Prefer close match even outside primary matched pool? No, avoid wrong remix; fall back to closest synced in matched pool
+                return min(synced_pool, key=_dur_diff)
+            return synced_pool[0]
+
+        plain_pool = [h for h in pool if (h.get("plainLyrics") or "").strip() or h.get("instrumental")]
+        if plain_pool:
+            return min(plain_pool, key=_dur_diff) if has_dur else plain_pool[0]
+        return pool[0]
+
     async def get_lyrics(
         self,
         artist: str,
@@ -2576,8 +2641,17 @@ class MetadataService:
     ) -> dict[str, Any]:
         track_key = _slug_key("lyrics", artist, title)
         cached = await self.db.get_lyrics(track_key)
-        if cached and (time.time() - cached["fetched_at"] < CACHE_TTL_SEC):
-            return cached
+        if cached:
+            age = time.time() - cached["fetched_at"]
+            has_synced_or_inst = bool(cached.get("synced_lrc") or cached.get("instrumental"))
+            if has_synced_or_inst and age < CACHE_TTL_SEC:
+                return cached
+            if (
+                not has_synced_or_inst
+                and cached["fetched_at"] >= LYRICS_SYNC_UPGRADE_TS
+                and age < PLAIN_LYRICS_TTL_SEC
+            ):
+                return cached
 
         synced_lrc = ""
         plain_lyrics = ""
@@ -2585,6 +2659,7 @@ class MetadataService:
 
         if artist and title:
             lookup_artist = _lookup_artist_name(artist)
+            clean_title = self._clean_lyrics_title(title)
             params: dict[str, Any] = {"artist_name": lookup_artist, "track_name": title}
             if album:
                 params["album_name"] = album
@@ -2597,19 +2672,37 @@ class MetadataService:
                     synced_lrc = (data.get("syncedLyrics") or "").strip()
                     plain_lyrics = (data.get("plainLyrics") or "").strip()
                     instrumental = bool(data.get("instrumental", False))
-                else:
-                    # Fallback search endpoint
-                    s_resp = await self._http.get(
-                        "https://lrclib.net/api/search",
-                        params={"q": f"{lookup_artist} {title}"},
-                    )
-                    if s_resp.status_code == 200:
+
+                # Fall back to /api/search whenever we don't yet have synced lyrics (even if /api/get returned plain-only 200)
+                if not synced_lrc and not instrumental:
+                    queries = [f"{lookup_artist} {title}"]
+                    if clean_title.lower() != title.strip().lower():
+                        queries.append(f"{lookup_artist} {clean_title}")
+                    for q in queries:
+                        s_resp = await self._http.get(
+                            "https://lrclib.net/api/search",
+                            params={"q": q},
+                        )
+                        if s_resp.status_code != 200:
+                            continue
                         hits = s_resp.json()
-                        if isinstance(hits, list) and hits:
-                            pick = next((h for h in hits if h.get("syncedLyrics")), hits[0])
-                            synced_lrc = (pick.get("syncedLyrics") or "").strip()
-                            plain_lyrics = (pick.get("plainLyrics") or "").strip()
-                            instrumental = bool(pick.get("instrumental", False))
+                        if not isinstance(hits, list) or not hits:
+                            continue
+                        pick = self._pick_best_lrclib_hit(hits, lookup_artist, title, duration)
+                        if not pick:
+                            continue
+                        cand_synced = (pick.get("syncedLyrics") or "").strip()
+                        cand_plain = (pick.get("plainLyrics") or "").strip()
+                        cand_inst = bool(pick.get("instrumental", False))
+                        if cand_synced:
+                            synced_lrc = cand_synced
+                            if not plain_lyrics and cand_plain:
+                                plain_lyrics = cand_plain
+                            break
+                        if not plain_lyrics and cand_plain:
+                            plain_lyrics = cand_plain
+                        if cand_inst and not plain_lyrics:
+                            instrumental = True
             except Exception as exc:
                 log.debug("LRCLIB lookup error for %s - %s: %s", artist, title, exc)
 

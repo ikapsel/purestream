@@ -1001,6 +1001,18 @@ img {
   padding: 0.5rem;
 }
 
+.lyrics-plain-hint {
+  display: inline-block;
+  margin: 0 0.5rem 0.55rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-subtle);
+  background: var(--bg-hover);
+  border: 1px solid var(--border);
+}
+
 /* Buttons */
 .btn {
   display: inline-flex;

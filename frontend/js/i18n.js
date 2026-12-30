@@ -189,6 +189,7 @@ export const TRANSLATIONS = {
 
     'lyrics.instrumental': 'Instrumentális felvétel — nincs dalszöveg.',
     'lyrics.not_found': 'Nem található dalszöveg ehhez a dalhoz.',
+    'lyrics.plain_hint': 'Időzítés nélküli szöveg',
 
     'alb.search_ph': 'Szűrés album vagy előadó szerint…',
     'alb.hires': 'Hi-Res (24-bit / >48 kHz)',
@@ -789,6 +790,7 @@ export const TRANSLATIONS = {
 
     'lyrics.instrumental': 'Instrumental recording — no lyrics.',
     'lyrics.not_found': 'No lyrics found for this track.',
+    'lyrics.plain_hint': 'Unsynced lyrics',
 
     'alb.search_ph': 'Filter by album or artist…',
     'alb.hires': 'Hi-Res (24-bit / >48 kHz)',
@@ -1389,6 +1391,7 @@ export const TRANSLATIONS = {
 
     'lyrics.instrumental': 'Instrumentalaufnahme — kein Liedtext.',
     'lyrics.not_found': 'Kein Liedtext für diesen Titel gefunden.',
+    'lyrics.plain_hint': 'Text ohne Zeitstempel',
 
     'alb.search_ph': 'Nach Album oder Künstler filtern…',
     'alb.hires': 'Hi-Res (24-Bit / >48 kHz)',
@@ -1989,6 +1992,7 @@ export const TRANSLATIONS = {
 
     'lyrics.instrumental': 'Grabación instrumental — sin letra.',
     'lyrics.not_found': 'No se encontró letra para esta pista.',
+    'lyrics.plain_hint': 'Letra sin sincronizar',
 
     'alb.search_ph': 'Filtrar por álbum o artista…',
     'alb.hires': 'Hi-Res (24-bit / >48 kHz)',
@@ -2589,6 +2593,7 @@ export const TRANSLATIONS = {
 
     'lyrics.instrumental': 'Инструментальная запись — без текста.',
     'lyrics.not_found': 'Текст для этого трека не найден.',
+    'lyrics.plain_hint': 'Текст без таймкодов',
 
     'alb.search_ph': 'Фильтр по альбому или артисту…',
     'alb.hires': 'Hi-Res (24-бит / >48 кГц)',
@@ -3189,6 +3194,7 @@ export const TRANSLATIONS = {
 
     'lyrics.instrumental': 'Nagranie instrumentalne — brak tekstu.',
     'lyrics.not_found': 'Nie znaleziono tekstu dla tego utworu.',
+    'lyrics.plain_hint': 'Tekst bez synchronizacji',
 
     'alb.search_ph': 'Filtruj według albumu lub artysty…',
     'alb.hires': 'Hi-Res (24-bit / >48 kHz)',
