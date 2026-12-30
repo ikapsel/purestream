@@ -14,7 +14,7 @@ import {
   getLang,
   setLang,
   t,
-} from './i18n.js?v=49';
+} from './i18n.js?v=50';
 import { LyricsController } from './lyrics.js';
 import {
   DEFAULT_THEME,
