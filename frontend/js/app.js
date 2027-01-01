@@ -6298,6 +6298,7 @@ function init() {
   // Settings & NAS dialog wiring
   el('open-settings-btn').addEventListener('click', openSettingsDialog);
   el('topbar-settings-btn').addEventListener('click', openSettingsDialog);
+  el('mob-settings-btn')?.addEventListener('click', openSettingsDialog);
   el('set-language')?.addEventListener('change', (e) => applyLanguageChange(e.target.value, true));
   el('set-fixed-vol').addEventListener('change', (e) =>
     api.saveSettings({ bit_perfect_fixed_volume: e.target.checked }).then(() => toast(t('toast.vol_updated')))
@@ -6786,7 +6787,7 @@ function init() {
 
   // Dialog trigger pressed states (Stageshow craft.md)
   bindDialogTriggerState(el('theme-dialog'), [el('open-theme-btn'), el('topbar-theme-btn')]);
-  bindDialogTriggerState(el('settings-dialog'), [el('open-settings-btn'), el('topbar-settings-btn')]);
+  bindDialogTriggerState(el('settings-dialog'), [el('open-settings-btn'), el('topbar-settings-btn'), el('mob-settings-btn')]);
   bindDialogTriggerState(el('timers-dialog'), [el('open-timers-btn'), el('topbar-timers-btn')]);
   bindDialogTriggerState(el('dsp-dialog'), [el('topbar-dsp-btn')]);
 
