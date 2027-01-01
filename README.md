@@ -1,45 +1,117 @@
 # PureStream — Bit-Perfect Hi-Fi Streamer
 
-Saját, teljesen testreszabható, nulla előfizetéses otthoni zenelejátszó **Raspberry Pi 3B+**, **Ian Canada TransportPi Digi** (`dtoverlay=allo-digione`) és **Ian Canada UcPi** ultrakondenzátoros tápegység hardverre — teljes telefonos (iPhone PWA) és asztali böngészős vezérléssel.
+![Platform](https://img.shields.io/badge/Platform-Raspberry%20Pi%203B%2B%20%2F%204%20%2F%205-c51a4a?style=flat-square)
+![Audio](https://img.shields.io/badge/Audio-Bit--Perfect%20PCM%20%2F%20DSD%20DoP-d9a441?style=flat-square)
+![DSP](https://img.shields.io/badge/DSP-CamillaDSP%2064--bit%20%7C%20FIR%20%7C%20ISO%20226-3b9eff?style=flat-square)
+![i18n](https://img.shields.io/badge/Languages-6%20(614%20keys)-2ecc71?style=flat-square)
+![PWA](https://img.shields.io/badge/Frontend-Zero--Dep%20PWA-111318?style=flat-square)
+
+Saját, teljesen testreszabható, nulla előfizetéses, **bit-perfect** otthoni zenelejátszó és audiofil webes vezérlőfelület **Raspberry Pi** hardverre — **17 választható I2S DAC / Digi HAT**, **USB DAC** és **beépített Pi 3.5 mm / HDMI** hangkimenettel, alapértelmezettként **Ian Canada TransportPi Digi** + **UcPi** ultrakondenzátoros tápegységhez hangolva.
+
+> 📘 **Teljes kézikönyv & technikai dokumentáció (képekkel):**  
+> **[PureStream — Használati utasítás és Technikai leírás (PDF)](docs/PureStream-Manual-HU.pdf)**
 
 ---
 
-## Fő funkciók
+## Látványvilág
 
-### Audiofil lejátszás & Hardver
-- **100% bit-perfect NAS FLAC lejátszás:** közvetlen `MPD → ALSA hw:X,0` kimenet, resampling és szoftveres hangerőszabályzás nélkül (gapless, 16/44.1 → 24/192 FLAC, DSD DoP). Párhuzamos `/tmp/mpd.fifo` leágazással **valós bal/jobb sztereó VU-méter** (`backend/vu_tap.py`) anélkül, hogy az ALSA bit-perfect jelet érintené.
-- **Villámgyors nagy könyvtár & automatikus NAS csatolás:** 1etlen streamelt MPD `listallinfo` hívás + memóriás cache (600 album ≈ 180 ms hidegen, < 1 ms melegen), `command_list` batch lejátszás, NAS szerkesztés + SMB verzió választó (`auto` / `3.0` / `2.1` / `2.0` / `1.0`) és automatikus NAS csatolás Raspberry Pi induláskor.
-- **Apple Music támogatás (`shairport-sync` / AirPlay):** automatikus forrásváltás MPD ↔ AirPlay között; AirPlay 1 módban veszteségmentes 16-bit / 44.1 kHz ALAC. AirPlay közben is működik a **szinkronizált dalszöveg**, a **Zen mód** és a **Dal infó**.
-- **Roon-stílusú Jelút inspektor (Signal Path) & Dinamikatartomány (DR):** egy kattintással látható a teljes digitális lánc (`Forrás → Dekóder → EBU R128 → DSP/Pure Direct → Hangerő → ALSA / TransportPi Digi`), valamint az albumok/dalok színkódolt **DR** értéke (`ffmpeg astats`).
-- **Pure Direct / Parametrikus EQ (`CamillaDSP`):** 1-gombos váltás bit-perfect **Pure Direct (Ki)** és parametrikus EQ között; 5 audiofil preset (*Pure Direct, Warm Tube, Room Correction 55 Hz, Night Loudness, Harman Headphone*), élő **SVG frekvenciamenet-görbe** és **REW / AutoEQ szűrő import** (`camilladsp.yml` generálással).
-- **Hajszálpontos progress bar:** szerveridőbélyeges WebSocket + `performance.now()` / `requestAnimationFrame` óra, `visibilitychange` és `pageshow` azonnali újraszinkronizálással (iPhone feloldásnál sem csúszik el).
-- **UcPi tápfeszültség-figyelés & biztonságos leállítás:** `vcgencmd get_throttled` alapú valós idejű tápállapot-jelzés a Beállítások → Rendszer kártyán, valamint megerősített leállítás gomb áramtalanítás előtt.
+| Lemezjátszó (`vinyl-lounge`) — élő nézet dalszöveggel | Album nézet (`retro-tube` / Kazettás magnó téma) |
+| :---: | :---: |
+| ![PureStream Lemezjátszó nézet](docs/images/ui-vinyl-player.jpg) | ![PureStream Album nézet](docs/images/ui-album-detail.jpg) |
 
-### Könyvtár, Metaadatok & Felfedezés
-- **Dal-specifikus információk (SQLite cache):** a **Most szól** nézetben, a jobb oldali **`Infó`** fülön és a **`Dal infó`** ablakban magáról a **konkrét dalról** szóló 2–3 tömör bekezdés (**Wikipedia** a kiválasztott UI nyelven, EN fallback/kiegészítéssel), strukturált címkékkel (**hangnem**, **akkordmenet**, **BPM**, **felvétel ideje**, **stúdió**, **szerzők**, **zenészek** — **MusicBrainz** + **Deezer** kiegészítéssel).
-- **Album- és előadó-leírások, nagy felbontású borítók & előadófotók:** **MusicBrainz**, **Wikipedia**, **Cover Art Archive**, **iTunes** és **Deezer** (szigorú címegyezéssel).
-- **Hiányzó borító beszerzés:** háttérben futó, megszakítható tömeges borítóletöltés élő haladásjelzővel.
-- **Digitális Booklet (PDF) & Extra borító nézegető:** automatikusan felismeri az album mappájában lévő `.pdf` bookletet és extra scaneket (`Back`, `Disc`, `scans/`, `artwork/`) path-traversal védelemmel.
-- **Szinkronizált dalszöveg & Zen mód:** **LRCLIB** dalszöveg; Zen módban teljes albumborító és alul élőben futó dalszöveg-sáv (webrádiónál állomás-információval).
-- **Felfedezés & Előzmények:** *„Mit hallgassak ma?”* (**Album Roulette**), hallgatási statisztikák (Top előadók/albumok, összes idő), `Nemrég hallgatott` lista, valamint opcionális **ListenBrainz** és **Last.fm** scrobbling.
-- **Okos album-szűrők & Válogatás mappa:** szűrés **Hi-Res**, **évtized**, **DR10+**, **Sosem hallgatott**, **Kedvencek** alapján; a `various` szót tartalmazó `album_artist` albumok automatikusan egy közös **`Válogatások / Compilations`** mappába kerülnek az Előadók nézetben.
+| Kazettás magnó (`Technics RS-263AU`) | Szalagos magnó (`Revox B77`) |
+| :---: | :---: |
+| ![Kazettás magnó téma](frontend/img/cassette-deck.jpg) | ![Szalagos magnó téma](frontend/img/r2r-deck.jpg) |
 
-### Playlistek, Webrádió, Időzítők & Karbantartás
-- **Playlistek EBU R128 / ReplayGain automata hangerő-illesztéssel:** saját listák létrehozása, szerkesztése, sorrend-módosítása, lejátszás közbeni 1 kattintásos hozzáadás. Album módban 100% bit-perfect, playlist módban automatikus hangerő-illesztés (`-18 / -16 / -14 LUFS`, anti-clipping védelemmel).
-- **Webrádió (Radio Browser):** kereső több ezer adó között (magyar adók, audiofil **FLAC**, Jazz, Komolyzene, Rock, Ambient, ország-szűrés), kedvencek mentése és saját HTTP/HTTPS stream URL hozzáadása.
-- **Ébresztés & Elalvásidőzítő (Sleep):** ütemezhető ébresztések (egyszer / minden nap / hétköznap / hétvége) albumról, playlistről vagy kedvenc rádióról; visszaszámláló alvásidőzítő (`15–90 perc` vagy egyéni, `+15 perc` hosszabbítással) — jól látható állapotcsíkkal és 1 kattintásos törléssel.
-- **FLAC + CUE daraboló:** egyetlen nagy `.flac` + `.cue` album képfájl bit-pontos szétbontása sorszámozott, felcímkézett dalokra (`.cue_backup` biztonsági mentéssel vagy törléssel).
-- **Könyvtár egészség (`flac -t`), éjszakai újraolvasás & Backup/Restore:** háttérben futó FLAC CRC-, hiányzó tag- és duplikátum-ellenőrzés; napi ütemezett NAS újraszkennelés; valamint **1 gombos teljes JSON export/import**.
+| Streamer (`scandi-editorial`) | Webrádió (`Vintage 1950s csöves rádió`) |
+| :---: | :---: |
+| ![Streamer téma](frontend/img/scandi-streamer.jpg) | ![Vintage csöves rádió](frontend/img/vintage-radio.jpg) |
 
-### Megjelenés, Nyelvek & Kényelem
-- **4 exkluzív audiofil téma (Téma Stúdió):**
-  1. **Retro Csöves & VU** *(alapértelmezett)* — diófa oldallapok, szálcsiszolt titán előlap, izzó vákuumcsövek és kettős borostyán mutatós VU-méter.
-  2. **Fekete Üveg & Kék VU** — *McIntosh / Nagra* stílus, zafírkék mutatós VU-méter csúcs-LED-del.
-  3. **Skandináv Audiofil** — *B&O / Braun* inspirálta matt grafit dizájn szerifes tipográfiával.
-  4. **Éjféli Vinyl Lounge** — eszpresszó/réz hangulat, forgó bakelitlemez és miniatűr cső-jelző.
-  - Minden témához saját háttérkép tölthető fel (láthatóság és elmosás állításával), valamint saját presetek menthetők.
-- **6 nyelv (100% egyezés, 520 kulcs/nyelv):** Magyar (`hu`), English (`en`), Deutsch (`de`), Español (`es`), Русский (`ru`), Polski (`pl`) — azonnali váltás újratöltés nélkül.
-- **Billentyűparancsok & Media Session API:** `Space` (lejátszás/szünet), `← / →` (±10 mp), `N / P` (következő/előző), `Z` (Zen mód), `L` (dalszöveg), `I` (dal infó), `/` (keresés), `?` (súgó).
+---
+
+## Teljes funkciólista
+
+### 1. Audiofil lejátszás & Hardvertámogatás
+- **100% Bit-Perfect NAS FLAC / Hi-Res lejátszás:** közvetlen `MPD → ALSA hw:` útvonal, átmintavételezés és szoftveres hangerőszabályzás nélkül (`16-bit / 44.1 kHz` → `24-bit / 192 kHz` PCM, DSD DoP, valódi gapless).
+- **17 választható audio kimeneti profil (`Beállítások → Audio kimenet / DAC HAT`):**
+  - *I2S DAC / Digi HAT-ek:* Ian Canada TransportPi Digi / Allo DigiOne, Allo Boss / Boss2 / Piano / Katana, HiFiBerry DAC / DAC+ / DAC+ Pro / Amp2 / DAC2 HD / Digi / Digi+ / Digi+ Pro, IQaudio DAC+ / Pro / DigiAMP+, JustBoom DAC / Digi, Audiophonics I-Sabre ES9028Q2M / ES9038Q2M.
+  - *Külső:* USB DAC (automatikus felismeréssel).
+  - *Beépített:* Raspberry Pi 3.5 mm jack (`Headphones`) és HDMI audio (`dtparam=audio=on`).
+  - Biztonságos root segédszkript (`pi-setup/apply-audio-output.sh`) frissíti a `/boot/firmware/config.txt`, `/etc/mpd.conf`, `/etc/shairport-sync.conf` és CamillaDSP beállításokat; `dtoverlay` változáskor beépített **Újraindítás most** gombbal.
+- **1-gombos `Pure` (Silent Daemon + 100% Bit-Perfect) mód:** a felső sávból egyetlen koppintással kikapcsolja a DSP / FIR / Esti Loudness feldolgozást *(a feltöltött FIR fájlok megmaradnak!)*, leállítja az MPD VU-méter FIFO kimenetét és a háttér `vu_tap.py` olvasását, valamint szünetelteti a háttérbeli metaadat-/dalszöveg-lekéréseket.
+- **24-bit/96–192 kHz XRUN-mentes optimalizálás:**
+  - `16 MB` MPD `audio_buffer_size`, `128 MB` RAM `input_cache`, **`1.0 s` ALSA hardveres puffer** (`buffer_time "1000000"`).
+  - Natív mintavételű **`*:16:2` VU-méter FIFO** (`backend/vu_tap.py`) — nulla resampling, nulla órajel-csúszás, valódi bal/jobb sztereó jelszintek.
+  - CPU `performance` governor, `MPD Nice=-15 / IO=0`, `PureStream Nice=5 / IO=6`, **2,2 mp késleltetett metaadat-lekérés** dal-/albumváltáskor, CIFS `noserverino` + `rsize=1048576` alapértelmezés.
+- **Apple Music támogatás (`shairport-sync` / AirPlay 1 & 2):** automatikus forrásváltás MPD ↔ AirPlay között; AirPlay 1 módban veszteségmentes `16-bit / 44.1 kHz` ALAC.
+- **UcPi tápfeszültség-felügyelet & biztonságos leállítás:** `vcgencmd get_throttled` státuszjelzés, hőfok, RAM, üzemidő és megerősített leállítás/újraindítás gomb.
+
+### 2. Szobakorrekció, CamillaDSP 64-bit, Esti Loudness & Jelút
+- **64-bites CamillaDSP integráció (opcionális, alapból készenlétben):**
+  - Amikor minden DSP/FIR/Loudness kikapcsolt, a `camilladsp` leáll és a jel közvetlenül az ALSA `hw:` kimenetre megy (**100% Pure Direct**).
+  - Bekapcsoláskor automatikus átirányítás `hw:Loopback` → `camilladsp` (`S24LE` Digi/WM8804, `S32LE` I2S/USB DAC, `S16LE` beépített Pi audio) ágra, élő **`is-active` ellenőrzéssel** és azonnali **rollbackkel** direkt ALSA-ra hiba esetén.
+- **`.wav` FIR szobakorrekció (REW / Acourate / AutoEQ):**
+  - Beépített `.wav` feltöltés, törlés és profilválasztó (max 16 MB; `16/24/32-bit PCM`, `32/64-bit IEEE Float`, `WAVE_FORMAT_EXTENSIBLE`, monó és sztereó).
+  - Kijelzi a mintavételi frekvenciát, a tap-számot és a csatornaszámot; figyelmeztet, ha **`> 65 536` tap** magasabb terhelést okozhat Pi 3B+-on.
+- **1-gombos `Esti Loudness (ISO 226)`:** független kapcsoló a *Most szól* képernyőn és a DSP ablakban (`60 Hz +4 dB` low-shelf, `140 Hz +1.5 dB`, `11 kHz +2 dB` high-shelf + automatikus **`-4.5 dB` anti-clipping headroom**).
+- **10 sávos Parametrikus EQ & REW / AutoEQ szöveg-import:** élő SVG frekvenciamenet-görbe (az Esti Loudness görbét is mutatja), 5 gyári preset (*Pure Direct, Warm Tube, Room Correction 55 Hz, Night Loudness, Harman Headphone*) és beilleszthető REW szűrősorok.
+- **Roon-stílusú Jelút inspektor (Signal Path) & DR mérés:** minden aktív lépés és `DR` dinamikatartomány érték (`ffmpeg astats`) megjelenítése.
+
+### 3. Könyvtár, Metaadatok, Dalszöveg & Felfedezés
+- **Villámgyors NAS indexelés & böngészés:** streamelt MPD `listallinfo` + memóriás gyorsítótár, automatikus boot-kori SMB/NFS csatolás, SMB verzió választó (`auto` / `3.0` / `2.1` / `2.0` / `1.0`), írható (RW) csatolás.
+- **Csak `album_artist` alapú előadók + Apple-stílusú A–Z sáv:** pontos első kattintásos görgetés (`content-visibility` becslés nélkül), visszalépéskor pontosan az aktuális előadóhoz áll vissza, `various` albumok közös **Válogatások** mappába kerülnek, `, The` nevek helyes rendezése/képkeresése, előadó-duplikációk összevonása.
+- **Többlemezes albumok egyesítése:** `CD1/CD2` / `Disc 1/Disc 2` mappák **egy albumként** jelennek meg, helyes lemezsorrendben és szekció-elválasztókkal.
+- **Aktív dal kiemelése & utolsó dal megőrzése:** az album nézetben animált EQ-jelzővel kiemeli az éppen szóló dalt; a lejátszási sor végén sem ugrik üres állapotra — megőrzi a legutolsó dalt **`Vissza az albumhoz`** gombbal.
+- **Borító- és metaadat-kezelés:**
+  - Automatikus borító- és előadófotó-letöltés (beágyazott FLAC, Cover Art Archive, Deezer, iTunes, Wikipedia) + megszakítható tömeges **Hiányzó borító beszerzés**.
+  - **Borító beállítása booklet/extra scan képből**, **online képkeresés**, **URL beillesztés**, vagy **saját képfeltöltés**.
+  - **Infó javítása (Identify):** félreazonosított előadó/album (pl. magyar vs külföldi névazonosság) pontosítása Wikipedia kereséssel vagy URL-lel, SQLite-ban tárolva.
+- **Szinkronizált dalszöveg + 1-gombos magyar fordítás:** **LRCLIB** időbélyeges dalszöveg (remastered/deluxe kiadásoknál is időzített találat keresésével), **1 kattintásos `Fordítás magyarra`** gomb (megőrzi az összes `[mm:ss.xx]` időbélyeget, Zen módban is működik, SQLite cache-ben tárolva).
+- **Digitális Booklet (PDF) & Extra scan nézegető** path-traversal védelemmel.
+- **Felfedezés & Statisztikák:** *Album Roulette*, Top előadók/albumok, összes hallgatási idő, okos albumszűrők (`Hi-Res`, évtized, `DR10+`, `Sosem hallgatott`, `Kedvencek`), **ListenBrainz** és **Last.fm** scrobbling.
+
+### 4. Webrádió, Playlistek, Időzítők & Karbantartás
+- **Egységes, fotórealisztikus Vintage Csöves Webrádió:** bármelyik téma aktív, webrádióra kapcsolva egy **1950-es évekbeli európai diófa/réz csöves rádió** jelenik meg:
+  - Valós bal/jobb sztereó jelszintekkel vezérelt zöld **`EM84` Magic Eye (varázsszem)**.
+  - Adófrekvencia alapján (vagy determinisztikusan `88.4–107.6 MHz` között) simán **csúszó narancs-piros FM mutató**.
+  - Meleg háttérvilágítás lejátszás közben, interaktív **tekerők** (`Lejátszás / Szünet` és `Webrádió adók`).
+- **Radio Browser kereső:** magyar és nemzetközi adók, audiofil `FLAC` szűrés, kedvencek, egyéni HTTP/HTTPS URL.
+- **Playlistek (EBU R128 / ReplayGain 2.0):** automata hangerő-illesztés csak playlisteknél (`-18 / -16 / -14 LUFS`, anti-clipping védelem); albumoknál 100% bit-perfect.
+- **Ébresztés & Elalvásidőzítő (Sleep):** szerkeszthető ébresztések, **gépelős/ajánlós albumválasztó** 1000+ albumhoz, album / playlist / kedvenc rádió forrás, `15–90 perc` alvásidőzítő (`+15 perc` hosszabbítással).
+- **Gyorsított, nem-blokkoló `FLAC + CUE` daraboló:**
+  - Villámgyors `os.scandir` kereső élő WebSocket-haladással (`cue_scan`), kihagyva a `scan`/`artwork`/`booklet`/`.cue_backup` almappákat.
+  - **Mappák / NAS** nézetből megnyitva azonnal csak az aktuális mappát vizsgálja át (< 1 mp), *„Teljes könyvtár keresése”* opcióval.
+  - **UTF-16 BOM** `.cue` támogatás, több FLAC+CUE páros mappa felismerés, gyors `-ss` input seeking (`ffmpeg -threads 2`), törlés vagy `.cue_backup` mentés.
+- **Könyvtár egészség (`flac -t`), éjszakai automata újraolvasás & 1-gombos JSON Backup/Restore.**
+
+### 5. Témák, Nyelvek & Mobil PWA
+- **4 fotórealisztikus téma + Téma Stúdió** (saját háttérkép, elmosás, kiemelőszín, mentett presetek):
+  1. **Kazettás magnó (`retro-tube`)** — 1970-es évekbeli *Technics RS-263AU* fotórealisztikus deck, forgó orsókkal, dupla borostyán VU-méterrel, 3 számjegyű számlálóval és interaktív zongorabillentyűkkel; WCAG AA ≥ 4.53:1 világos UI kontraszt.
+  2. **Szalagos magnó (`mcintosh-vu`)** — *Revox B77* ihletésű deck forgó kék 10,5"-os NAB orsókkal, szalagtekercs-átmérő változással, 4 számjegyű számlálóval és beépített kettős VU-méterrel.
+  3. **Streamer (`scandi-editorial`)** — *Eversolo DMP-A6 Gen 2* stílusú előlapi OLED kijelzővel, valós dB sávokkal és interaktív tekerőgombbal.
+  4. **Lemezjátszó (`vinyl-lounge`)** — felülnézeti diófa asztal, lemezjátszó forgó bakelittel, **album A/B oldal-követéssel és 3D lemezfordítással félidőnél**, a barázdált sávokra kalibrált hangszedőkar-követéssel, alatta elcsúsztatott papírtokkal, előadói lemez-stakkal és kristály whiskys pohárral.
+- **6 nyelv (100% paritás, 614 kulcs/nyelv):** Magyar (`hu`), English (`en`), Deutsch (`de`), Español (`es`), Русский (`ru`), Polski (`pl`).
+- **Jól látható LED állapotjelző gombok** minden témában (`Esti Loudness` borostyán, `Pure` smaragdzöld, `Pure Direct` menta, `FIR/EQ` kék).
+- **Reszponzív iPhone PWA:** kétsoros mobil fejléc (hosszú előadónevek sem törnek keskeny oszlopba), alsó sáv: `Albumok | Előadók | Sor | Keresés | Beállítások`.
+- **Billentyűparancsok:** `Space`, `← / →`, `N / P`, `Z` (Zen), `L` (dalszöveg), `I` (dal infó), `/` (keresés), `?` (súgó).
+
+---
+
+## Technikai specifikációk
+
+| Réteg | Technológia / Érték |
+| :--- | :--- |
+| **Ajánlott hardver** | Raspberry Pi 3B+ / 4 / 5, UTP Ethernet (Wi-Fi/BT kikapcsolva) |
+| **Alapértelmezett audio** | Ian Canada TransportPi Digi (`dtoverlay=allo-digione`) + UcPi PSU |
+| **Támogatott kimenetek** | 14 I2S DAC/Digi HAT + USB DAC + Pi 3.5 mm jack + Pi HDMI |
+| **Hangmotor** | MPD 0.24.x (`audio_buffer_size 16 MB`, `input_cache 128 MB`, `ALSA buffer 1.0 s`) |
+| **DSP motor (opcionális)** | CamillaDSP 2.0.3 (64-bit, `AsyncSinc`, `S24LE` / `S32LE` / `S16LE`, `.wav` FIR) |
+| **AirPlay** | `shairport-sync` (AirPlay 1 ALAC 16/44.1 / AirPlay 2) |
+| **Backend** | Python 3, Starlette ASGI, Uvicorn, WebSocket, SQLite, `httpx`, `mutagen` |
+| **Frontend** | Zero-build Vanilla ES Modules, Service Worker PWA, Canvas VU / EM84 |
+| **Valós idejű VU** | Natív `*:16:2` FIFO leágazás (`backend/vu_tap.py`), `Pure` módban kikapcsolva |
+| **Prioritások** | `MPD: Nice=-15 / IO=0` • `CamillaDSP: Nice=-12 / IO=1` • `PureStream: Nice=5 / IO=6` |
+| **Hálózati tároló** | SMB/CIFS (`vers=3.1.1/2.1/1.0`, `noserverino`, `rsize=1048576`) & NFS |
 
 ---
 
@@ -50,24 +122,14 @@ chmod +x start-demo.sh
 ./start-demo.sh
 ```
 
-Megnyitás:
-- Mac-en: `http://localhost:8080`
-- Telefonon (azonos Wi-Fi): a terminálban kiírt `http://192.168.x.x:8080` címen.
-
-Saját FLAC mappával:
-```bash
-./start-demo.sh --music-dir "/eleresi/ut/FLAC"
-```
+Elérés: `http://localhost:8080` (saját FLAC mappával: `./start-demo.sh --music-dir "/eleresi/ut/FLAC"`).
 
 ---
 
-## 2. Telepítés Raspberry Pi 3B+-ra (UTP-only, headless)
+## 2. Telepítés Raspberry Pi-re (UTP-only, headless)
 
-1. Írj ki egy **Raspberry Pi OS Lite (64-bit)** rendszert egy microSD kártyára (**Raspberry Pi Imager**):
-   - Hostname: `purestream`
-   - User / Password: pl. `pi` + saját jelszó
-   - **Enable SSH** (password authentication) — *Wi-Fi-t és Raspberry Pi Connect-et hagyd kikapcsolva*.
-2. Másold át a projektet Mac-ről a Pi-re:
+1. Írj ki **Raspberry Pi OS Lite (64-bit)** rendszert microSD-re (`hostname: purestream`, SSH engedélyezve, Wi-Fi kikapcsolva).
+2. Másold át a projektet Mac-ről:
    ```bash
    rsync -avz --exclude '.venv' --exclude 'data' --exclude 'config.json' --exclude '__pycache__' --exclude '.DS_Store' \
      ./ pi@purestream.local:~/purestream/
@@ -79,18 +141,11 @@ Saját FLAC mappával:
    sudo bash pi-setup/install.sh
    sudo reboot
    ```
-   A telepítő (`pi-setup/install.sh`) automatikusan feltelepíti az összes csomagot (`mpd`, `mpc`, `shairport-sync`, `ffmpeg`, `flac`, `cifs-utils`, `nfs-common`, `avahi-daemon`), beállítja a `dtoverlay=allo-digione` kártyát, létrehozza a systemd szolgáltatást **80-as porton** (`http://purestream.local`), majd lefuttatja a `pi-setup/optimize-audiophile.sh` UTP-only optimalizálást (Wi-Fi/BT, swap és felesleges szolgáltatások tiltása, RAM-os journald).
-   - Wi-Fi / BT visszaállítása szükség esetén:
-     ```bash
-     sudo bash /opt/purestream/pi-setup/optimize-audiophile.sh --revert
-     sudo reboot
-     ```
-4. **Ellenőrzés újraindítás után:**
+4. **Opcionális — CamillaDSP 64-bites szobakorrekció / FIR / Esti Loudness telepítése:**
    ```bash
-   aplay -l
-   sudo systemctl status purestream mpd shairport-sync --no-pager
-   cat /proc/asound/card*/pcm0p/sub0/hw_params
+   ssh -t pi@purestream.local "sudo bash /opt/purestream/pi-setup/install-camilladsp.sh"
    ```
+   *(Alapértelmezésben készenlétben marad — Pure Direct módban 100% érintetlen ALSA útvonal aktív.)*
 
 ---
 
@@ -99,25 +154,29 @@ Saját FLAC mappával:
 ```bash
 rsync -avz --exclude '.venv' --exclude 'data' --exclude 'config.json' --exclude '__pycache__' --exclude '.DS_Store' \
   ./ pi@purestream.local:~/purestream/
-ssh pi@purestream.local "sudo rsync -a --exclude '.venv' --exclude 'data' --exclude 'config.json' ~/purestream/ /opt/purestream/ && sudo chown -R purestream:audio /opt/purestream && sudo systemctl restart purestream"
+ssh -t pi@purestream.local "sudo rsync -a --exclude '.venv' --exclude 'data' --exclude 'config.json' ~/purestream/ /opt/purestream/ && sudo chown -R purestream:audio /opt/purestream && sudo chmod +x /opt/purestream/pi-setup/apply-audio-output.sh && sudo install -m 0440 /opt/purestream/pi-setup/sudoers-purestream /etc/sudoers.d/purestream && sudo systemctl restart purestream"
 ```
 
 ---
 
-## 4. iPhone PWA („appként”)
+## 4. iPhone PWA
 
 1. Nyisd meg Safariban: `http://purestream.local`
-2. **Megosztás** → **Főképernyőhöz adás** — teljes képernyős, címsor nélküli PWA módban indul.
+2. **Megosztás → Főképernyőhöz adás** — teljes képernyős, alkalmazásként futó vezérlőfelület.
 
 ---
 
 ## Projekt felépítése
 
 ```text
-backend/      Starlette API + WebSocket, MPD/DemoMPD, Shairport, Metadata, DR/Signal Path,
-              CamillaDSP/EQ, Booklet, History/Scrobble, Radio, Scheduler, CUE splitter, Health
-frontend/     Vanilla ES modules SPA, 4 audiofil téma, SVG VU/csövek, Zen mód, 6 nyelv, PWA SW
-pi-setup/     install.sh, optimize-audiophile.sh, MPD/Shairport sablonok, systemd, sudoers
+backend/      Starlette API + WebSocket, MPD/DemoMPD, Shairport, Metadata + fordítás,
+              DR/Jelút, CamillaDSP/FIR/Loudness, Booklet, History/Scrobble,
+              Radio, Scheduler, CUE splitter, Health, System/DAC HAT profilok
+frontend/     Vanilla ES modules SPA, 4 fotórealisztikus téma, Vintage rádió (EM84),
+              Canvas VU, Zen mód, 6 nyelv (614 kulcs), PWA Service Worker
+pi-setup/     install.sh, optimize-audiophile.sh, install-camilladsp.sh,
+              apply-audio-output.sh, MPD/Shairport sablonok, systemd, sudoers
+docs/         PureStream-Manual-HU.pdf + képernyőképek
 run.py        Belépési pont (--demo, --port, --music-dir, --data-dir)
 start-demo.sh Gyors Mac/Linux demo indító
 ```
