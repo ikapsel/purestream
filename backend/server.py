@@ -44,10 +44,16 @@ from .radio import RadioService
 from .scheduler import SchedulerService
 from .shairport import ShairportMonitor
 from .system import (
+    AUDIO_OUTPUT_PROFILES,
+    apply_audio_output,
+    detect_active_boot_overlay,
     detect_alsa_info,
+    detect_alsa_playback_cards,
+    get_audio_profile,
     get_system_info,
     is_mounted,
     mount_nas_share,
+    resolve_audio_output_device,
     safe_power_action,
     unmount_nas_share,
 )
@@ -151,6 +157,12 @@ class PureStreamHub:
     async def start(self) -> None:
         self._stopping = False
         await self.dsp.get_config()
+        resolved_dev, prof, _ = resolve_audio_output_device(
+            self.config.audio_output_profile,
+            self.config.audio_alsa_device,
+            demo_mode=self.config.demo_mode,
+        )
+        self.dsp.set_audio_output(resolved_dev, prof.get("camilla_format"))
         try:
             cached_merges = await self.db.get_all_artist_merges()
             alias_map = build_artist_alias_map(cached_merges)
@@ -494,8 +506,18 @@ class PureStreamHub:
         has_camilla = any("camilladsp" in str(o.get("name") or "").lower() for o in outputs)
         if not has_camilla:
             return
+        direct_out = next(
+            (
+                o
+                for o in outputs
+                if str(o.get("plugin") or "").lower() == "alsa"
+                and "camilladsp" not in str(o.get("name") or "").lower()
+            ),
+            None,
+        )
+        direct_name = str(direct_out["name"]) if direct_out else "TransportPi Digi"
         if dsp_active:
-            await self.player.set_output_enabled("TransportPi Digi", False)
+            await self.player.set_output_enabled(direct_name, False)
             res = await asyncio.to_thread(
                 subprocess.run,
                 ["sudo", "systemctl", "restart", "camilladsp"],
@@ -517,7 +539,7 @@ class PureStreamHub:
             else:
                 log.warning("CamillaDSP failed to stay active; rolling back to direct ALSA.")
                 await self.player.set_output_enabled("CamillaDSP", False)
-                await self.player.set_output_enabled("TransportPi Digi", True)
+                await self.player.set_output_enabled(direct_name, True)
         else:
             await self.player.set_output_enabled("CamillaDSP", False)
             await asyncio.to_thread(
@@ -526,7 +548,7 @@ class PureStreamHub:
                 capture_output=True,
                 timeout=8,
             )
-            await self.player.set_output_enabled("TransportPi Digi", True)
+            await self.player.set_output_enabled(direct_name, True)
 
     async def apply_pure_mode(self, enabled: bool) -> dict[str, Any]:
         flag = bool(enabled)
@@ -675,6 +697,10 @@ class PureStreamHub:
         st["next_alarm"] = alarms_state["next_alarm"]
         st["active_alarms_count"] = alarms_state["active_count"]
         st["pure_mode"] = bool(self.config.pure_mode)
+        active_prof = get_audio_profile(self.config.audio_output_profile)
+        st["audio_output_profile"] = str(active_prof["id"])
+        st["audio_output_name"] = str(active_prof.get("short_name") or active_prof["name"])
+        st["audio_alsa_device"] = str(self.config.audio_alsa_device or active_prof.get("default_alsa") or "")
         dsp_summary = self.dsp.get_cached_summary()
         st["dsp"] = dsp_summary
         dr_info = await self.analysis.get_track_dr(track) if (track and not is_radio_ctx) else None
@@ -1899,6 +1925,8 @@ def create_app(config: AppConfig) -> Starlette:
                 "theme_settings": merged,
                 "language": lang,
                 "bit_perfect_fixed_volume": hub.config.bit_perfect_fixed_volume,
+                "audio_output_profile": hub.config.audio_output_profile,
+                "audio_alsa_device": hub.config.audio_alsa_device,
                 "airplay_mode": hub.config.airplay_mode,
                 "airplay_name": hub.config.airplay_name,
                 "auto_split_cue": hub.config.auto_split_cue,
@@ -2090,6 +2118,39 @@ def create_app(config: AppConfig) -> Starlette:
         return JSONResponse(
             get_system_info(demo_mode=hub.config.demo_mode, airplay_mode=hub.config.airplay_mode)
         )
+
+    async def api_system_audio_outputs(_req: Request) -> JSONResponse:
+        return JSONResponse(
+            {
+                "profile": hub.config.audio_output_profile,
+                "alsa_device": hub.config.audio_alsa_device,
+                "active_overlay": detect_active_boot_overlay(),
+                "profiles": AUDIO_OUTPUT_PROFILES,
+                "cards": detect_alsa_playback_cards(demo_mode=hub.config.demo_mode),
+            }
+        )
+
+    async def api_system_audio_output_apply(req: Request) -> JSONResponse:
+        body = await _json_body(req)
+        profile_id = str(body.get("profile") or "").strip()
+        alsa_device = str(body.get("alsa_device") or "").strip()
+        res = await apply_audio_output(
+            profile_id, custom_alsa_device=alsa_device, demo_mode=hub.config.demo_mode
+        )
+        if not res.get("ok"):
+            return JSONResponse(res, status_code=400)
+        hub.config.audio_output_profile = profile_id
+        hub.config.audio_alsa_device = alsa_device
+        if not hub.config.demo_mode:
+            try:
+                hub.config.save()
+            except Exception:
+                pass
+        prof = res.get("profile") or get_audio_profile(profile_id)
+        hub.dsp.set_audio_output(str(res.get("alsa_device") or ""), prof.get("camilla_format"))
+        await hub.dsp.save_config(hub.dsp._cache)
+        await hub.broadcast({"type": "state", "data": await hub.get_full_state()})
+        return JSONResponse(res)
 
     async def api_system_shutdown(_req: Request) -> JSONResponse:
         return JSONResponse(await safe_power_action("shutdown", demo_mode=hub.config.demo_mode))
@@ -2403,6 +2464,8 @@ def create_app(config: AppConfig) -> Starlette:
         Route("/api/nas/{mount_id}/mount", api_nas_mount, methods=["POST"]),
         Route("/api/nas/{mount_id}/unmount", api_nas_unmount, methods=["POST"]),
         Route("/api/system/info", api_system_info),
+        Route("/api/system/audio-outputs", api_system_audio_outputs, methods=["GET"]),
+        Route("/api/system/audio-output", api_system_audio_output_apply, methods=["POST"]),
         Route("/api/system/shutdown", api_system_shutdown, methods=["POST"]),
         Route("/api/system/reboot", api_system_reboot, methods=["POST"]),
         Route("/api/signal-path", api_signal_path, methods=["GET"]),

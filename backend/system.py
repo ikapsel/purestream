@@ -58,6 +58,381 @@ def get_uptime_sec() -> int:
     return 0
 
 
+AUDIO_OUTPUT_PROFILES: list[dict[str, Any]] = [
+    {
+        "id": "allo-digione",
+        "name": "Ian Canada TransportPi Digi / Allo DigiOne",
+        "short_name": "TransportPi Digi",
+        "dtoverlay": "allo-digione",
+        "default_alsa": "hw:CARD=sndallodigione,DEV=0",
+        "card_match": ["sndallodigione", "digione", "wm8804"],
+        "bit_perfect": True,
+        "camilla_format": "S24LE",
+        "dtparam_audio": "off",
+        "category": "hat",
+    },
+    {
+        "id": "allo-boss",
+        "name": "Allo Boss DAC",
+        "short_name": "Allo Boss DAC",
+        "dtoverlay": "allo-boss-dac-pcm512x-audio",
+        "default_alsa": "hw:CARD=BossDAC,DEV=0",
+        "card_match": ["bossdac", "boss"],
+        "bit_perfect": True,
+        "camilla_format": "S32LE",
+        "dtparam_audio": "off",
+        "category": "hat",
+    },
+    {
+        "id": "allo-boss2",
+        "name": "Allo Boss2 DAC",
+        "short_name": "Allo Boss2 DAC",
+        "dtoverlay": "allo-boss2-dac-audio",
+        "default_alsa": "hw:CARD=Boss2,DEV=0",
+        "card_match": ["boss2"],
+        "bit_perfect": True,
+        "camilla_format": "S32LE",
+        "dtparam_audio": "off",
+        "category": "hat",
+    },
+    {
+        "id": "allo-piano",
+        "name": "Allo Piano DAC",
+        "short_name": "Allo Piano DAC",
+        "dtoverlay": "allo-piano-dac-pcm512x-audio",
+        "default_alsa": "hw:CARD=PianoDAC,DEV=0",
+        "card_match": ["piano"],
+        "bit_perfect": True,
+        "camilla_format": "S32LE",
+        "dtparam_audio": "off",
+        "category": "hat",
+    },
+    {
+        "id": "allo-katana",
+        "name": "Allo Katana DAC",
+        "short_name": "Allo Katana DAC",
+        "dtoverlay": "allo-katana-dac-audio",
+        "default_alsa": "hw:CARD=Katana,DEV=0",
+        "card_match": ["katana"],
+        "bit_perfect": True,
+        "camilla_format": "S32LE",
+        "dtparam_audio": "off",
+        "category": "hat",
+    },
+    {
+        "id": "hifiberry-dac",
+        "name": "HiFiBerry DAC / Zero / Generic I2S (PCM5102A)",
+        "short_name": "HiFiBerry DAC",
+        "dtoverlay": "hifiberry-dac",
+        "default_alsa": "hw:CARD=sndrpihifiberry,DEV=0",
+        "card_match": ["hifiberry"],
+        "bit_perfect": True,
+        "camilla_format": "S32LE",
+        "dtparam_audio": "off",
+        "category": "hat",
+    },
+    {
+        "id": "hifiberry-dacplus",
+        "name": "HiFiBerry DAC+ / DAC+ Pro / Amp2",
+        "short_name": "HiFiBerry DAC+",
+        "dtoverlay": "hifiberry-dacplus",
+        "default_alsa": "hw:CARD=sndrpihifiberry,DEV=0",
+        "card_match": ["hifiberry"],
+        "bit_perfect": True,
+        "camilla_format": "S32LE",
+        "dtparam_audio": "off",
+        "category": "hat",
+    },
+    {
+        "id": "hifiberry-dacplushd",
+        "name": "HiFiBerry DAC2 HD",
+        "short_name": "HiFiBerry DAC2 HD",
+        "dtoverlay": "hifiberry-dacplushd",
+        "default_alsa": "hw:CARD=sndrpihifiberry,DEV=0",
+        "card_match": ["hifiberry"],
+        "bit_perfect": True,
+        "camilla_format": "S32LE",
+        "dtparam_audio": "off",
+        "category": "hat",
+    },
+    {
+        "id": "hifiberry-digi",
+        "name": "HiFiBerry Digi / Digi+",
+        "short_name": "HiFiBerry Digi+",
+        "dtoverlay": "hifiberry-digi",
+        "default_alsa": "hw:CARD=sndrpihifiberry,DEV=0",
+        "card_match": ["hifiberry"],
+        "bit_perfect": True,
+        "camilla_format": "S24LE",
+        "dtparam_audio": "off",
+        "category": "hat",
+    },
+    {
+        "id": "hifiberry-digi-pro",
+        "name": "HiFiBerry Digi+ Pro / Digi2 Pro",
+        "short_name": "HiFiBerry Digi+ Pro",
+        "dtoverlay": "hifiberry-digi-pro",
+        "default_alsa": "hw:CARD=sndrpihifiberry,DEV=0",
+        "card_match": ["hifiberry"],
+        "bit_perfect": True,
+        "camilla_format": "S24LE",
+        "dtparam_audio": "off",
+        "category": "hat",
+    },
+    {
+        "id": "iqaudio-dacplus",
+        "name": "IQaudio DAC+ / DAC Pro / DigiAMP+",
+        "short_name": "IQaudio DAC+",
+        "dtoverlay": "iqaudio-dacplus",
+        "default_alsa": "hw:CARD=IQaudIODAC,DEV=0",
+        "card_match": ["iqaudio"],
+        "bit_perfect": True,
+        "camilla_format": "S32LE",
+        "dtparam_audio": "off",
+        "category": "hat",
+    },
+    {
+        "id": "justboom-dac",
+        "name": "JustBoom DAC / Amp HAT",
+        "short_name": "JustBoom DAC",
+        "dtoverlay": "justboom-dac",
+        "default_alsa": "hw:CARD=sndrpijustboomd,DEV=0",
+        "card_match": ["justboom"],
+        "bit_perfect": True,
+        "camilla_format": "S32LE",
+        "dtparam_audio": "off",
+        "category": "hat",
+    },
+    {
+        "id": "justboom-digi",
+        "name": "JustBoom Digi HAT",
+        "short_name": "JustBoom Digi",
+        "dtoverlay": "justboom-digi",
+        "default_alsa": "hw:CARD=sndrpijustboomd,DEV=0",
+        "card_match": ["justboom"],
+        "bit_perfect": True,
+        "camilla_format": "S24LE",
+        "dtparam_audio": "off",
+        "category": "hat",
+    },
+    {
+        "id": "i-sabre-q2m",
+        "name": "Audiophonics I-Sabre ES9028Q2M / ES9038Q2M",
+        "short_name": "I-Sabre Q2M",
+        "dtoverlay": "i-sabre-q2m",
+        "default_alsa": "hw:CARD=ISabreQ2M,DEV=0",
+        "card_match": ["isabre", "sabre"],
+        "bit_perfect": True,
+        "camilla_format": "S32LE",
+        "dtparam_audio": "off",
+        "category": "hat",
+    },
+    {
+        "id": "usb-dac",
+        "name": "USB DAC (Külső USB-s DAC)",
+        "short_name": "USB DAC",
+        "dtoverlay": "",
+        "default_alsa": "",
+        "card_match": ["usb"],
+        "bit_perfect": True,
+        "camilla_format": "S32LE",
+        "dtparam_audio": "off",
+        "category": "usb",
+    },
+    {
+        "id": "rpi-headphones",
+        "name": "Raspberry Pi beépített 3.5 mm jack (Headphones)",
+        "short_name": "Pi 3.5mm Audio",
+        "dtoverlay": "",
+        "default_alsa": "hw:CARD=Headphones,DEV=0",
+        "card_match": ["headphones", "bcm2835"],
+        "bit_perfect": False,
+        "camilla_format": "S16LE",
+        "dtparam_audio": "on",
+        "category": "builtin",
+    },
+    {
+        "id": "rpi-hdmi",
+        "name": "Raspberry Pi beépített HDMI audio",
+        "short_name": "Pi HDMI Audio",
+        "dtoverlay": "",
+        "default_alsa": "hw:CARD=vc4hdmi,DEV=0",
+        "card_match": ["vc4hdmi", "hdmi", "b1"],
+        "bit_perfect": False,
+        "camilla_format": "S16LE",
+        "dtparam_audio": "on",
+        "category": "builtin",
+    },
+]
+
+_AUDIO_PROFILES_BY_ID = {p["id"]: p for p in AUDIO_OUTPUT_PROFILES}
+_KNOWN_AUDIO_OVERLAYS = {p["dtoverlay"] for p in AUDIO_OUTPUT_PROFILES if p.get("dtoverlay")}
+_ALSA_DEVICE_RE = re.compile(r"^(?:plug)?hw:(?:CARD=[A-Za-z0-9_.-]+,DEV=\d+|\d+,\d+)$")
+_ALSA_CARD_LINE_RE = re.compile(r"^\s*(\d+)\s+\[([^\]]+)\]:\s*(\S+)\s*-\s*(.+)$")
+
+
+def get_audio_profile(profile_id: str) -> dict[str, Any]:
+    return dict(_AUDIO_PROFILES_BY_ID.get(str(profile_id or "").strip(), _AUDIO_PROFILES_BY_ID["allo-digione"]))
+
+
+def detect_alsa_playback_cards(demo_mode: bool = False) -> list[dict[str, Any]]:
+    if demo_mode or platform.system() != "Linux":
+        return [
+            {
+                "index": 1,
+                "id": "sndallodigione",
+                "name": "snd_allo_digione (TransportPi Digi)",
+                "device": "hw:CARD=sndallodigione,DEV=0",
+                "is_usb": False,
+                "is_builtin": False,
+            },
+            {
+                "index": 0,
+                "id": "Headphones",
+                "name": "bcm2835 Headphones (3.5 mm)",
+                "device": "hw:CARD=Headphones,DEV=0",
+                "is_usb": False,
+                "is_builtin": True,
+            },
+        ]
+
+    cards: list[dict[str, Any]] = []
+    cards_raw = _read_text("/proc/asound/cards")
+    for line in cards_raw.splitlines():
+        m = _ALSA_CARD_LINE_RE.match(line)
+        if not m:
+            continue
+        idx = int(m.group(1))
+        cid = m.group(2).strip()
+        drv = m.group(3).strip()
+        name = m.group(4).strip()
+        low = f"{cid} {drv} {name}".lower()
+        if "loopback" in low:
+            continue
+        is_usb = "usb" in low
+        is_builtin = any(k in low for k in ("headphones", "bcm2835", "vc4hdmi", "vc4-hdmi"))
+        cards.append(
+            {
+                "index": idx,
+                "id": cid,
+                "name": name,
+                "device": f"hw:CARD={cid},DEV=0",
+                "is_usb": is_usb,
+                "is_builtin": is_builtin,
+            }
+        )
+    return cards
+
+
+def resolve_audio_output_device(
+    profile_id: str, custom_alsa_device: str = "", demo_mode: bool = False
+) -> tuple[str, dict[str, Any], bool]:
+    profile = get_audio_profile(profile_id)
+    cards = detect_alsa_playback_cards(demo_mode=demo_mode)
+    custom = str(custom_alsa_device or "").strip()
+    if custom and _ALSA_DEVICE_RE.match(custom):
+        present = any(
+            c["device"] == custom or f"hw:{c['index']},0" == custom for c in cards
+        )
+        return custom, profile, present
+
+    matches = [s.lower() for s in profile.get("card_match") or []]
+    for c in cards:
+        blob = f"{c['id']} {c['name']}".lower()
+        if profile["id"] == "usb-dac" and c.get("is_usb"):
+            return c["device"], profile, True
+        if matches and any(tok in blob for tok in matches):
+            return c["device"], profile, True
+
+    fallback = str(profile.get("default_alsa") or "")
+    if not fallback and cards:
+        fallback = str(cards[0]["device"])
+    if not fallback:
+        fallback = "hw:CARD=Headphones,DEV=0"
+    return fallback, profile, False
+
+
+def detect_active_boot_overlay() -> str:
+    if platform.system() != "Linux":
+        return "allo-digione"
+    cfg_text = _read_text("/boot/firmware/config.txt") or _read_text("/boot/config.txt")
+    for raw_line in cfg_text.splitlines():
+        line = raw_line.strip()
+        if not line.startswith("dtoverlay="):
+            continue
+        ov = line.split("=", 1)[1].split(",", 1)[0].strip()
+        if ov in _KNOWN_AUDIO_OVERLAYS:
+            return ov
+    return ""
+
+
+async def apply_audio_output(
+    profile_id: str, custom_alsa_device: str = "", demo_mode: bool = False
+) -> dict[str, Any]:
+    global _ALSA_CACHE
+    if str(profile_id or "").strip() not in _AUDIO_PROFILES_BY_ID:
+        return {"ok": False, "error": f"Ismeretlen hangkimenet profil: {profile_id}"}
+    custom = str(custom_alsa_device or "").strip()
+    if custom and not _ALSA_DEVICE_RE.match(custom):
+        return {"ok": False, "error": f"Érvénytelen ALSA eszköz azonosító: {custom}"}
+
+    alsa_dev, profile, _present = resolve_audio_output_device(
+        profile_id, custom, demo_mode=demo_mode
+    )
+    target_overlay = str(profile.get("dtoverlay") or "")
+    active_overlay = detect_active_boot_overlay()
+    reboot_required = (target_overlay != active_overlay) and (
+        bool(target_overlay) or bool(active_overlay)
+    )
+
+    if demo_mode or platform.system() != "Linux":
+        return {
+            "ok": True,
+            "simulated": True,
+            "profile": profile,
+            "alsa_device": alsa_dev,
+            "reboot_required": reboot_required,
+            "message": f"[Demo mód] Hangkimenet beállítva: {profile['name']} ({alsa_dev}).",
+        }
+
+    helper = Path("/opt/purestream/pi-setup/apply-audio-output.sh")
+    if not helper.exists():
+        return {
+            "ok": False,
+            "error": "Hiányzik a /opt/purestream/pi-setup/apply-audio-output.sh segédszkript.",
+        }
+
+    cmd = [
+        "sudo",
+        str(helper),
+        str(profile["id"]),
+        target_overlay or "none",
+        str(profile.get("dtparam_audio") or "off"),
+        alsa_dev,
+        str(profile["name"]),
+        "1" if profile.get("bit_perfect") else "0",
+    ]
+    res = await asyncio.to_thread(
+        subprocess.run, cmd, capture_output=True, text=True, timeout=25
+    )
+    _ALSA_CACHE = None
+    if res.returncode != 0:
+        err = (res.stderr or res.stdout or "").strip() or f"exit {res.returncode}"
+        return {"ok": False, "error": f"Hangkimenet alkalmazása sikertelen: {err}"}
+
+    return {
+        "ok": True,
+        "profile": profile,
+        "alsa_device": alsa_dev,
+        "reboot_required": reboot_required,
+        "message": (
+            f"Beállítva: {profile['name']} ({alsa_dev}). Újraindítás szükséges a kernel overlay aktiválásához."
+            if reboot_required
+            else f"Beállítva: {profile['name']} ({alsa_dev})."
+        ),
+    }
+
+
 _ALSA_CACHE: tuple[float, dict[str, Any]] | None = None
 
 
@@ -80,8 +455,31 @@ def detect_alsa_info(demo_mode: bool = False) -> dict[str, Any]:
     cards_raw = _read_text("/proc/asound/cards")
     cards = [line.strip() for line in cards_raw.splitlines() if line.strip()]
     driver = "Ismeretlen"
-    if "digione" in cards_raw.lower() or "wm8804" in cards_raw.lower():
+    low_cards = cards_raw.lower()
+    if "digione" in low_cards or "wm8804" in low_cards:
         driver = "allo-digione (Ian Canada TransportPi Digi)"
+    elif "hifiberry" in low_cards:
+        driver = "HiFiBerry I2S HAT"
+    elif "boss2" in low_cards:
+        driver = "Allo Boss2 DAC"
+    elif "boss" in low_cards:
+        driver = "Allo Boss DAC"
+    elif "katana" in low_cards:
+        driver = "Allo Katana DAC"
+    elif "piano" in low_cards:
+        driver = "Allo Piano DAC"
+    elif "iqaudio" in low_cards:
+        driver = "IQaudio DAC HAT"
+    elif "justboom" in low_cards:
+        driver = "JustBoom HAT"
+    elif "sabre" in low_cards:
+        driver = "I-Sabre DAC HAT"
+    elif "usb" in low_cards:
+        driver = "USB DAC"
+    elif "headphones" in low_cards or "bcm2835" in low_cards:
+        driver = "Raspberry Pi 3.5mm Audio"
+    elif "vc4hdmi" in low_cards or "hdmi" in low_cards:
+        driver = "Raspberry Pi HDMI Audio"
     elif cards:
         driver = cards[0]
 

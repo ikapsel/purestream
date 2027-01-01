@@ -6,7 +6,7 @@ import {
   coverUrl,
   formatTime,
   radioLogoUrl,
-} from './api.js?v=38';
+} from './api.js?v=39';
 import {
   LANGUAGE_OPTIONS,
   applyStaticI18n,
@@ -14,7 +14,7 @@ import {
   getLang,
   setLang,
   t,
-} from './i18n.js?v=58';
+} from './i18n.js?v=59';
 import { LyricsController } from './lyrics.js?v=2';
 import {
   DEFAULT_THEME,
@@ -431,6 +431,10 @@ function handlePlayerState(data) {
     pbArtistEl.classList.add('track-swap');
   }
 
+  const brandSub = el('brand-sub-device');
+  if (brandSub && data.audio_output_name) {
+    brandSub.textContent = data.audio_output_name;
+  }
   const isPlaying = data.state === 'play';
   const isPaused = data.state === 'pause';
   const isPure = Boolean(data.pure_mode);
@@ -4472,10 +4476,11 @@ function updateTheme(patch) {
 async function openSettingsDialog() {
   const dlg = el('settings-dialog');
   if (!dlg.open) dlg.showModal();
-  const [sys, s, nas] = await Promise.all([
+  const [sys, s, nas, audioInfo] = await Promise.all([
     api.getSystemInfo().catch(() => null),
     api.getSettings().catch(() => null),
     api.getNas().catch(() => ({ mounts: [] })),
+    api.getAudioOutputs().catch(() => null),
   ]);
   if (sys) {
     const upH = Math.floor((sys.uptime_sec || 0) / 3600);
@@ -4508,6 +4513,53 @@ async function openSettingsDialog() {
     if (el('set-lfm-sk')) el('set-lfm-sk').value = s.scrobble_lastfm_session_key || '';
   }
   renderNasList(nas.mounts || []);
+  if (audioInfo) renderAudioOutputControls(audioInfo);
+}
+
+function renderAudioOutputControls(audioInfo) {
+  const profSel = el('set-audio-profile');
+  const alsaSel = el('set-audio-alsa');
+  const statusEl = el('set-audio-status');
+  const rebootBtn = el('btn-audio-reboot-now');
+  if (!profSel || !alsaSel) return;
+
+  const profiles = audioInfo.profiles || [];
+  const cats = [
+    { key: 'hat', label: t('set.audio_cat_hat') },
+    { key: 'usb', label: t('set.audio_cat_usb') },
+    { key: 'builtin', label: t('set.audio_cat_builtin') },
+  ];
+  profSel.innerHTML = cats
+    .map((c) => {
+      const items = profiles.filter((p) => p.category === c.key);
+      if (!items.length) return '';
+      return `<optgroup label="${esc(c.label)}">${items
+        .map(
+          (p) =>
+            `<option value="${esc(p.id)}" ${audioInfo.profile === p.id ? 'selected' : ''}>${esc(p.name)}</option>`
+        )
+        .join('')}</optgroup>`;
+    })
+    .join('');
+
+  const cards = audioInfo.cards || [];
+  const curAlsa = audioInfo.alsa_device || '';
+  const hasCur = !curAlsa || cards.some((c) => c.device === curAlsa);
+  alsaSel.innerHTML =
+    `<option value="" ${!curAlsa ? 'selected' : ''}>${esc(t('set.audio_auto'))}</option>` +
+    cards
+      .map(
+        (c) =>
+          `<option value="${esc(c.device)}" ${curAlsa === c.device ? 'selected' : ''}>${esc(c.name)} (${esc(c.device)})</option>`
+      )
+      .join('') +
+    (!hasCur ? `<option value="${esc(curAlsa)}" selected>${esc(curAlsa)}</option>` : '');
+
+  if (statusEl) {
+    statusEl.hidden = true;
+    statusEl.textContent = '';
+  }
+  if (rebootBtn) rebootBtn.hidden = true;
 }
 
 function syncNasProtoUi() {
@@ -6250,6 +6302,53 @@ function init() {
   el('set-fixed-vol').addEventListener('change', (e) =>
     api.saveSettings({ bit_perfect_fixed_volume: e.target.checked }).then(() => toast(t('toast.vol_updated')))
   );
+  el('btn-audio-reboot-now')?.addEventListener('click', async () => {
+    const res = await api.reboot();
+    if (res?.message) toast(res.message);
+  });
+  el('btn-apply-audio-output')?.addEventListener('click', async () => {
+    const profile = el('set-audio-profile')?.value || 'allo-digione';
+    const alsa_device = el('set-audio-alsa')?.value || '';
+    const statusEl = el('set-audio-status');
+    const rebootBtn = el('btn-audio-reboot-now');
+    const applyBtn = el('btn-apply-audio-output');
+    if (applyBtn) applyBtn.disabled = true;
+    try {
+      const res = await api.applyAudioOutput({ profile, alsa_device });
+      if (res?.profile?.short_name && el('brand-sub-device')) {
+        el('brand-sub-device').textContent = res.profile.short_name;
+      }
+      if (statusEl) {
+        statusEl.hidden = false;
+        statusEl.textContent = res?.reboot_required
+          ? t('set.audio_reboot_hint')
+          : (res?.message || t('set.audio_applied', { name: res?.profile?.name || profile }));
+      }
+      if (rebootBtn) rebootBtn.hidden = !Boolean(res?.reboot_required);
+      toast(res?.message || t('set.audio_applied', { name: res?.profile?.name || profile }));
+      const sys = await api.getSystemInfo().catch(() => null);
+      if (sys?.alsa?.driver && el('sys-info-grid')) {
+        const upH = Math.floor((sys.uptime_sec || 0) / 3600);
+        const upM = Math.floor(((sys.uptime_sec || 0) % 3600) / 60);
+        const pwr = sys.power || {};
+        const pwrCls = pwr.status === 'critical' ? 'power-crit' : (pwr.status === 'warn' ? 'power-warn' : 'power-ok');
+        el('sys-info-grid').innerHTML = `
+          <div class="kv-box"><div class="kv-label">${esc(t('set.sys_alsa'))}</div><div class="kv-val">${esc(sys.alsa?.driver || '—')}</div></div>
+          <div class="kv-box"><div class="kv-label">${esc(t('set.sys_rate'))}</div><div class="kv-val">${esc(sys.alsa?.active_rate || t('set.sys_idle'))}</div></div>
+          <div class="kv-box"><div class="kv-label">${esc(t('set.sys_temp'))}</div><div class="kv-val">${sys.cpu_temp_c != null ? `${sys.cpu_temp_c} °C` : 'Demo'}</div></div>
+          <div class="kv-box"><div class="kv-label">${esc(t('set.sys_mem'))}</div><div class="kv-val">${sys.memory?.total_mb ? `${sys.memory.used_mb} / ${sys.memory.total_mb} MB` : 'Demo'}</div></div>
+          <div class="kv-box"><div class="kv-label">${esc(t('set.sys_uptime'))}</div><div class="kv-val">${sys.uptime_sec ? `${upH}h ${upM}m` : 'Demo'}</div></div>
+          <div class="kv-box"><div class="kv-label">${esc(t('set.sys_power'))}</div><div class="kv-val ${pwrCls}" style="font-size:0.78rem">${esc(pwr.label || '—')}</div></div>
+          <div class="kv-box"><div class="kv-label">${esc(t('set.sys_net'))}</div><div class="kv-val" style="font-size:0.78rem">${esc(sys.network?.label || '—')}</div></div>
+          <div class="kv-box"><div class="kv-label">${esc(t('set.sys_hw'))}</div><div class="kv-val" style="font-size:0.78rem">${esc(sys.hostname)}</div></div>
+        `;
+      }
+    } catch (err) {
+      toast(t('common.error', { msg: err.message }));
+    } finally {
+      if (applyBtn) applyBtn.disabled = false;
+    }
+  });
   el('set-airplay-mode').addEventListener('change', (e) =>
     api.saveSettings({ airplay_mode: e.target.value }).then(() => toast(t('toast.airplay_saved')))
   );

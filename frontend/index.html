@@ -58,7 +58,7 @@
         <img class="brand-mark" src="/icons/icon.svg" alt="PureStream">
         <div>
           <div class="brand-title">PureStream</div>
-          <div class="brand-sub">TransportPi Digi</div>
+          <div class="brand-sub" id="brand-sub-device">TransportPi Digi</div>
         </div>
       </div>
 
@@ -435,6 +435,25 @@
       <section>
         <h3 style="margin:0 0 0.65rem" data-i18n="set.hw_title">Hardver &amp; Bit-Perfect Státusz</h3>
         <div class="kv-grid" id="sys-info-grid"></div>
+      </section>
+
+      <section style="border-top:1px solid var(--border);padding-top:1rem">
+        <h3 style="margin:0 0 0.55rem" data-i18n="set.hw_audio_title">Audio kimenet / DAC HAT</h3>
+        <div class="form-grid" style="padding:0.85rem;border-radius:var(--radius-sm);background:var(--bg-elevated);border:1px solid var(--border)">
+          <label class="field" style="grid-column:1 / -1">
+            <span data-i18n="set.audio_profile">DAC HAT / kimeneti profil</span>
+            <select class="select" id="set-audio-profile"></select>
+          </label>
+          <label class="field" style="grid-column:1 / -1">
+            <span data-i18n="set.audio_alsa">ALSA eszköz (opcionális felülbírálás)</span>
+            <select class="select" id="set-audio-alsa"></select>
+          </label>
+          <div style="grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:0.65rem;flex-wrap:wrap">
+            <div id="set-audio-status" style="font-size:0.8rem;color:var(--text-muted);flex:1;min-width:180px" hidden></div>
+            <button type="button" class="btn" id="btn-audio-reboot-now" hidden data-i18n="set.audio_reboot_now">Újraindítás most</button>
+            <button type="button" class="btn btn-primary" id="btn-apply-audio-output" data-i18n="set.audio_apply">Alkalmazás</button>
+          </div>
+        </div>
       </section>
 
       <section>
@@ -1173,6 +1192,6 @@
 
   <div class="toast-region" id="toast-region" popover="manual" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="/js/app.js?v=64"></script>
+  <script type="module" src="/js/app.js?v=65"></script>
 </body>
 </html>

@@ -316,19 +316,20 @@ def build_signal_path(
     )
 
     # 6. ALSA / Hardware Output
-    driver = str((alsa_info or {}).get("driver") or "allo-digione (TransportPi Digi)")
+    driver = str((alsa_info or {}).get("driver") or "ALSA Audio Output")
+    audio_name = str(state.get("audio_output_name") or driver)
     hw_rate = str((alsa_info or {}).get("active_rate") or sr_khz or "auto")
     out_title = (
-        "CamillaDSP 64-bit → TransportPi Digi"
+        f"CamillaDSP 64-bit → {audio_name}"
         if dsp_active
-        else "ALSA Bit-Perfect → Ian Canada TransportPi Digi"
+        else f"ALSA Bit-Perfect → {audio_name}"
     )
     steps.append(
         {
             "stage": "output",
             "title": out_title,
-            "detail": f"{driver} • {hw_rate} • UcPi PSU",
-            "badge": "I2S",
+            "detail": f"{driver} • {hw_rate}",
+            "badge": "I2S" if "usb" not in audio_name.lower() and "3.5" not in audio_name.lower() and "hdmi" not in audio_name.lower() else ("USB" if "usb" in audio_name.lower() else "INT"),
             "status": "lossless" if (is_lossless_src and not dsp_active and not rg_active and not soft_vol_active) else "enhanced",
         }
     )

@@ -37,6 +37,8 @@ class AppConfig:
     demo_mode: bool = False
     bit_perfect_fixed_volume: bool = True
     pure_mode: bool = False
+    audio_output_profile: str = "allo-digione"
+    audio_alsa_device: str = ""
     language: str = "hu"
     airplay_mode: str = "airplay1"
     airplay_name: str = "PureStream"

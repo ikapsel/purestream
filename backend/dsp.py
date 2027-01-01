@@ -328,8 +328,17 @@ def build_camilladsp_yaml(
     cfg: dict[str, Any],
     playback_device: str | None = None,
     fir_dir: Path | None = None,
+    playback_format: str | None = None,
 ) -> str:
     dev = playback_device or detect_playback_alsa_device()
+    if not playback_format:
+        low_dev = dev.lower()
+        if any(k in low_dev for k in ("digione", "wm8804", "digi")):
+            playback_format = "S24LE"
+        elif any(k in low_dev for k in ("headphones", "bcm2835", "hdmi")):
+            playback_format = "S16LE"
+        else:
+            playback_format = "S32LE"
     eq_active = bool(cfg.get("enabled") and cfg.get("preset") != "pure_direct")
     loud_active = bool(cfg.get("night_loudness", False))
     active_fir = get_active_fir(cfg)
@@ -363,7 +372,7 @@ def build_camilladsp_yaml(
         "    type: Alsa",
         "    channels: 2",
         f'    device: "{dev}"',
-        "    format: S24LE",
+        f"    format: {playback_format}",
         "filters:",
         "  preamp:",
         "    type: Gain",
@@ -483,7 +492,13 @@ class DSPService:
         self.yaml_path = data_dir / "camilladsp.yml"
         self.fir_dir = data_dir / "fir"
         self.fir_dir.mkdir(parents=True, exist_ok=True)
+        self._playback_device: str | None = None
+        self._playback_format: str | None = None
         self._cache: dict[str, Any] = default_dsp_config()
+
+    def set_audio_output(self, device: str | None, fmt: str | None = None) -> None:
+        self._playback_device = device or None
+        self._playback_format = fmt or None
 
     def _normalize_config(self, raw: dict[str, Any]) -> dict[str, Any]:
         base = default_dsp_config()
@@ -546,7 +561,7 @@ class DSPService:
             "camilladsp_installed": installed,
             "camilladsp_running": running,
             "loopback_available": loopback,
-            "playback_device": detect_playback_alsa_device(),
+            "playback_device": self._playback_device or detect_playback_alsa_device(),
             "yaml_path": str(self.yaml_path),
         }
 
@@ -679,7 +694,13 @@ class DSPService:
         try:
             self.yaml_path.parent.mkdir(parents=True, exist_ok=True)
             self.yaml_path.write_text(
-                build_camilladsp_yaml(cfg, fir_dir=self.fir_dir), encoding="utf-8"
+                build_camilladsp_yaml(
+                    cfg,
+                    playback_device=self._playback_device,
+                    fir_dir=self.fir_dir,
+                    playback_format=self._playback_format,
+                ),
+                encoding="utf-8",
             )
         except Exception as exc:
             log.debug("Could not write CamillaDSP YAML: %s", exc)

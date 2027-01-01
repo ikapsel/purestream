@@ -158,6 +158,8 @@ export const api = {
   unmountNas: (id) => apiFetch(`/api/nas/${id}/unmount`, { method: 'POST' }),
 
   getSystemInfo: () => apiFetch('/api/system/info'),
+  getAudioOutputs: () => apiFetch('/api/system/audio-outputs'),
+  applyAudioOutput: (payload) => apiFetch('/api/system/audio-output', { method: 'POST', body: payload }),
   shutdown: () => apiFetch('/api/system/shutdown', { method: 'POST' }),
   reboot: () => apiFetch('/api/system/reboot', { method: 'POST' }),
 
