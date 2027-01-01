@@ -502,10 +502,21 @@ class PureStreamHub:
                 capture_output=True,
                 timeout=8,
             )
+            alive = False
             if res.returncode == 0:
+                await asyncio.sleep(0.4)
+                chk = await asyncio.to_thread(
+                    subprocess.run,
+                    ["systemctl", "is-active", "--quiet", "camilladsp"],
+                    capture_output=True,
+                    timeout=3,
+                )
+                alive = chk.returncode == 0
+            if alive:
                 await self.player.set_output_enabled("CamillaDSP", True)
             else:
-                log.warning("CamillaDSP failed to start; rolling back to direct ALSA.")
+                log.warning("CamillaDSP failed to stay active; rolling back to direct ALSA.")
+                await self.player.set_output_enabled("CamillaDSP", False)
                 await self.player.set_output_enabled("TransportPi Digi", True)
         else:
             await self.player.set_output_enabled("CamillaDSP", False)

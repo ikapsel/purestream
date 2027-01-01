@@ -363,7 +363,7 @@ def build_camilladsp_yaml(
         "    type: Alsa",
         "    channels: 2",
         f'    device: "{dev}"',
-        "    format: S32LE",
+        "    format: S24LE",
         "filters:",
         "  preamp:",
         "    type: Gain",

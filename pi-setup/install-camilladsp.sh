@@ -59,7 +59,7 @@ devices:
     type: Alsa
     channels: 2
     device: "hw:CARD=sndallodigione,DEV=0"
-    format: S32LE
+    format: S24LE
 filters:
   preamp:
     type: Gain
@@ -96,9 +96,10 @@ if [[ -f "${SCRIPT_DIR}/sudoers-purestream" ]]; then
   visudo -cf /etc/sudoers.d/purestream >/dev/null
 fi
 
-echo "==> 5/5: MPD Loopback kimenet hozzáadása (alapból letiltva)..."
-if [[ -f /etc/mpd.conf ]] && ! grep -q "PureStream DSP (CamillaDSP)" /etc/mpd.conf; then
-  cat >> /etc/mpd.conf <<'EOF'
+echo "==> 5/5: MPD Loopback kimenet hozzáadása / frissítése (alapból letiltva)..."
+if [[ -f /etc/mpd.conf ]]; then
+  if ! grep -q "PureStream DSP (CamillaDSP)" /etc/mpd.conf; then
+    cat >> /etc/mpd.conf <<'EOF'
 
 # Opcionális CamillaDSP 64-bites ág (szobakorrekció / FIR / Esti Loudness)
 # Alapból letiltva, hogy induláskor 100% bit-perfect Pure Direct legyen aktív.
@@ -107,13 +108,22 @@ audio_output {
     name            "PureStream DSP (CamillaDSP)"
     device          "hw:Loopback,0,0"
     mixer_type      "none"
-    auto_resample   "no"
-    auto_channels   "no"
-    auto_format     "no"
+    auto_resample   "yes"
+    auto_channels   "yes"
+    auto_format     "yes"
 }
 EOF
-  systemctl restart mpd
-  sleep 1
+    systemctl restart mpd
+    sleep 1
+  else
+    sed -i -E '/PureStream DSP \(CamillaDSP\)/,/^\}/ {
+      s/(auto_resample[[:space:]]+)"no"/\1"yes"/
+      s/(auto_channels[[:space:]]+)"no"/\1"yes"/
+      s/(auto_format[[:space:]]+)"no"/\1"yes"/
+    }' /etc/mpd.conf
+    systemctl restart mpd
+    sleep 1
+  fi
 fi
 
 if command -v mpc >/dev/null 2>&1; then
