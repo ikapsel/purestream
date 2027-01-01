@@ -1,4 +1,4 @@
-const CACHE_NAME = 'purestream-shell-v65';
+const CACHE_NAME = 'purestream-shell-v66';
 const SHELL_ASSETS = [
   '/',
   '/manifest.json',
