@@ -1861,20 +1861,36 @@ function renderNowPlaying(force = true) {
           ${track ? `<button type="button" class="btn" id="np-lyrics-btn">${esc(t('np.lyrics'))}</button>` : ''}
           ${track ? `<button type="button" class="btn" id="np-info-btn">${esc(t('np.track_info'))}</button>` : ''}
           ${!isAirPlay && track ? `<button type="button" class="btn" id="np-booklet-btn">${esc(t('bk.btn'))}</button>` : ''}
-          <button type="button" class="btn ${d?.dsp?.night_loudness ? 'is-active' : ''}" id="np-loudness-btn" aria-pressed="${d?.dsp?.night_loudness ? 'true' : 'false'}">${esc(t('dsp.loudness_btn'))}</button>
-          <button type="button" class="btn ${dspOn ? 'is-active' : ''}" id="np-dsp-btn">${esc(
-            d?.dsp?.fir_enabled && d?.dsp?.eq_enabled
-              ? 'FIR + EQ'
-              : d?.dsp?.fir_enabled
-                ? 'FIR • ON'
-                : d?.dsp?.eq_enabled
-                  ? 'EQ • ON'
-                  : d?.dsp?.night_loudness
-                    ? 'Loudness'
-                    : d?.pure_mode
-                      ? 'Pure'
-                      : 'Pure Direct'
-          )}</button>
+          ${(() => {
+            const loudOn = Boolean(d?.dsp?.night_loudness);
+            const firOn = Boolean(d?.dsp?.fir_enabled);
+            const eqOn = Boolean(d?.dsp?.eq_enabled);
+            const pureOn = Boolean(d?.pure_mode);
+            const directOn = !dspOn && !pureOn;
+            const dspBtnCls = pureOn
+              ? 'is-active is-pure'
+              : (firOn || eqOn)
+                ? 'is-active is-dsp'
+                : directOn
+                  ? 'is-active is-direct'
+                  : '';
+            const dspBtnLbl =
+              firOn && eqOn
+                ? 'FIR + EQ'
+                : firOn
+                  ? 'FIR • ON'
+                  : eqOn
+                    ? 'EQ • ON'
+                    : pureOn
+                      ? 'Pure • ON'
+                      : directOn
+                        ? 'Pure Direct'
+                        : 'EQ / FIR';
+            return `
+              <button type="button" class="btn mode-toggle-btn ${loudOn ? 'is-active is-loudness' : ''}" id="np-loudness-btn" aria-pressed="${loudOn ? 'true' : 'false'}"><span class="mode-led" aria-hidden="true"></span><span>${esc(t('dsp.loudness_btn'))}</span></button>
+              <button type="button" class="btn mode-toggle-btn ${dspBtnCls}" id="np-dsp-btn"><span class="mode-led" aria-hidden="true"></span><span>${esc(dspBtnLbl)}</span></button>
+            `;
+          })()}
         </div>
       </div>
     </section>
@@ -1921,6 +1937,15 @@ function renderNowPlaying(force = true) {
     try {
       const saved = await api.setNightLoudness(next);
       state.dspState = saved;
+      if (state.player) {
+        state.player.pure_mode = Boolean(saved.pure_mode);
+        state.player.dsp = {
+          ...(state.player.dsp || {}),
+          night_loudness: Boolean(saved.night_loudness),
+          enabled: Boolean(saved.night_loudness || (saved.enabled && saved.preset !== 'pure_direct') || (saved.fir?.enabled && saved.fir?.active_id)),
+        };
+        handlePlayerState(state.player);
+      }
       toast(next ? t('dsp.loudness_on') : t('dsp.loudness_off'));
     } catch (err) {
       toast(t('common.error', { msg: err.message }));
@@ -6670,7 +6695,8 @@ function init() {
   el('topbar-pure-btn')?.addEventListener('click', async () => {
     const next = !Boolean(state.player?.pure_mode);
     try {
-      await api.setPureMode(next);
+      const st = await api.setPureMode(next);
+      if (st) handlePlayerState(st);
       toast(next ? t('pure.on_toast') : t('pure.off_toast'));
     } catch (err) {
       toast(t('common.error', { msg: err.message }));
