@@ -95,6 +95,7 @@ const state = {
   trackMeta: null,
   trackMetaLoading: false,
   lyricsData: null,
+  lyricsLoadingKey: '',
   lyricsTranslateHu: (() => {
     try { return localStorage.getItem('purestream-lyrics-translate-hu') === '1'; } catch { return false; }
   })(),
@@ -384,6 +385,7 @@ function handlePlayerState(data) {
       }
     }
   }
+  const wasPure = Boolean(state.player?.pure_mode);
   state.player = data;
   const isAirPlay = data.source === 'airplay';
   const isRadio = !isAirPlay && data.playback_context === 'radio' && Boolean(data.radio_station);
@@ -526,6 +528,7 @@ function handlePlayerState(data) {
     state.trackMeta = null;
     state.trackMetaLoading = false;
     state.lyricsData = null;
+    state.lyricsLoadingKey = '';
     state.lyricsTranslatedData = null;
     state.lyricsTranslating = false;
     const rs = data.radio_station;
@@ -571,6 +574,7 @@ function handlePlayerState(data) {
       }
       state.currentTrackKey = trackKey;
       state.lyricsData = null;
+      state.lyricsLoadingKey = '';
       state.lyricsTranslatedData = null;
       state.lyricsTranslating = false;
       state.trackMeta = null;
@@ -582,6 +586,13 @@ function handlePlayerState(data) {
         fetchLyricsForTrack(trackSnapshot);
         fetchTrackMeta(trackSnapshot);
       }, 2200);
+    }
+    if (wasPure && !isPure && isRealTrack && track) {
+      ensureLyricsLoaded(track);
+      if (!state.trackMeta) fetchTrackMeta(track);
+      if (!state.albumMeta && track.album) {
+        fetchAlbumAndArtistMeta(track.album_artist || track.artist, track.album);
+      }
     }
     zen.updateState(data, covUrl, state.albumMeta, state.artistMeta);
   }
@@ -745,6 +756,13 @@ async function fetchTranslatedLyricsForTrack(track) {
 function renderLyricsInto(container) {
   if (!container) return;
   if (!state.lyricsData) {
+    if (state.player?.pure_mode && !state.lyricsLoadingKey && (state.player?.track || state.lastPlayedTrack)) {
+      container.innerHTML = `<div class="empty-state"><button type="button" class="btn btn-sm" id="lyrics-load-now-btn">${esc(t('np.lyrics'))}</button></div>`;
+      container.querySelector('#lyrics-load-now-btn')?.addEventListener('click', () => {
+        ensureLyricsLoaded();
+      });
+      return;
+    }
     container.innerHTML = `<div class="empty-state">${esc(t('side.lyrics_loading'))}</div>`;
     return;
   }
@@ -781,18 +799,44 @@ function renderLyricsInto(container) {
   }
 }
 
+function ensureLyricsLoaded(track = null) {
+  const target = track || state.player?.track || state.lastPlayedTrack;
+  if (!target?.artist || !target?.title) return;
+  const isLiveRadio = state.player?.playback_context === 'radio' && Boolean(state.player?.radio_station);
+  if (isLiveRadio) return;
+  const reqKey = `${target.artist}::${target.title}`;
+  if (!state.currentTrackKey) {
+    state.currentTrackKey = reqKey;
+  }
+  if ((state.lyricsData && reqKey === state.currentTrackKey) || state.lyricsLoadingKey === reqKey) return;
+  fetchLyricsForTrack(target);
+}
+
 async function fetchLyricsForTrack(track) {
+  if (!track?.artist || !track?.title) return;
+  const reqKey = `${track.artist}::${track.title}`;
+  if (state.lyricsLoadingKey === reqKey) return;
+  state.lyricsLoadingKey = reqKey;
+  refreshVisibleLyrics();
   try {
     const data = await api.getLyrics(track.artist, track.title, track.album, track.duration);
-    if (`${track.artist}::${track.title}` !== state.currentTrackKey) return;
-    state.lyricsData = data;
+    if (reqKey !== state.currentTrackKey) return;
+    state.lyricsData = data || { synced_lrc: '', plain_lyrics: '', instrumental: false };
     zen.setLyrics(getActiveLyricsData());
-    refreshVisibleLyrics();
-    if (state.lyricsTranslateHu && hasTranslatableLyrics(data)) {
+    if (state.lyricsTranslateHu && hasTranslatableLyrics(state.lyricsData)) {
       fetchTranslatedLyricsForTrack(track);
     }
   } catch {
-    // offline safe
+    if (reqKey === state.currentTrackKey && !state.lyricsData) {
+      state.lyricsData = { synced_lrc: '', plain_lyrics: '', instrumental: false };
+    }
+  } finally {
+    if (state.lyricsLoadingKey === reqKey) {
+      state.lyricsLoadingKey = '';
+    }
+    if (reqKey === state.currentTrackKey) {
+      refreshVisibleLyrics();
+    }
   }
 }
 
@@ -1682,7 +1726,10 @@ function renderNowPlaying(force = true) {
     vu.setPlaying(isPlaying);
     document.getElementById('radio-knob-power')?.addEventListener('click', () => api.toggle());
     document.getElementById('radio-knob-tune')?.addEventListener('click', () => setView('radio'));
-    document.getElementById('np-zen-btn')?.addEventListener('click', () => zen.open());
+    document.getElementById('np-zen-btn')?.addEventListener('click', () => {
+    ensureLyricsLoaded(track);
+    zen.open();
+  });
     document.getElementById('np-radio-browse')?.addEventListener('click', () => setView('radio'));
     document.getElementById('np-fav-btn')?.addEventListener('click', () => toggleCurrentFav());
     return;
@@ -1959,7 +2006,10 @@ function renderNowPlaying(force = true) {
   document.getElementById('np-booklet-btn')?.addEventListener('click', () => {
     if (track) openBookletDialog(track.album_artist || track.artist, track.album, track.file || '');
   });
-  document.getElementById('np-zen-btn')?.addEventListener('click', () => zen.open());
+  document.getElementById('np-zen-btn')?.addEventListener('click', () => {
+    ensureLyricsLoaded(track);
+    zen.open();
+  });
   document.getElementById('np-open-album')?.addEventListener('click', () => {
     openAlbumForTrack(track || state.player?.last_track || state.lastPlayedTrack);
   });
@@ -4213,6 +4263,9 @@ function switchSideTab(tab) {
     btn.setAttribute('aria-selected', String(active));
   });
   positionSideTabIndicator();
+  if (tab === 'lyrics') {
+    ensureLyricsLoaded();
+  }
   renderSidePanel();
 }
 
@@ -4367,9 +4420,11 @@ function openLyricsDialog() {
   const dlg = el('info-dialog');
   const body = el('info-dialog-body');
   const refreshBtn = el('info-refresh-btn');
+  const activeTrack = state.player?.track || state.lastPlayedTrack;
   if (refreshBtn) refreshBtn.hidden = true;
   if (body) body.dataset.mode = 'lyrics';
-  el('info-dialog-title').textContent = state.player?.track?.title || t('np.lyrics');
+  el('info-dialog-title').textContent = activeTrack?.title || t('np.lyrics');
+  ensureLyricsLoaded(activeTrack);
   renderLyricsInto(body);
   if (!dlg.open) dlg.showModal();
 }
