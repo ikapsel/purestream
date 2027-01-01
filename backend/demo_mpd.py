@@ -904,6 +904,30 @@ class DemoMPDClient:
     async def get_replay_gain_mode(self) -> str:
         return self._replay_gain_mode
 
+    def _ensure_outputs(self) -> list[dict[str, Any]]:
+        outs = getattr(self, "_outputs", None)
+        if outs is None:
+            outs = [
+                {"id": 0, "name": "Ian Canada TransportPi Digi (Bit-Perfect)", "plugin": "alsa", "enabled": True},
+                {"id": 1, "name": "PureStream VU Meter FIFO", "plugin": "fifo", "enabled": True},
+            ]
+            self._outputs = outs
+        return outs
+
+    async def list_outputs(self) -> list[dict[str, Any]]:
+        return [dict(o) for o in self._ensure_outputs()]
+
+    async def set_output_enabled(self, name_match: str, enabled: bool) -> bool:
+        needle = (name_match or "").strip().lower()
+        if not needle:
+            return False
+        for o in self._ensure_outputs():
+            if needle in str(o.get("name") or "").lower():
+                o["enabled"] = bool(enabled)
+                await self._emit(["output"])
+                return True
+        return False
+
     async def get_cover_art(self, file_uri: str) -> tuple[bytes, str] | None:
         t = self._by_uri.get(file_uri)
         if not t or "_local_path" not in t:

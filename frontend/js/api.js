@@ -263,6 +263,17 @@ export const api = {
   getDsp: () => apiFetch('/api/dsp'),
   saveDsp: (payload) => apiFetch('/api/dsp', { method: 'PUT', body: payload }),
   importRew: (text) => apiFetch('/api/dsp/import-rew', { method: 'POST', body: { text } }),
+  setNightLoudness: (enabled) => apiFetch('/api/dsp/night-loudness', { method: 'POST', body: { enabled } }),
+  setPureMode: (enabled) => apiFetch('/api/pure-mode', { method: 'POST', body: { enabled } }),
+  uploadFirWav: async (file) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    const resp = await fetch('/api/dsp/fir/upload', { method: 'POST', body: fd });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data?.error || `HTTP ${resp.status}`);
+    return data;
+  },
+  deleteFirWav: (id) => apiFetch(`/api/dsp/fir/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
   exportBackupUrl: () => '/api/backup/export',
   importBackup: (payload) => apiFetch('/api/backup/import', { method: 'POST', body: payload }),

@@ -36,6 +36,7 @@ class AppConfig:
     mpd_fifo_path: str = "/tmp/mpd.fifo"
     demo_mode: bool = False
     bit_perfect_fixed_volume: bool = True
+    pure_mode: bool = False
     language: str = "hu"
     airplay_mode: str = "airplay1"
     airplay_name: str = "PureStream"
@@ -60,6 +61,7 @@ class AppConfig:
         (p / "covers").mkdir(parents=True, exist_ok=True)
         (p / "artists").mkdir(parents=True, exist_ok=True)
         (p / "backgrounds").mkdir(parents=True, exist_ok=True)
+        (p / "fir").mkdir(parents=True, exist_ok=True)
         return p
 
     def resolved_config_path(self) -> Path:

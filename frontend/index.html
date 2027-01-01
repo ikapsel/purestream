@@ -44,7 +44,7 @@
   <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
   <link rel="apple-touch-icon" href="/icons/icon.svg">
   <link rel="stylesheet" href="/css/themes.css?v=40">
-  <link rel="stylesheet" href="/css/app.css?v=60">
+  <link rel="stylesheet" href="/css/app.css?v=61">
 </head>
 <body>
   <div id="ambient-bg" class="ambient-bg" aria-hidden="true"></div>
@@ -144,6 +144,10 @@
           </button>
           <button type="button" class="icon-btn" id="topbar-playlists-btn" data-i18n-title="nav.playlists" data-i18n-aria-label="nav.playlists" title="Playlistek" aria-label="Playlistek">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h12M3 12h12M3 18h8"/><circle cx="18" cy="17" r="2.5"/><path d="M20.5 17V9l-3 1"/></svg>
+          </button>
+          <button type="button" class="pure-mode-btn" id="topbar-pure-btn" aria-pressed="false" data-i18n-title="pure.title" data-i18n-aria-label="pure.title" title="Pure mód (100% Bit-Perfect, VU és háttérforgalom szüneteltetve)" aria-label="Pure mód">
+            <span class="pure-mode-dot" aria-hidden="true"></span>
+            <span data-i18n="pure.btn">Pure</span>
           </button>
           <button type="button" class="icon-btn" id="topbar-dsp-btn" data-i18n-title="dsp.title" data-i18n-aria-label="dsp.title" title="EQ &amp; Szobakorrekció" aria-label="EQ &amp; Szobakorrekció">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
@@ -943,6 +947,8 @@
       <form method="dialog"><button type="submit" class="icon-btn" data-i18n-aria-label="common.close" aria-label="Bezárás">✕</button></form>
     </div>
     <div class="dialog-body">
+      <div id="dsp-engine-banner" class="dsp-engine-banner"></div>
+
       <div class="setting-row" style="padding:0.7rem 0.9rem;border-radius:var(--radius-sm);background:var(--bg-elevated);border:1px solid var(--border)">
         <div>
           <strong id="dsp-mode-label" data-i18n="dsp.pure_direct">Pure Direct (Bit-Perfect)</strong>
@@ -953,6 +959,35 @@
           <span data-i18n="dsp.active">DSP aktív</span>
         </label>
       </div>
+
+      <div class="setting-row" style="padding:0.7rem 0.9rem;border-radius:var(--radius-sm);background:var(--bg-elevated);border:1px solid var(--border)">
+        <div>
+          <strong data-i18n="dsp.loudness_title">Esti Loudness (ISO 226)</strong>
+          <div style="font-size:0.78rem;color:var(--text-muted)" data-i18n="dsp.loudness_desc">Alacsony hangerős hallgatáshoz: telt mélyek és tiszta magasak (automatikus -4.5 dB tartalékkal).</div>
+        </div>
+        <label style="display:flex;align-items:center;gap:0.5rem;font-weight:600">
+          <input type="checkbox" id="dsp-night-loudness">
+          <span data-i18n="dsp.loudness_btn">Esti Loudness</span>
+        </label>
+      </div>
+
+      <section id="dsp-fir-section" class="dsp-fir-section">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;flex-wrap:wrap">
+          <div>
+            <strong data-i18n="dsp.fir_title">Szobakorrekció (.wav FIR konvolúció)</strong>
+            <div style="font-size:0.78rem;color:var(--text-muted)" data-i18n="dsp.fir_desc">REW / Acourate / AutoEQ impulzusválasz (.wav, max 16 MB, PCM vagy IEEE Float).</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap">
+            <label style="display:flex;align-items:center;gap:0.4rem;font-size:0.84rem;font-weight:600">
+              <input type="checkbox" id="dsp-fir-enabled">
+              <span data-i18n="dsp.fir_enable">FIR aktív</span>
+            </label>
+            <button type="button" class="btn" id="dsp-fir-upload-btn" data-i18n="dsp.fir_upload">.wav FIR feltöltése…</button>
+            <input type="file" id="dsp-fir-file" accept=".wav,audio/wav" hidden>
+          </div>
+        </div>
+        <div id="dsp-fir-list" class="dsp-fir-list"></div>
+      </section>
 
       <div class="toolbar" style="margin-bottom:0">
         <select class="select" id="dsp-preset-select" style="flex:1;min-width:190px"></select>
@@ -1138,6 +1173,6 @@
 
   <div class="toast-region" id="toast-region" popover="manual" aria-live="polite" aria-atomic="true"></div>
 
-  <script type="module" src="/js/app.js?v=62"></script>
+  <script type="module" src="/js/app.js?v=63"></script>
 </body>
 </html>

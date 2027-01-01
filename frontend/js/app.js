@@ -6,7 +6,7 @@ import {
   coverUrl,
   formatTime,
   radioLogoUrl,
-} from './api.js?v=37';
+} from './api.js?v=38';
 import {
   LANGUAGE_OPTIONS,
   applyStaticI18n,
@@ -14,7 +14,7 @@ import {
   getLang,
   setLang,
   t,
-} from './i18n.js?v=57';
+} from './i18n.js?v=58';
 import { LyricsController } from './lyrics.js?v=2';
 import {
   DEFAULT_THEME,
@@ -433,10 +433,19 @@ function handlePlayerState(data) {
 
   const isPlaying = data.state === 'play';
   const isPaused = data.state === 'pause';
+  const isPure = Boolean(data.pure_mode);
+  const pureBtn = el('topbar-pure-btn');
+  if (pureBtn) {
+    pureBtn.classList.toggle('is-active', isPure);
+    pureBtn.setAttribute('aria-pressed', isPure ? 'true' : 'false');
+  }
+  const dspBtn = el('topbar-dsp-btn');
+  if (dspBtn) dspBtn.classList.toggle('active', Boolean(data.dsp?.enabled));
   el('icon-play')?.toggleAttribute('hidden', isPlaying);
   el('icon-pause')?.toggleAttribute('hidden', !isPlaying);
   vu.setMode(getActiveVuMode(data));
-  vu.setPlaying(isPlaying);
+  vu.setPlaying(isPure ? false : isPlaying);
+  if (isPure) vu.setRealLevels(0, 0, 0, 0);
   const npHeroEl = document.querySelector('.np-hero');
   if (npHeroEl) {
     npHeroEl.classList.toggle('is-playing', isPlaying);
@@ -546,7 +555,7 @@ function handlePlayerState(data) {
       const albName = track.album;
       _albumMetaTimer = setTimeout(() => {
         _albumMetaTimer = null;
-        if (state.currentAlbumKey !== albumKey) return;
+        if (state.currentAlbumKey !== albumKey || state.player?.pure_mode) return;
         fetchAlbumAndArtistMeta(albArtist, albName);
         fetchVinylStackAlbums(albArtist, albName);
       }, 2200);
@@ -561,11 +570,11 @@ function handlePlayerState(data) {
       state.lyricsTranslatedData = null;
       state.lyricsTranslating = false;
       state.trackMeta = null;
-      state.trackMetaLoading = true;
+      state.trackMetaLoading = !data.pure_mode;
       const trackSnapshot = { ...track };
       _trackMetaTimer = setTimeout(() => {
         _trackMetaTimer = null;
-        if (state.currentTrackKey !== trackKey) return;
+        if (state.currentTrackKey !== trackKey || state.player?.pure_mode) return;
         fetchLyricsForTrack(trackSnapshot);
         fetchTrackMeta(trackSnapshot);
       }, 2200);
@@ -1566,7 +1575,11 @@ function renderNowPlaying(force = true) {
     track?.artist || '',
     track?.album || '',
     Boolean(d?.is_favorite),
+    Boolean(d?.pure_mode),
     Boolean(d?.dsp?.enabled),
+    Boolean(d?.dsp?.eq_enabled),
+    Boolean(d?.dsp?.night_loudness),
+    Boolean(d?.dsp?.fir_enabled),
     d?.dr?.dr_score || 0,
     d?.signal_path?.summary || '',
     Boolean(d?.volume_leveling_active),
@@ -1848,7 +1861,20 @@ function renderNowPlaying(force = true) {
           ${track ? `<button type="button" class="btn" id="np-lyrics-btn">${esc(t('np.lyrics'))}</button>` : ''}
           ${track ? `<button type="button" class="btn" id="np-info-btn">${esc(t('np.track_info'))}</button>` : ''}
           ${!isAirPlay && track ? `<button type="button" class="btn" id="np-booklet-btn">${esc(t('bk.btn'))}</button>` : ''}
-          <button type="button" class="btn" id="np-dsp-btn">${esc(dspOn ? 'EQ • ON' : 'Pure Direct')}</button>
+          <button type="button" class="btn ${d?.dsp?.night_loudness ? 'is-active' : ''}" id="np-loudness-btn" aria-pressed="${d?.dsp?.night_loudness ? 'true' : 'false'}">${esc(t('dsp.loudness_btn'))}</button>
+          <button type="button" class="btn ${dspOn ? 'is-active' : ''}" id="np-dsp-btn">${esc(
+            d?.dsp?.fir_enabled && d?.dsp?.eq_enabled
+              ? 'FIR + EQ'
+              : d?.dsp?.fir_enabled
+                ? 'FIR • ON'
+                : d?.dsp?.eq_enabled
+                  ? 'EQ • ON'
+                  : d?.dsp?.night_loudness
+                    ? 'Loudness'
+                    : d?.pure_mode
+                      ? 'Pure'
+                      : 'Pure Direct'
+          )}</button>
         </div>
       </div>
     </section>
@@ -1890,6 +1916,16 @@ function renderNowPlaying(force = true) {
   document.getElementById('cass-key-stop')?.addEventListener('click', () => api.stop());
   document.getElementById('cass-key-pause')?.addEventListener('click', () => api.toggle());
   document.getElementById('np-signal-btn')?.addEventListener('click', () => openSignalPathDialog());
+  document.getElementById('np-loudness-btn')?.addEventListener('click', async () => {
+    const next = !Boolean(state.player?.dsp?.night_loudness);
+    try {
+      const saved = await api.setNightLoudness(next);
+      state.dspState = saved;
+      toast(next ? t('dsp.loudness_on') : t('dsp.loudness_off'));
+    } catch (err) {
+      toast(t('common.error', { msg: err.message }));
+    }
+  });
   document.getElementById('np-dsp-btn')?.addEventListener('click', () => openDspDialog());
   document.getElementById('np-booklet-btn')?.addEventListener('click', () => {
     if (track) openBookletDialog(track.album_artist || track.artist, track.album, track.file || '');
@@ -5220,25 +5256,108 @@ function renderDspCurveSvg() {
     g += `<text x="${x}" y="${H - 7}" text-anchor="middle" fill="rgba(255,255,255,0.5)" font-size="10" font-family="monospace">${lbl}</text>`;
   });
 
+  const NIGHT_LOUDNESS_BANDS_UI = [
+    { type: 'LSC', freq: 60, gain_db: 4.0, q: 0.65, enabled: true },
+    { type: 'PK', freq: 140, gain_db: 1.5, q: 0.8, enabled: true },
+    { type: 'HSC', freq: 11000, gain_db: 2.0, q: 0.71, enabled: true },
+  ];
+  const activeCurves = [];
+  if (cfg.enabled && cfg.preset !== 'pure_direct') activeCurves.push(...(cfg.bands || []));
+  const loudOn = Boolean(cfg.night_loudness);
+  if (loudOn) activeCurves.push(...NIGHT_LOUDNESS_BANDS_UI);
+  const curveActive = activeCurves.length > 0;
+  const effPreamp = (cfg.enabled ? Number(cfg.preamp_db || 0) : 0) + (loudOn ? -4.5 : 0);
+
   const pts = [];
   const N = 120;
   for (let i = 0; i <= N; i++) {
     const f = fMin * Math.pow(fMax / fMin, i / N);
-    const d = cfg.enabled ? computeBiquadDb(f, cfg.bands, cfg.preamp_db) : 0;
+    const d = curveActive ? computeBiquadDb(f, activeCurves, effPreamp) : 0;
     pts.push(`${toX(f).toFixed(1)},${toY(d).toFixed(1)}`);
   }
   const poly = pts.join(' ');
   const fillPts = `${padL},${toY(0).toFixed(1)} ${poly} ${W - padR},${toY(0).toFixed(1)}`;
-  const strokeColor = cfg.enabled ? '#3b9eff' : '#5ce09e';
-  const fillColor = cfg.enabled ? 'rgba(59,158,255,0.18)' : 'rgba(92,224,158,0.10)';
+  const strokeColor = curveActive ? '#3b9eff' : '#5ce09e';
+  const fillColor = curveActive ? 'rgba(59,158,255,0.18)' : 'rgba(92,224,158,0.10)';
   svg.innerHTML = `${g}<polygon points="${fillPts}" fill="${fillColor}"/><polyline points="${poly}" fill="none" stroke="${strokeColor}" stroke-width="2.4" stroke-linejoin="round"/>`;
 }
 
 function renderDspDialogUI() {
   const cfg = state.dspState;
   if (!cfg) return;
+  const eng = cfg.engine || {};
+  const banner = el('dsp-engine-banner');
+  if (banner) {
+    banner.className = `dsp-engine-banner ${eng.camilladsp_running ? 'is-active' : eng.camilladsp_installed ? 'is-ready' : 'is-missing'}`;
+    banner.textContent = eng.camilladsp_running
+      ? t('dsp.engine_active')
+      : eng.camilladsp_installed
+        ? t('dsp.engine_ready')
+        : t('dsp.engine_missing');
+  }
   el('dsp-enabled').checked = Boolean(cfg.enabled);
-  el('dsp-mode-label').textContent = cfg.enabled ? `DSP / EQ (${cfg.preset})` : t('dsp.pure_direct');
+  const loudEl = el('dsp-night-loudness');
+  if (loudEl) loudEl.checked = Boolean(cfg.night_loudness);
+  const fir = cfg.fir || { enabled: false, active_id: '', files: [] };
+  const firEnabledEl = el('dsp-fir-enabled');
+  if (firEnabledEl) {
+    firEnabledEl.checked = Boolean(fir.enabled);
+    firEnabledEl.disabled = !(fir.files && fir.files.length);
+  }
+  const firList = el('dsp-fir-list');
+  if (firList) {
+    const files = fir.files || [];
+    if (!files.length) {
+      firList.innerHTML = `<div class="dsp-fir-empty">${esc(t('dsp.fir_empty'))}</div>`;
+    } else {
+      firList.innerHTML = files
+        .map((f) => {
+          const isAct = fir.active_id === f.id;
+          const chTxt = Number(f.channels) >= 2 ? t('dsp.fir_stereo') : t('dsp.fir_mono');
+          const srTxt = `${(Number(f.sample_rate) / 1000).toFixed(Number(f.sample_rate) % 1000 ? 1 : 0)} kHz`;
+          const tapsTxt = `${Number(f.taps || 0).toLocaleString()} tap`;
+          return `
+            <div class="dsp-fir-item ${isAct && fir.enabled ? 'is-active' : ''}">
+              <label class="dsp-fir-radio">
+                <input type="radio" name="dsp-fir-active" value="${esc(f.id)}" ${isAct ? 'checked' : ''}>
+                <span class="dsp-fir-name">${esc(f.name)}</span>
+              </label>
+              <span class="tech-badge">${esc(srTxt)}</span>
+              <span class="tech-badge">${esc(tapsTxt)}</span>
+              <span class="tech-badge">${esc(chTxt)}</span>
+              ${f.pi3_warning ? `<span class="dsp-fir-warn" title="${esc(t('dsp.fir_pi3_warn'))}">⚠</span>` : ''}
+              <button type="button" class="icon-btn dsp-fir-del" data-fir-del="${esc(f.id)}" title="${esc(t('common.delete'))}" aria-label="${esc(t('common.delete'))}">✕</button>
+            </div>`;
+        })
+        .join('');
+      firList.querySelectorAll('input[name="dsp-fir-active"]').forEach((inp) => {
+        inp.addEventListener('change', async () => {
+          const nextFir = { ...fir, active_id: inp.value, enabled: true };
+          const saved = await api.saveDsp({ ...cfg, fir: nextFir }).catch((e) => { toast(e.message); return null; });
+          if (saved) {
+            state.dspState = saved;
+            renderDspDialogUI();
+            toast(t('dsp.saved'));
+          }
+        });
+      });
+      firList.querySelectorAll('[data-fir-del]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const saved = await api.deleteFirWav(btn.dataset.firDel).catch((e) => { toast(e.message); return null; });
+          if (saved) {
+            state.dspState = saved;
+            renderDspDialogUI();
+            toast(t('dsp.fir_deleted'));
+          }
+        });
+      });
+    }
+  }
+  const activeLabels = [];
+  if (fir.enabled && fir.active_id) activeLabels.push('FIR');
+  if (cfg.night_loudness) activeLabels.push('Loudness');
+  if (cfg.enabled && cfg.preset !== 'pure_direct') activeLabels.push(`EQ (${cfg.preset})`);
+  el('dsp-mode-label').textContent = activeLabels.length ? activeLabels.join(' + ') : t('dsp.pure_direct');
   el('dsp-preamp').value = String(cfg.preamp_db ?? 0);
   el('dsp-preamp-val').textContent = `${Number(cfg.preamp_db ?? 0) >= 0 ? '+' : ''}${Number(cfg.preamp_db ?? 0).toFixed(1)} dB`;
   syncSliderVars(el('dsp-preamp'));
@@ -6548,7 +6667,49 @@ function init() {
   bindDialogTriggerState(el('dsp-dialog'), [el('topbar-dsp-btn')]);
 
   // New audiophile suite controls
+  el('topbar-pure-btn')?.addEventListener('click', async () => {
+    const next = !Boolean(state.player?.pure_mode);
+    try {
+      await api.setPureMode(next);
+      toast(next ? t('pure.on_toast') : t('pure.off_toast'));
+    } catch (err) {
+      toast(t('common.error', { msg: err.message }));
+    }
+  });
   el('topbar-dsp-btn')?.addEventListener('click', openDspDialog);
+  el('dsp-night-loudness')?.addEventListener('change', async (e) => {
+    const next = Boolean(e.target.checked);
+    const saved = await api.setNightLoudness(next).catch((err) => { toast(err.message); return null; });
+    if (saved) {
+      state.dspState = saved;
+      renderDspDialogUI();
+      toast(next ? t('dsp.loudness_on') : t('dsp.loudness_off'));
+    }
+  });
+  el('dsp-fir-enabled')?.addEventListener('change', async (e) => {
+    if (!state.dspState) return;
+    const fir = { ...(state.dspState.fir || {}), enabled: Boolean(e.target.checked) };
+    const saved = await api.saveDsp({ ...state.dspState, fir }).catch((err) => { toast(err.message); return null; });
+    if (saved) {
+      state.dspState = saved;
+      renderDspDialogUI();
+      toast(t('dsp.saved'));
+    }
+  });
+  el('dsp-fir-upload-btn')?.addEventListener('click', () => el('dsp-fir-file')?.click());
+  el('dsp-fir-file')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const saved = await api.uploadFirWav(file);
+      state.dspState = saved;
+      renderDspDialogUI();
+      toast(t('dsp.fir_uploaded', { name: saved.uploaded?.name || file.name }));
+    } catch (err) {
+      toast(t('common.error', { msg: err.message }));
+    }
+  });
   el('topbar-shortcuts-btn')?.addEventListener('click', openShortcutsDialog);
   el('sig-open-dsp-btn')?.addEventListener('click', () => {
     el('signal-path-dialog')?.close();

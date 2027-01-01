@@ -5,6 +5,8 @@ import hashlib
 import json
 import logging
 import re
+import shutil
+import subprocess
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -27,7 +29,7 @@ from .config import PROJECT_ROOT, AppConfig, default_theme_settings
 from .cue_splitter import CueSplitterService
 from .db import Database
 from .demo_mpd import DemoMPDClient
-from .dsp import DSPService, parse_rew_filters
+from .dsp import DSPService, is_dsp_active, parse_rew_filters
 from .health import LibraryHealthService
 from .history import HistoryService
 from .loudness import LoudnessService
@@ -85,7 +87,12 @@ class PureStreamHub:
             Path(config.music_dir), demo_mode=config.demo_mode
         )
         self.history = HistoryService(self.db, self.config)
-        self.dsp = DSPService(self.db, self.data_dir, demo_mode=config.demo_mode)
+        self.dsp = DSPService(
+            self.db,
+            self.data_dir,
+            demo_mode=config.demo_mode,
+            on_route_change=self._apply_dsp_audio_route,
+        )
         self.health = LibraryHealthService(
             Path(config.music_dir), demo_mode=config.demo_mode
         )
@@ -152,6 +159,9 @@ class PureStreamHub:
         except Exception as exc:
             log.debug("Failed to load cached artist merges on boot: %s", exc)
         await self.player.start()
+        if self.config.pure_mode:
+            self.vu_tap.set_muted(True)
+            await self.player.set_output_enabled("PureStream VU Meter FIFO", False)
         if self.config.demo_mode:
             await self._seed_demo_playlists()
         if not self.config.demo_mode:
@@ -474,6 +484,58 @@ class PureStreamHub:
         await self.metadata.close()
         self.db.close()
 
+    async def _apply_dsp_audio_route(self, dsp_active: bool) -> None:
+        if self.config.demo_mode or not shutil.which("camilladsp"):
+            return
+        try:
+            outputs = await self.player.list_outputs()
+        except Exception:
+            return
+        has_camilla = any("camilladsp" in str(o.get("name") or "").lower() for o in outputs)
+        if not has_camilla:
+            return
+        if dsp_active:
+            await self.player.set_output_enabled("TransportPi Digi", False)
+            res = await asyncio.to_thread(
+                subprocess.run,
+                ["sudo", "systemctl", "restart", "camilladsp"],
+                capture_output=True,
+                timeout=8,
+            )
+            if res.returncode == 0:
+                await self.player.set_output_enabled("CamillaDSP", True)
+            else:
+                log.warning("CamillaDSP failed to start; rolling back to direct ALSA.")
+                await self.player.set_output_enabled("TransportPi Digi", True)
+        else:
+            await self.player.set_output_enabled("CamillaDSP", False)
+            await asyncio.to_thread(
+                subprocess.run,
+                ["sudo", "systemctl", "stop", "camilladsp"],
+                capture_output=True,
+                timeout=8,
+            )
+            await self.player.set_output_enabled("TransportPi Digi", True)
+
+    async def apply_pure_mode(self, enabled: bool) -> dict[str, Any]:
+        flag = bool(enabled)
+        self.config.pure_mode = flag
+        if not self.config.demo_mode:
+            try:
+                self.config.save()
+            except Exception as exc:
+                log.debug("Failed to persist pure_mode: %s", exc)
+        if flag:
+            await self.dsp.disable_all_for_pure()
+            self.vu_tap.set_muted(True)
+            await self.player.set_output_enabled("PureStream VU Meter FIFO", False)
+        else:
+            self.vu_tap.set_muted(False)
+            await self.player.set_output_enabled("PureStream VU Meter FIFO", True)
+        st = await self.get_full_state()
+        await self.broadcast({"type": "state", "data": st})
+        return st
+
     async def get_full_state(self) -> dict[str, Any]:
         if self.shairport.is_active():
             st = self.shairport.get_state()
@@ -601,6 +663,7 @@ class PureStreamHub:
         st["alarms"] = alarms_state["alarms"]
         st["next_alarm"] = alarms_state["next_alarm"]
         st["active_alarms_count"] = alarms_state["active_count"]
+        st["pure_mode"] = bool(self.config.pure_mode)
         dsp_summary = self.dsp.get_cached_summary()
         st["dsp"] = dsp_summary
         dr_info = await self.analysis.get_track_dr(track) if (track and not is_radio_ctx) else None
@@ -2074,15 +2137,38 @@ def create_app(config: AppConfig) -> Starlette:
         picks = await hub.history.get_roulette(all_albums, count=count)
         return JSONResponse({"albums": picks})
 
+    def _dsp_response(cfg: dict[str, Any]) -> JSONResponse:
+        return JSONResponse(
+            {
+                **cfg,
+                "presets": hub.dsp.get_presets_info(),
+                "engine": hub.dsp.get_engine_status(),
+                "pure_mode": bool(hub.config.pure_mode),
+            }
+        )
+
+    async def _exit_pure_if_needed() -> None:
+        if hub.config.pure_mode:
+            hub.config.pure_mode = False
+            if not hub.config.demo_mode:
+                try:
+                    hub.config.save()
+                except Exception:
+                    pass
+            hub.vu_tap.set_muted(False)
+            await hub.player.set_output_enabled("PureStream VU Meter FIFO", True)
+
     async def api_dsp_get(_req: Request) -> JSONResponse:
         cfg = await hub.dsp.get_config()
-        return JSONResponse({**cfg, "presets": hub.dsp.get_presets_info()})
+        return _dsp_response(cfg)
 
     async def api_dsp_put(req: Request) -> JSONResponse:
         body = await _json_body(req)
         cfg = await hub.dsp.save_config(body)
+        if is_dsp_active(cfg):
+            await _exit_pure_if_needed()
         await hub.broadcast({"type": "state", "data": await hub.get_full_state()})
-        return JSONResponse({**cfg, "presets": hub.dsp.get_presets_info()})
+        return _dsp_response(cfg)
 
     async def api_dsp_import_rew(req: Request) -> JSONResponse:
         body = await _json_body(req)
@@ -2092,8 +2178,58 @@ def create_app(config: AppConfig) -> Starlette:
         except ValueError as exc:
             return JSONResponse({"error": str(exc)}, status_code=400)
         cfg = await hub.dsp.save_config(parsed)
+        await _exit_pure_if_needed()
         await hub.broadcast({"type": "state", "data": await hub.get_full_state()})
-        return JSONResponse({**cfg, "presets": hub.dsp.get_presets_info()})
+        return _dsp_response(cfg)
+
+    async def api_dsp_night_loudness(req: Request) -> JSONResponse:
+        body = await _json_body(req)
+        enabled = bool(body.get("enabled", False))
+        if enabled:
+            await _exit_pure_if_needed()
+        cfg = await hub.dsp.set_night_loudness(enabled)
+        await hub.broadcast({"type": "state", "data": await hub.get_full_state()})
+        return _dsp_response(cfg)
+
+    async def api_dsp_fir_upload(req: Request) -> JSONResponse:
+        ct = (req.headers.get("content-type") or "").lower()
+        filename = req.query_params.get("filename") or "room-fir.wav"
+        data = b""
+        if "multipart/form-data" in ct:
+            form = await req.form()
+            up = form.get("file")
+            if up is not None and hasattr(up, "read"):
+                filename = str(getattr(up, "filename", None) or filename)
+                data = await up.read()
+        else:
+            data = await req.body()
+        try:
+            entry, cfg = await hub.dsp.upload_fir_wav(filename, data)
+        except ValueError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=400)
+        await _exit_pure_if_needed()
+        await hub.broadcast({"type": "state", "data": await hub.get_full_state()})
+        return JSONResponse(
+            {
+                **cfg,
+                "uploaded": entry,
+                "presets": hub.dsp.get_presets_info(),
+                "engine": hub.dsp.get_engine_status(),
+                "pure_mode": bool(hub.config.pure_mode),
+            }
+        )
+
+    async def api_dsp_fir_delete(req: Request) -> JSONResponse:
+        fir_id = str(req.path_params.get("fir_id") or "")
+        cfg = await hub.dsp.delete_fir_wav(fir_id)
+        await hub.broadcast({"type": "state", "data": await hub.get_full_state()})
+        return _dsp_response(cfg)
+
+    async def api_pure_mode(req: Request) -> JSONResponse:
+        body = await _json_body(req)
+        enabled = bool(body.get("enabled", False))
+        st = await hub.apply_pure_mode(enabled)
+        return JSONResponse(st)
 
     async def api_backup_export(_req: Request) -> Response:
         backup = await hub.db.export_backup(hub.config.to_dict())
@@ -2267,6 +2403,10 @@ def create_app(config: AppConfig) -> Starlette:
         Route("/api/dsp", api_dsp_get, methods=["GET"]),
         Route("/api/dsp", api_dsp_put, methods=["PUT"]),
         Route("/api/dsp/import-rew", api_dsp_import_rew, methods=["POST"]),
+        Route("/api/dsp/night-loudness", api_dsp_night_loudness, methods=["POST"]),
+        Route("/api/dsp/fir/upload", api_dsp_fir_upload, methods=["POST"]),
+        Route("/api/dsp/fir/{fir_id}", api_dsp_fir_delete, methods=["DELETE"]),
+        Route("/api/pure-mode", api_pure_mode, methods=["POST"]),
         Route("/api/backup/export", api_backup_export, methods=["GET"]),
         Route("/api/backup/import", api_backup_import, methods=["POST"]),
         Route("/api/health/status", api_health_status, methods=["GET"]),

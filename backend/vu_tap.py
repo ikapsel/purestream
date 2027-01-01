@@ -94,6 +94,10 @@ class VUMeterTap:
         self._on_levels = on_levels
         self._task: asyncio.Task[None] | None = None
         self._stopping = False
+        self._muted = False
+
+    def set_muted(self, muted: bool) -> None:
+        self._muted = bool(muted)
 
     async def start(self) -> None:
         if self._task and not self._task.done():
@@ -129,9 +133,12 @@ class VUMeterTap:
 
         try:
             while not self._stopping:
-                if not self._has_clients() or not Path(self.fifo_path).exists():
+                if self._muted or not self._has_clients() or not Path(self.fifo_path).exists():
                     _close_fd()
                     buf.clear()
+                    if self._muted and not sent_idle_zero:
+                        sent_idle_zero = True
+                        await self._on_levels(0.0, 0.0, 0.0, 0.0)
                     await asyncio.sleep(0.4)
                     continue
 

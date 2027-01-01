@@ -177,8 +177,20 @@ def build_signal_path(
 
     lossless_codecs = {"FLAC", "WAV", "AIFF", "ALAC", "DSD", "DSF", "DFF", "PCM"}
     is_lossless_src = codec in lossless_codecs and not (source == "airplay" and state.get("airplay_mode") == "airplay2")
+    pure_mode = bool(state.get("pure_mode"))
     rg_active = bool(state.get("volume_leveling_active") and source == "mpd" and not is_radio)
-    dsp_active = bool(dsp_config and dsp_config.get("enabled") and dsp_config.get("preset") != "pure_direct")
+    eq_active = bool(dsp_config and dsp_config.get("enabled") and dsp_config.get("preset") != "pure_direct")
+    loud_active = bool(dsp_config and dsp_config.get("night_loudness"))
+    fir_cfg = (dsp_config or {}).get("fir") if isinstance((dsp_config or {}).get("fir"), dict) else {}
+    fir_active = False
+    fir_item = None
+    if fir_cfg.get("enabled") and fir_cfg.get("active_id"):
+        for f in fir_cfg.get("files") or []:
+            if isinstance(f, dict) and f.get("id") == fir_cfg.get("active_id"):
+                fir_active = True
+                fir_item = f
+                break
+    dsp_active = eq_active or loud_active or fir_active
     fixed_vol = bool(state.get("bit_perfect_fixed_volume", True))
     vol_pct = int(state.get("volume") if state.get("volume") is not None else 100)
     soft_vol_active = (not fixed_vol) and vol_pct < 100 and source == "mpd"
@@ -247,17 +259,38 @@ def build_signal_path(
             }
         )
 
-    # 4. DSP / Parametric EQ
+    # 4. DSP / FIR / Night Loudness / Pure Silent Mode
     if dsp_active:
         assert dsp_config is not None
-        band_count = len([b for b in (dsp_config.get("bands") or []) if b.get("enabled", True)])
+        detail_parts = []
+        if fir_active and fir_item is not None:
+            sr_val = int(fir_item.get("sample_rate") or 0)
+            sr_lbl = f"{sr_val / 1000:g} kHz" if sr_val else ""
+            taps_lbl = f"{int(fir_item.get('taps') or 0):,}".replace(",", " ")
+            detail_parts.append(f"FIR Szobakorrekció ({sr_lbl} • {taps_lbl} tap)")
+        if loud_active:
+            detail_parts.append("Esti Loudness (ISO 226)")
+        if eq_active:
+            band_count = len([b for b in (dsp_config.get("bands") or []) if b.get("enabled", True)])
+            detail_parts.append(f"Parametrikus EQ ({band_count} sáv)")
+        detail_parts.append(f"Preamp {float(dsp_config.get('preamp_db') or 0.0):+.1f} dB")
         steps.append(
             {
                 "stage": "dsp",
-                "title": "CamillaDSP / Parametrikus EQ",
-                "detail": f"{dsp_config.get('preset', 'custom')} • {band_count} aktív szűrősáv • Preamp {float(dsp_config.get('preamp_db') or 0.0):+.1f} dB",
-                "badge": "DSP",
+                "title": "CamillaDSP 64-bit",
+                "detail": " • ".join(detail_parts),
+                "badge": "FIR" if fir_active else "DSP",
                 "status": "enhanced",
+            }
+        )
+    elif pure_mode:
+        steps.append(
+            {
+                "stage": "dsp",
+                "title": "Pure Silent • 100% Bit-Perfect",
+                "detail": "DSP/FIR/Loudness ki • VU FIFO & háttérforgalom szüneteltetve",
+                "badge": "PURE",
+                "status": "lossless",
             }
         )
     else:
@@ -285,10 +318,15 @@ def build_signal_path(
     # 6. ALSA / Hardware Output
     driver = str((alsa_info or {}).get("driver") or "allo-digione (TransportPi Digi)")
     hw_rate = str((alsa_info or {}).get("active_rate") or sr_khz or "auto")
+    out_title = (
+        "CamillaDSP 64-bit → TransportPi Digi"
+        if dsp_active
+        else "ALSA Bit-Perfect → Ian Canada TransportPi Digi"
+    )
     steps.append(
         {
             "stage": "output",
-            "title": "ALSA hw:0,0 → Ian Canada TransportPi Digi",
+            "title": out_title,
             "detail": f"{driver} • {hw_rate} • UcPi PSU",
             "badge": "I2S",
             "status": "lossless" if (is_lossless_src and not dsp_active and not rg_active and not soft_vol_active) else "enhanced",
@@ -301,8 +339,12 @@ def build_signal_path(
     elif dsp_active or rg_active or soft_vol_active:
         quality = "enhanced"
         tags = []
-        if dsp_active:
-            tags.append("DSP / EQ")
+        if fir_active:
+            tags.append("FIR")
+        if eq_active:
+            tags.append("EQ")
+        if loud_active:
+            tags.append("Loudness")
         if rg_active:
             tags.append("EBU R128")
         if soft_vol_active:
@@ -310,7 +352,10 @@ def build_signal_path(
         summary = f"Enhanced ({' • '.join(tags)})"
     else:
         quality = "lossless"
-        summary = "Bit-Perfect Lossless" if source != "airplay" else "AirPlay Lossless"
+        if pure_mode and source != "airplay":
+            summary = "Pure Bit-Perfect"
+        else:
+            summary = "Bit-Perfect Lossless" if source != "airplay" else "AirPlay Lossless"
 
     return {
         "quality": quality,

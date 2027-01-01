@@ -1868,6 +1868,46 @@ class MPDClient:
         kv = _parse_kv_dict(lines)
         return kv.get("replay_gain_mode", "off")
 
+    async def list_outputs(self) -> list[dict[str, Any]]:
+        lines = await self._cmd("outputs")
+        outputs: list[dict[str, Any]] = []
+        cur: dict[str, Any] = {}
+        for line in lines:
+            if ":" not in line:
+                continue
+            k, v = line.split(":", 1)
+            key = k.strip().lower()
+            val = v.strip()
+            if key == "outputid":
+                if cur and "id" in cur:
+                    outputs.append(cur)
+                cur = {"id": int(val) if val.isdigit() else 0, "name": "", "plugin": "", "enabled": False}
+            elif key == "outputname":
+                cur["name"] = val
+            elif key == "plugin":
+                cur["plugin"] = val
+            elif key == "outputenabled":
+                cur["enabled"] = val == "1"
+        if cur and "id" in cur:
+            outputs.append(cur)
+        return outputs
+
+    async def set_output_enabled(self, name_match: str, enabled: bool) -> bool:
+        needle = (name_match or "").strip().lower()
+        if not needle:
+            return False
+        try:
+            outputs = await self.list_outputs()
+        except Exception as exc:
+            log.debug("Failed to list MPD outputs: %s", exc)
+            return False
+        for out in outputs:
+            if needle in str(out.get("name") or "").lower():
+                cmd = "enableoutput" if enabled else "disableoutput"
+                await self._cmd(f"{cmd} {int(out['id'])}")
+                return True
+        return False
+
     async def get_cover_art(self, file_uri: str) -> tuple[bytes, str] | None:
         for cmd_name in ("readpicture", "albumart"):
             try:
