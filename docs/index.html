@@ -4,9 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PureStream — Bit-Perfect Hi-Fi Streamer for Raspberry Pi</title>
-  <meta name="description" content="Saját, előfizetés-mentes, bit-perfect otthoni zenelejátszó és audiofil webes vezérlőfelület Raspberry Pi-re — 17 DAC HAT/USB/Pi profillal, opcionális 64-bites CamillaDSP FIR szobakorrekcióval és 4 fotórealisztikus témával.">
-  <meta name="theme-color" content="#0b0d11">
+  <meta name="description" content="Előfizetés-mentes, bit-perfect otthoni zenelejátszó és webes vezérlőfelület Raspberry Pi-re — 17 DAC HAT/USB/Pi profillal, opcionális 64-bites CamillaDSP FIR szobakorrekcióval és 4 fotórealisztikus készülék-témával.">
+  <meta name="theme-color" content="#F5F3EE">
   <link rel="icon" href="./images/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
@@ -23,8 +26,8 @@
       </a>
 
       <nav class="site-nav" id="site-nav" aria-label="Fő navigáció">
-        <a href="#features" data-i18n="nav_features">Funkciók</a>
         <a href="#showcase" data-i18n="nav_showcase">Témák</a>
+        <a href="#features" data-i18n="nav_features">Funkciók</a>
         <a href="#signal-path" data-i18n="nav_signal">Jelút</a>
         <a href="#hardware" data-i18n="nav_hardware">Hardver</a>
         <a href="./enclosure.html" data-i18n="nav_enclosure">3D Ház</a>
@@ -33,27 +36,23 @@
 
       <div class="nav-actions">
         <div class="lang-switch" role="group" aria-label="Nyelv / Language">
-          <button type="button" class="lang-btn" data-lang="hu" aria-pressed="true">Magyar</button>
+          <button type="button" class="lang-btn" data-lang="hu" aria-pressed="true">HU</button>
           <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
         </div>
         <a class="btn btn-outline btn-sm nav-pdf" data-pdf-link="1" href="./PureStream-Manual-HU.pdf" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="14 2 14 8 20 8"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 18v-6m-3 3 3 3 3-3"/></svg>
           <span data-i18n="nav_pdf">PDF Kézikönyv</span>
         </a>
-        <a class="btn btn-ghost btn-sm nav-gh" href="https://github.com/ikapsel/purestream" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.75.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.4 11.4 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.25 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.69.83.58A12 12 0 0 0 12 .5Z"/></svg>
-          <span>GitHub</span>
-        </a>
+        <a class="btn btn-ghost btn-sm nav-gh" href="https://github.com/ikapsel/purestream" target="_blank" rel="noopener">GitHub</a>
         <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="mobile-menu" aria-label="Menü">
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
       </div>
     </div>
 
     <div class="mobile-menu" id="mobile-menu" hidden>
       <div class="container mobile-menu-inner">
-        <a href="#features" data-i18n="nav_features">Funkciók</a>
         <a href="#showcase" data-i18n="nav_showcase">Témák</a>
+        <a href="#features" data-i18n="nav_features">Funkciók</a>
         <a href="#signal-path" data-i18n="nav_signal">Jelút</a>
         <a href="#hardware" data-i18n="nav_hardware">Hardver</a>
         <a href="./enclosure.html" data-i18n="nav_enclosure">3D Ház</a>
@@ -67,63 +66,75 @@
   </header>
 
   <main id="main">
-    <!-- Hero -->
+    <!-- Asymmetric Editorial Hero -->
     <section class="hero" id="top">
-      <div class="container hero-grid">
-        <div class="hero-copy">
-          <div class="eyebrow">
+      <div class="container">
+        <div class="hero-meta-bar">
+          <span class="hero-eyebrow">
             <span class="led led-emerald" aria-hidden="true"></span>
             <span data-i18n="hero_eyebrow">Raspberry Pi 3B+ / 4 / 5 • Bit-Perfect Hi-Fi Streamer</span>
+          </span>
+          <span class="hero-meta-right" data-i18n="hero_doc_rev">MPD 0.24 • CamillaDSP 2.0.3 • Ed. 2027</span>
+        </div>
+
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <h1 data-i18n="hero_title">Bit-perfect zenehallgatás. Előfizetés nélkül.</h1>
+            <p class="hero-lead" data-i18n="hero_lead">
+              Közvetlen MPD → ALSA otthoni hálózati lejátszó és gyors webes vezérlőfelület Raspberry Pi-re. 17 választható DAC HAT / USB / Pi profillal, opcionális 64-bites CamillaDSP szobakorrekcióval, ISO 226 esti loudnessszel és 4 fotórealisztikus készülék-témával.
+            </p>
+            <div class="hero-ctas">
+              <a class="btn btn-primary" href="#install" data-i18n="hero_cta_install">Telepítés Raspberry Pi-re</a>
+              <a class="btn btn-outline" data-pdf-link="1" href="./PureStream-Manual-HU.pdf" target="_blank" rel="noopener" data-i18n="hero_cta_pdf">PDF Kézikönyv (HU)</a>
+            </div>
           </div>
-          <h1 data-i18n="hero_title">Audiofil zenehallgatás. Nulla előfizetés. Teljes kontroll.</h1>
-          <p class="hero-lead" data-i18n="hero_lead">
-            A PureStream egy közvetlen MPD → ALSA bit-perfect otthoni streamer és villámgyors webes vezérlőfelület Raspberry Pi-re. 17 választható DAC HAT / USB / Pi profillal, opcionális 64-bites CamillaDSP szobakorrekcióval, ISO 226 esti loudnessszel, valamint 4 fotórealisztikus készülék-témával és vintage EM84 webrádióval.
-          </p>
-          <div class="hero-ctas">
-            <a class="btn btn-primary" href="#install" data-i18n="hero_cta_install">Telepítés Raspberry Pi-re</a>
-            <a class="btn btn-outline" data-pdf-link="1" href="./PureStream-Manual-HU.pdf" target="_blank" rel="noopener" data-i18n="hero_cta_pdf">PDF Kézikönyv letöltése (HU)</a>
-            <a class="btn btn-ghost" href="https://github.com/ikapsel/purestream" target="_blank" rel="noopener">GitHub</a>
-          </div>
-          <div class="spec-strip" aria-label="Főbb specifikációk">
-            <div class="spec-chip">
-              <strong>24-bit / 192 kHz</strong>
-              <span data-i18n="spec_pcm">Bit-Perfect PCM &amp; DSD DoP</span>
-            </div>
-            <div class="spec-chip">
-              <strong data-i18n="spec_profiles_val">17 profil</strong>
-              <span data-i18n="spec_profiles">DAC HAT, USB &amp; Pi audio</span>
-            </div>
-            <div class="spec-chip">
-              <strong>64-bit FIR</strong>
-              <span data-i18n="spec_dsp">CamillaDSP &amp; ISO 226</span>
-            </div>
-            <div class="spec-chip">
-              <strong data-i18n="spec_langs_val">6 nyelv</strong>
-              <span data-i18n="spec_langs">614 kulcs, iPhone PWA</span>
-            </div>
+
+          <div class="hero-visual">
+            <button type="button" class="hero-frame lightbox-trigger" data-lightbox-src="./images/ui-vinyl-player.jpg" data-lightbox-caption-key="lb_vinyl_player" aria-label="Lemezjátszó nézet nagyítása">
+              <div class="hero-frame-media">
+                <img src="./images/ui-vinyl-player.jpg" alt="PureStream Lemezjátszó nézet élő dalszöveggel" width="1280" height="752" fetchpriority="high">
+              </div>
+              <span class="frame-bar">
+                <span class="frame-bar-status">
+                  <span class="led led-emerald" aria-hidden="true"></span>
+                  <span>FLAC • 24-bit / 96 kHz • Bit-Perfect</span>
+                </span>
+                <span class="frame-bar-action" data-i18n="zoom_hint">Nagyítás</span>
+              </span>
+            </button>
           </div>
         </div>
 
-        <div class="hero-visual">
-          <button type="button" class="hero-frame lightbox-trigger" data-lightbox-src="./images/ui-vinyl-player.jpg" data-lightbox-caption-key="lb_vinyl_player" aria-label="Lemezjátszó nézet nagyítása">
-            <img src="./images/ui-vinyl-player.jpg" alt="PureStream Lemezjátszó nézet élő dalszöveggel" width="1280" height="752" fetchpriority="high">
-            <span class="frame-badge">
-              <span class="led led-emerald" aria-hidden="true"></span>
-              <span>FLAC • 24-bit / 96 kHz • Bit-Perfect</span>
-            </span>
-            <span class="frame-zoom-hint" data-i18n="zoom_hint">Nagyítás</span>
-          </button>
+        <div class="spec-ledger" aria-label="Főbb specifikációk">
+          <div class="spec-cell">
+            <strong>24-bit / 192 kHz</strong>
+            <span data-i18n="spec_pcm">Bit-Perfect PCM &amp; DSD DoP</span>
+          </div>
+          <div class="spec-cell">
+            <strong data-i18n="spec_profiles_val">17 profil</strong>
+            <span data-i18n="spec_profiles">DAC HAT, USB &amp; Pi audio</span>
+          </div>
+          <div class="spec-cell">
+            <strong>64-bit FIR</strong>
+            <span data-i18n="spec_dsp">CamillaDSP &amp; ISO 226</span>
+          </div>
+          <div class="spec-cell">
+            <strong data-i18n="spec_langs_val">6 nyelv</strong>
+            <span data-i18n="spec_langs">614 kulcs, iPhone PWA</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Showcase -->
-    <section class="section" id="showcase">
+    <!-- 01 Showcase — Dark Anodized Gallery Band -->
+    <section class="section band-dark" id="showcase">
       <div class="container">
-        <div class="section-head">
-          <p class="section-kicker" data-i18n="showcase_kicker">VIZUÁLIS ÉLMÉNY</p>
-          <h2 data-i18n="showcase_title">Négy fotórealisztikus készülék és egy csöves webrádió</h2>
-          <p class="section-desc" data-i18n="showcase_desc">Válts témát egyetlen kattintással — mindegyik valós sztereó kivezérlésjelzővel, animált mechanikával és magas kontrasztú, mobilbarát vezérlőfelülettel érkezik.</p>
+        <div class="section-head-split">
+          <div class="section-head-main">
+            <p class="sec-meta"><span class="sec-index">01</span><span data-i18n="showcase_kicker">VIZUÁLIS ÉLMÉNY</span></p>
+            <h2 data-i18n="showcase_title">Négy fotórealisztikus készülék és egy csöves webrádió</h2>
+          </div>
+          <p class="section-desc" data-i18n="showcase_desc">Valós sztereó FIFO jelszintre mozgó műszerekkel, animált mechanikával és magas kontrasztú mobilbarát felülettel.</p>
         </div>
 
         <div class="tabs" data-tabs-group="showcase">
@@ -138,7 +149,7 @@
 
           <div class="panels-stack">
             <div role="tabpanel" id="panel-vinyl" aria-labelledby="tab-vinyl">
-              <div class="panel-card showcase-card">
+              <div class="showcase-card">
                 <div class="showcase-media">
                   <button type="button" class="media-btn lightbox-trigger" data-lightbox-src="./images/ui-vinyl-player.jpg" data-lightbox-caption-key="lb_vinyl_player">
                     <img src="./images/ui-vinyl-player.jpg" alt="PureStream Lemezjátszó élő nézet" width="1280" height="752" loading="lazy">
@@ -152,17 +163,17 @@
                   <span class="theme-id">vinyl-lounge</span>
                   <h3 data-i18n="sc_vinyl_title">Lemezjátszó (Vinyl Player)</h3>
                   <p data-i18n="sc_vinyl_desc">Felülnézeti diófa asztal forgó bakelittel, valódi album A/B oldal-követéssel és félidős 3D lemezfordítással. A hangszedőkar kizárólag a barázdált sávon halad, az előadó további lemezei alatta fekszenek, mellettük elcsúsztatott papírtok és kristály whiskys pohár.</p>
-                  <ul class="detail-list">
+                  <ol class="detail-list">
                     <li data-i18n="sc_vinyl_li1">Pontos barázdakövető hangszedőkar és félidős Side A → Side B átfordítás</li>
                     <li data-i18n="sc_vinyl_li2">Valós idejű dalszöveg-oldalsáv 1-gombos magyar fordítással</li>
                     <li data-i18n="sc_vinyl_li3">Automatikus előadói borító-stakk a játszott lemez alatt</li>
-                  </ul>
+                  </ol>
                 </div>
               </div>
             </div>
 
             <div role="tabpanel" id="panel-cassette" aria-labelledby="tab-cassette" hidden="until-found">
-              <div class="panel-card showcase-card">
+              <div class="showcase-card">
                 <div class="showcase-media">
                   <button type="button" class="media-btn lightbox-trigger" data-lightbox-src="./images/cassette-deck.jpg" data-lightbox-caption-key="lb_cassette">
                     <img src="./images/cassette-deck.jpg" alt="Technics RS-263AU ihletésű kazettás magnó téma" width="1440" height="860" loading="lazy">
@@ -171,18 +182,18 @@
                 <div class="showcase-info">
                   <span class="theme-id">retro-tube</span>
                   <h3 data-i18n="sc_cassette_title">Kazettás magnó (Technics RS-263AU)</h3>
-                  <p data-i18n="sc_cassette_desc">Az 1970-es évek ikonikus szálcsiszolt alumínium kazettás deckjének fotórealisztikus megvalósítása. A plexifedél alatt valódi, sebességarányosan forgó orsók, dupla borostyán VU-méter, 3 számjegyű számláló és kattintható zongorabillentyűk.</p>
-                  <ul class="detail-list">
+                  <p data-i18n="sc_cassette_desc">Az 1970-es évek szálcsiszolt alumínium kazettás deckjének fotórealisztikus megvalósítása. A plexifedél alatt sebességarányosan forgó orsók, dupla borostyán VU-méter, 3 számjegyű számláló és kattintható zongorabillentyűk.</p>
+                  <ol class="detail-list">
                     <li data-i18n="sc_cassette_li1">Finom patina, karcok és tükröződő szálcsiszolt fémfelület</li>
                     <li data-i18n="sc_cassette_li2">WCAG AA ≥ 4.53:1 kontrasztú világos gombok és aktív LED jelzők</li>
                     <li data-i18n="sc_cassette_li3">Interaktív mechanikus lejátszás- és szünetvezérlés</li>
-                  </ul>
+                  </ol>
                 </div>
               </div>
             </div>
 
             <div role="tabpanel" id="panel-r2r" aria-labelledby="tab-r2r" hidden="until-found">
-              <div class="panel-card showcase-card">
+              <div class="showcase-card">
                 <div class="showcase-media">
                   <button type="button" class="media-btn lightbox-trigger" data-lightbox-src="./images/r2r-deck.jpg" data-lightbox-caption-key="lb_r2r">
                     <img src="./images/r2r-deck.jpg" alt="Revox B77 ihletésű szalagos magnó téma" width="1440" height="860" loading="lazy">
@@ -191,18 +202,18 @@
                 <div class="showcase-info">
                   <span class="theme-id">mcintosh-vu</span>
                   <h3 data-i18n="sc_r2r_title">Szalagos magnó (Reel to Reel)</h3>
-                  <p data-i18n="sc_r2r_desc">A legendás Revox B77 hangulatát idéző stúdiómagnó forgó kék 10,5"-os NAB orsókkal. A két tekercs szalagátmérője a dal előrehaladásával folyamatosan változik, miközben a kettős analóg VU-méter valós sztereó jelet követ.</p>
-                  <ul class="detail-list">
+                  <p data-i18n="sc_r2r_desc">A Revox B77 hangulatát idéző stúdiómagnó forgó kék 10,5"-os NAB orsókkal. A két tekercs szalagátmérője a dal előrehaladásával folyamatosan változik, miközben a kettős analóg VU-méter valós sztereó jelet követ.</p>
+                  <ol class="detail-list">
                     <li data-i18n="sc_r2r_li1">Dinamikusan fogyó és telő szalagtekercsek a dal hossza alapján</li>
                     <li data-i18n="sc_r2r_li2">Beépített 4 számjegyű szalagszámláló és dupla analóg tű</li>
                     <li data-i18n="sc_r2r_li3">Natív mintavételű FIFO jelből vezérelt, nulla resampling VU</li>
-                  </ul>
+                  </ol>
                 </div>
               </div>
             </div>
 
             <div role="tabpanel" id="panel-streamer" aria-labelledby="tab-streamer" hidden="until-found">
-              <div class="panel-card showcase-card">
+              <div class="showcase-card">
                 <div class="showcase-media">
                   <button type="button" class="media-btn lightbox-trigger" data-lightbox-src="./images/scandi-streamer.jpg" data-lightbox-caption-key="lb_streamer">
                     <img src="./images/scandi-streamer.jpg" alt="Eversolo DMP-A6 Gen 2 stílusú Streamer téma" width="1440" height="860" loading="lazy">
@@ -211,18 +222,18 @@
                 <div class="showcase-info">
                   <span class="theme-id">scandi-editorial</span>
                   <h3 data-i18n="sc_streamer_title">Streamer (Modern Hi-Fi OLED)</h3>
-                  <p data-i18n="sc_streamer_desc">Minimalista, Eversolo DMP-A6 Gen 2 ihletésű alumínium hálózati lejátszó előlapi kijelzővel. A képernyő közvetlenül a készülék előlapján jeleníti meg a borítót, a dal- és formátuminformációt, valamint a valós idejű dB kivezérlésjelző sávokat.</p>
-                  <ul class="detail-list">
+                  <p data-i18n="sc_streamer_desc">Minimalista, Eversolo DMP-A6 Gen 2 ihletésű alumínium hálózati lejátszó előlapi kijelzővel. A képernyő közvetlenül az előlapon jeleníti meg a borítót, a dal- és formátuminformációt, valamint a valós idejű dB sávokat.</p>
+                  <ol class="detail-list">
                     <li data-i18n="sc_streamer_li1">Letisztult előlapi OLED kijelző borítóval és bitrátával</li>
                     <li data-i18n="sc_streamer_li2">Valós bal/jobb sztereó dB sávos jelszintmérés</li>
                     <li data-i18n="sc_streamer_li3">Interaktív forgatható hangerő- és vezérlőgomb</li>
-                  </ul>
+                  </ol>
                 </div>
               </div>
             </div>
 
             <div role="tabpanel" id="panel-radio" aria-labelledby="tab-radio" hidden="until-found">
-              <div class="panel-card showcase-card">
+              <div class="showcase-card">
                 <div class="showcase-media">
                   <button type="button" class="media-btn lightbox-trigger" data-lightbox-src="./images/vintage-radio.jpg" data-lightbox-caption-key="lb_radio">
                     <img src="./images/vintage-radio.jpg" alt="1950-es évekbeli vintage csöves webrádió téma" width="1440" height="860" loading="lazy">
@@ -231,18 +242,18 @@
                 <div class="showcase-info">
                   <span class="theme-id">web-radio</span>
                   <h3 data-i18n="sc_radio_title">Egységes Vintage Csöves Webrádió</h3>
-                  <p data-i18n="sc_radio_desc">Bármelyik téma is aktív, webrádióra váltva azonnal egy 1950-es évekbeli európai diófa és sárgaréz csöves rádió jelenik meg. Meleg skálavilágítás, valós sztereó jelet követő zöld EM84 varázsszem és csúszó FM mutató.</p>
-                  <ul class="detail-list">
+                  <p data-i18n="sc_radio_desc">Bármelyik téma is aktív, webrádióra váltva egy 1950-es évekbeli európai diófa és sárgaréz csöves rádió jelenik meg. Meleg skálavilágítás, valós sztereó jelet követő zöld EM84 varázsszem és csúszó FM mutató.</p>
+                  <ol class="detail-list">
                     <li data-i18n="sc_radio_li1">Élő zöld EM84 Magic Eye varázsszem valós sztereó modulációval</li>
                     <li data-i18n="sc_radio_li2">88.4–107.6 MHz között simán csúszó narancs-piros FM mutató</li>
                     <li data-i18n="sc_radio_li3">Interaktív forgatógombok: Lejátszás/Szünet és adóválasztó</li>
-                  </ul>
+                  </ol>
                 </div>
               </div>
             </div>
 
             <div role="tabpanel" id="panel-album" aria-labelledby="tab-album" hidden="until-found">
-              <div class="panel-card showcase-card">
+              <div class="showcase-card">
                 <div class="showcase-media">
                   <button type="button" class="media-btn lightbox-trigger" data-lightbox-src="./images/ui-album-detail.jpg" data-lightbox-caption-key="lb_album">
                     <img src="./images/ui-album-detail.jpg" alt="PureStream album és dalszöveg nézet" width="1280" height="752" loading="lazy">
@@ -252,11 +263,11 @@
                   <span class="theme-id">library-ui</span>
                   <h3 data-i18n="sc_album_title">Album nézet, Könyvtár &amp; Booklet</h3>
                   <p data-i18n="sc_album_desc">Átlátható album- és előadónézet csak album_artist rendezéssel, Apple-stílusú A–Z gyorsugrással és többlemezes albumok automatikus egyesítésével. A lejátszási sor végén is megőrzi a legutóbbi dalt Vissza az albumhoz gombbal.</p>
-                  <ul class="detail-list">
+                  <ol class="detail-list">
                     <li data-i18n="sc_album_li1">Aktív dal kiemelése animált EQ-jelzővel a dallistában</li>
                     <li data-i18n="sc_album_li2">Borítócsere bookletből, online kereséssel vagy saját feltöltéssel</li>
                     <li data-i18n="sc_album_li3">Félreazonosított előadók és albumok Wikipedia-alapú javítása</li>
-                  </ul>
+                  </ol>
                 </div>
               </div>
             </div>
@@ -265,74 +276,61 @@
       </div>
     </section>
 
-    <!-- Core Features -->
-    <section class="section section-alt" id="features">
+    <!-- 02 Features — Asymmetric Editorial Index (no icon boxes) -->
+    <section class="section" id="features">
       <div class="container">
-        <div class="section-head">
-          <p class="section-kicker" data-i18n="features_kicker">FUNKCIÓLISTA</p>
-          <h2 data-i18n="features_title">Minden, amire egy komoly otthoni streamernek szüksége van</h2>
-          <p class="section-desc" data-i18n="features_desc">Kompromisszummentes digitális jelút a mindennapi kényelemmel ötvözve — külső felhő és előfizetés nélkül.</p>
-        </div>
+        <div class="editorial-split">
+          <div class="sticky-head">
+            <p class="sec-meta"><span class="sec-index">02</span><span data-i18n="features_kicker">FUNKCIÓLISTA</span></p>
+            <h2 data-i18n="features_title">Minden, amire egy otthoni streamernek szüksége van</h2>
+            <p class="section-desc" data-i18n="features_desc">Közvetlen digitális jelút és gyors mindennapi kezelhetőség — külső felhőfiók és előfizetés nélkül.</p>
+          </div>
 
-        <div class="features-grid">
-          <article class="feature-card">
-            <div class="feature-icon icon-emerald" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l3-7 4 14 3-7h4"/></svg>
-            </div>
-            <h3 data-i18n="f1_title">Bit-Perfect &amp; Pure mód</h3>
-            <p data-i18n="f1_desc">Közvetlen MPD 0.24 → ALSA hw: útvonal, 16 MB audio puffer, 128 MB RAM input_cache és 1,0 s ALSA puffer a 24-bit/96–192 kHz XRUN-mentes lejátszásért. Egyetlen koppintással aktiválható Pure Silent Daemon.</p>
-          </article>
-
-          <article class="feature-card">
-            <div class="feature-icon icon-blue" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
-            </div>
-            <h3 data-i18n="f2_title">64-bit CamillaDSP &amp; Esti Loudness</h3>
-            <p data-i18n="f2_desc">Opcionális .wav FIR szobakorrekció (REW, Acourate, AutoEQ), 10 sávos parametrikus EQ élő SVG görbével és ISO 226 Esti Loudness (-4.5 dB anti-clipping headroom). Hiba esetén azonnali rollback direkt ALSA-ra.</p>
-          </article>
-
-          <article class="feature-card">
-            <div class="feature-icon icon-gold" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
-            </div>
-            <h3 data-i18n="f3_title">Intelligens Könyvtár &amp; Metaadatok</h3>
-            <p data-i18n="f3_desc">SMB/CIFS és NFS NAS támogatás, album_artist alapú előadólista, pontos A–Z sáv, CD1/CD2 egyesítés, automata borítókeresés, borítócsere bookletből és Identify (Wikipedia) javítás SQLite cache-sel.</p>
-          </article>
-
-          <article class="feature-card">
-            <div class="feature-icon icon-amber" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/></svg>
-            </div>
-            <h3 data-i18n="f4_title">Szinkronizált dalszöveg + fordítás</h3>
-            <p data-i18n="f4_desc">LRCLIB időbélyeges dalszövegek remastered kiadásoknál is, 1-gombos magyar fordítással, amely megőrzi az összes [mm:ss.xx] időbélyeget. Teljes képernyős Zen mód, digitális PDF Booklet és Extra scan nézegető.</p>
-          </article>
-
-          <article class="feature-card">
-            <div class="feature-icon icon-emerald" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Zm0 4v6l4 2"/></svg>
-            </div>
-            <h3 data-i18n="f5_title">Webrádió, Playlistek &amp; Ébresztés</h3>
-            <p data-i18n="f5_desc">Radio Browser magyar/nemzetközi és FLAC adókereső, EBU R128 / ReplayGain 2.0 kizárólag playlisteknél (albumoknál bit-perfect), szerkeszthető gépelős album-ébresztő 1000+ lemezhez és Sleep időzítő.</p>
-          </article>
-
-          <article class="feature-card">
-            <div class="feature-icon icon-blue" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76Z"/></svg>
-            </div>
-            <h3 data-i18n="f6_title">FLAC + CUE daraboló &amp; AirPlay</h3>
-            <p data-i18n="f6_desc">Villámgyors os.scandir keresés élő WebSocket-haladással, UTF-16 BOM .cue támogatás, ffmpeg -ss vágás, flac -t egészség-ellenőrzés, 1-gombos JSON Backup/Restore, shairport-sync AirPlay 1/2 és UcPi felügyelet.</p>
-          </article>
+          <ol class="feature-ledger">
+            <li class="feature-row">
+              <span class="feature-num">01</span>
+              <h3 data-i18n="f1_title">Bit-Perfect &amp; Pure mód</h3>
+              <p data-i18n="f1_desc">Közvetlen MPD 0.24 → ALSA hw: útvonal, 16 MB audio puffer, 128 MB RAM input_cache és 1,0 s ALSA puffer a 24-bit/96–192 kHz XRUN-mentes lejátszásért. Egyetlen koppintással aktiválható Pure Silent Daemon.</p>
+            </li>
+            <li class="feature-row">
+              <span class="feature-num">02</span>
+              <h3 data-i18n="f2_title">64-bit CamillaDSP &amp; Esti Loudness</h3>
+              <p data-i18n="f2_desc">Opcionális .wav FIR szobakorrekció (REW, Acourate, AutoEQ), 10 sávos parametrikus EQ élő SVG görbével és ISO 226 Esti Loudness (-4.5 dB anti-clipping headroom). Hiba esetén azonnali rollback direkt ALSA-ra.</p>
+            </li>
+            <li class="feature-row">
+              <span class="feature-num">03</span>
+              <h3 data-i18n="f3_title">Intelligens Könyvtár &amp; Metaadatok</h3>
+              <p data-i18n="f3_desc">SMB/CIFS és NFS NAS támogatás, album_artist alapú előadólista, pontos A–Z sáv, CD1/CD2 egyesítés, automata borítókeresés, borítócsere bookletből és Identify (Wikipedia) javítás SQLite cache-sel.</p>
+            </li>
+            <li class="feature-row">
+              <span class="feature-num">04</span>
+              <h3 data-i18n="f4_title">Szinkronizált dalszöveg + fordítás</h3>
+              <p data-i18n="f4_desc">LRCLIB időbélyeges dalszövegek remastered kiadásoknál is, 1-gombos magyar fordítással, amely megőrzi az összes [mm:ss.xx] időbélyeget. Teljes képernyős Zen mód, digitális PDF Booklet és Extra scan nézegető.</p>
+            </li>
+            <li class="feature-row">
+              <span class="feature-num">05</span>
+              <h3 data-i18n="f5_title">Webrádió, Playlistek &amp; Ébresztés</h3>
+              <p data-i18n="f5_desc">Radio Browser magyar/nemzetközi és FLAC adókereső, EBU R128 / ReplayGain 2.0 kizárólag playlisteknél (albumoknál bit-perfect), szerkeszthető gépelős album-ébresztő 1000+ lemezhez és Sleep időzítő.</p>
+            </li>
+            <li class="feature-row">
+              <span class="feature-num">06</span>
+              <h3 data-i18n="f6_title">FLAC + CUE daraboló &amp; AirPlay</h3>
+              <p data-i18n="f6_desc">Gyors os.scandir keresés élő WebSocket-haladással, UTF-16 BOM .cue támogatás, ffmpeg -ss vágás, flac -t egészség-ellenőrzés, 1-gombos JSON Backup/Restore, shairport-sync AirPlay 1/2 és UcPi felügyelet.</p>
+            </li>
+          </ol>
         </div>
       </div>
     </section>
 
-    <!-- Signal Path -->
-    <section class="section" id="signal-path">
+    <!-- 03 Signal Path — Warm Stone Band with White Schematic Plate -->
+    <section class="section section-alt" id="signal-path">
       <div class="container">
-        <div class="section-head">
-          <p class="section-kicker" data-i18n="signal_kicker">KETTŐS JELÚT</p>
-          <h2 data-i18n="signal_title">Teljesen átlátható digitális lánc</h2>
-          <p class="section-desc" data-i18n="signal_desc">Válts a Pure Direct, a Pure Silent Daemon és a 64-bites CamillaDSP ág között — a LED állapotjelzők és a Roon-stílusú Jelút inspektor mindig pontosan mutatják az aktív feldolgozást.</p>
+        <div class="section-head-split">
+          <div class="section-head-main">
+            <p class="sec-meta"><span class="sec-index">03</span><span data-i18n="signal_kicker">KETTŐS JELÚT</span></p>
+            <h2 data-i18n="signal_title">Átlátható digitális jelút</h2>
+          </div>
+          <p class="section-desc" data-i18n="signal_desc">Válts a Pure Direct, a Pure Silent Daemon és a 64-bites CamillaDSP ág között — az állapotjelzők mindig pontosan mutatják az aktív feldolgozást.</p>
         </div>
 
         <div class="tabs" data-tabs-group="signal">
@@ -353,7 +351,7 @@
 
           <div class="panels-stack">
             <div role="tabpanel" id="sig-panel-direct" aria-labelledby="sig-tab-direct">
-              <div class="panel-card signal-card">
+              <div class="signal-plate">
                 <div class="signal-chain" aria-label="Pure Direct jelút">
                   <div class="chain-node">
                     <span class="node-step">01</span>
@@ -384,7 +382,7 @@
             </div>
 
             <div role="tabpanel" id="sig-panel-silent" aria-labelledby="sig-tab-silent" hidden="until-found">
-              <div class="panel-card signal-card">
+              <div class="signal-plate">
                 <div class="signal-chain" aria-label="Pure Silent Daemon jelút">
                   <div class="chain-node">
                     <span class="node-step">01</span>
@@ -415,7 +413,7 @@
             </div>
 
             <div role="tabpanel" id="sig-panel-dsp" aria-labelledby="sig-tab-dsp" hidden="until-found">
-              <div class="panel-card signal-card">
+              <div class="signal-plate">
                 <div class="signal-chain" aria-label="CamillaDSP jelút">
                   <div class="chain-node">
                     <span class="node-step">01</span>
@@ -449,22 +447,24 @@
       </div>
     </section>
 
-    <!-- Hardware & Specs -->
-    <section class="section section-alt" id="hardware">
+    <!-- 04 Hardware & Reference Build -->
+    <section class="section" id="hardware">
       <div class="container">
-        <div class="section-head">
-          <p class="section-kicker" data-i18n="hw_kicker">HARDVERTÁMOGATÁS</p>
-          <h2 data-i18n="hw_title">17 választható DAC HAT, USB és beépített Pi kimenet</h2>
-          <p class="section-desc" data-i18n="hw_desc">A Beállítások menüből kiválasztható profil biztonságosan frissíti a config.txt, MPD, Shairport és CamillaDSP beállításokat — dtoverlay váltásnál egykattintásos újraindítással.</p>
+        <div class="section-head-split">
+          <div class="section-head-main">
+            <p class="sec-meta"><span class="sec-index">04</span><span data-i18n="hw_kicker">HARDVERTÁMOGATÁS</span></p>
+            <h2 data-i18n="hw_title">17 választható DAC HAT, USB és beépített Pi kimenet</h2>
+          </div>
+          <p class="section-desc" data-i18n="hw_desc">A Beállítások menüből választott profil biztonságosan frissíti a config.txt, MPD, Shairport és CamillaDSP beállításokat — dtoverlay váltásnál egykattintásos újraindítással.</p>
         </div>
 
-        <!-- Reference Audiophile Build -->
+        <!-- Reference Audiophile Build — Pure White Studio Plates -->
         <div class="ref-build" id="reference-build">
           <div class="ref-intro">
             <div class="ref-intro-copy">
-              <p class="section-kicker" data-i18n="ref_kicker">REFERENCIA RENDSZER • IAN CANADA</p>
+              <p class="sec-meta" data-i18n="ref_kicker">REFERENCIA RENDSZER • IAN CANADA</p>
               <h3 data-i18n="ref_title">Miért érdemes DAC / Digi HAT-tel kiépíteni a Raspberry Pi-t?</h3>
-              <p data-i18n="ref_intro">Habár a Raspberry Pi önmagában is remek, zajmentes és alacsony fogyasztású digitális alap, a beépített 3.5 mm-es hangkimenet nem audiofil célra készült. A legtöbbet egy dedikált I2S DAC vagy re-clockolt digitális transzport HAT-tel lehet kihozni belőle — csúcskategóriás megoldásként pedig az Ian Canada moduláris rendszere az egyik legjobb választás.</p>
+              <p data-i18n="ref_intro">Habár a Raspberry Pi önmagában is zajmentes és alacsony fogyasztású digitális alap, a beépített 3.5 mm-es hangkimenet nem audiofil célra készült. A legtöbbet egy dedikált I2S DAC vagy re-clockolt digitális transzport HAT-tel lehet kihozni belőle — csúcskategóriás megoldásként az Ian Canada moduláris rendszere az egyik legjobb választás.</p>
             </div>
             <div class="ref-intro-pill">
               <strong>Pi 3B + UcPi + TransportPi Digi</strong>
@@ -554,12 +554,12 @@
 
           <div class="enclosure-banner">
             <a class="enclosure-banner-thumb" href="./enclosure.html" aria-label="Art Deco 3D készülékház">
-              <img src="./images/enclosure-real.jpg" alt="Elkészült PureStream Art Deco 3D készülékház" width="112" height="104" loading="lazy">
+              <img src="./images/enclosure-real.jpg" alt="Elkészült PureStream Art Deco 3D készülékház" width="180" height="180" loading="lazy">
             </a>
             <div class="enclosure-banner-copy">
-              <p class="section-kicker" data-i18n="enc_banner_kicker">3D NYOMTATOTT KÉSZÜLÉKHÁZ</p>
+              <p class="sec-meta" data-i18n="enc_banner_kicker">3D NYOMTATOTT KÉSZÜLÉKHÁZ</p>
               <h3 data-i18n="enc_banner_title">Saját tervezésű Art Deco stílusú ház &amp; 3MF fájlok</h3>
-              <p data-i18n="enc_banner_desc">A teljes UcPi + Raspberry Pi 3B + TransportPi Digi torony egyedi, geometrikus Art Deco lamellákkal tervezett, passzív hűtésű 3D nyomtatott készülékházban kap helyet.</p>
+              <p data-i18n="enc_banner_desc">A teljes UcPi + Raspberry Pi 3B + TransportPi Digi torony egyedi, süllyesztett analóg órával, bordázott pezsgőszínű vízesés-lamellákkal és passzív hűtéssel tervezett 3D nyomtatott Art Deco házban kap helyet.</p>
             </div>
             <a class="btn btn-primary" href="./enclosure.html" data-i18n="enc_banner_btn">3D Ház &amp; 3MF letöltés →</a>
           </div>
@@ -574,74 +574,134 @@
           <button type="button" class="tab-btn hw-filter-btn" role="tab" aria-selected="false" data-hw-filter="builtin" tabindex="-1" data-i18n="hw_builtin">Beépített Pi (2)</button>
         </div>
 
-        <div class="hw-grid" id="hw-grid">
-          <div class="hw-item" data-category="hat">
-            <div class="hw-item-top"><strong>Ian Canada TransportPi Digi / Allo DigiOne</strong><span class="badge badge-gold">Default</span></div>
-            <div class="hw-meta"><code>allo-digione</code> • <span>S24LE</span> • <span class="hw-bp">Bit-Perfect</span></div>
+        <div class="hw-table-wrap">
+          <div class="hw-table-head" aria-hidden="true">
+            <span data-i18n="hw_col_profile">Profil</span>
+            <span data-i18n="hw_col_overlay">Overlay / Kártya</span>
+            <span data-i18n="hw_col_format">Formátum</span>
+            <span data-i18n="hw_col_path">Jelút</span>
+            <span data-i18n="hw_col_type">Típus</span>
           </div>
-          <div class="hw-item" data-category="hat">
-            <div class="hw-item-top"><strong>Allo Boss DAC</strong><span class="badge">I2S DAC</span></div>
-            <div class="hw-meta"><code>allo-boss-dac-pcm512x-audio</code> • <span>S32LE</span> • <span class="hw-bp">Bit-Perfect</span></div>
-          </div>
-          <div class="hw-item" data-category="hat">
-            <div class="hw-item-top"><strong>Allo Boss2 DAC</strong><span class="badge">I2S DAC</span></div>
-            <div class="hw-meta"><code>allo-boss2-dac-audio</code> • <span>S32LE</span> • <span class="hw-bp">Bit-Perfect</span></div>
-          </div>
-          <div class="hw-item" data-category="hat">
-            <div class="hw-item-top"><strong>Allo Piano DAC</strong><span class="badge">I2S DAC</span></div>
-            <div class="hw-meta"><code>allo-piano-dac-pcm512x-audio</code> • <span>S32LE</span> • <span class="hw-bp">Bit-Perfect</span></div>
-          </div>
-          <div class="hw-item" data-category="hat">
-            <div class="hw-item-top"><strong>Allo Katana DAC</strong><span class="badge">I2S DAC</span></div>
-            <div class="hw-meta"><code>allo-katana-dac-audio</code> • <span>S32LE</span> • <span class="hw-bp">Bit-Perfect</span></div>
-          </div>
-          <div class="hw-item" data-category="hat">
-            <div class="hw-item-top"><strong>HiFiBerry DAC / Zero / Generic I2S</strong><span class="badge">PCM5102A</span></div>
-            <div class="hw-meta"><code>hifiberry-dac</code> • <span>S32LE</span> • <span class="hw-bp">Bit-Perfect</span></div>
-          </div>
-          <div class="hw-item" data-category="hat">
-            <div class="hw-item-top"><strong>HiFiBerry DAC+ / DAC+ Pro / Amp2</strong><span class="badge">I2S DAC</span></div>
-            <div class="hw-meta"><code>hifiberry-dacplus</code> • <span>S32LE</span> • <span class="hw-bp">Bit-Perfect</span></div>
-          </div>
-          <div class="hw-item" data-category="hat">
-            <div class="hw-item-top"><strong>HiFiBerry DAC2 HD</strong><span class="badge">I2S DAC</span></div>
-            <div class="hw-meta"><code>hifiberry-dacplushd</code> • <span>S32LE</span> • <span class="hw-bp">Bit-Perfect</span></div>
-          </div>
-          <div class="hw-item" data-category="hat">
-            <div class="hw-item-top"><strong>HiFiBerry Digi / Digi+</strong><span class="badge">S/PDIF</span></div>
-            <div class="hw-meta"><code>hifiberry-digi</code> • <span>S24LE</span> • <span class="hw-bp">Bit-Perfect</span></div>
-          </div>
-          <div class="hw-item" data-category="hat">
-            <div class="hw-item-top"><strong>HiFiBerry Digi+ Pro / Digi2 Pro</strong><span class="badge">S/PDIF</span></div>
-            <div class="hw-meta"><code>hifiberry-digi-pro</code> • <span>S24LE</span> • <span class="hw-bp">Bit-Perfect</span></div>
-          </div>
-          <div class="hw-item" data-category="hat">
-            <div class="hw-item-top"><strong>IQaudio DAC+ / DAC Pro / DigiAMP+</strong><span class="badge">I2S DAC</span></div>
-            <div class="hw-meta"><code>iqaudio-dacplus</code> • <span>S32LE</span> • <span class="hw-bp">Bit-Perfect</span></div>
-          </div>
-          <div class="hw-item" data-category="hat">
-            <div class="hw-item-top"><strong>JustBoom DAC / Amp HAT</strong><span class="badge">I2S DAC</span></div>
-            <div class="hw-meta"><code>justboom-dac</code> • <span>S32LE</span> • <span class="hw-bp">Bit-Perfect</span></div>
-          </div>
-          <div class="hw-item" data-category="hat">
-            <div class="hw-item-top"><strong>JustBoom Digi HAT</strong><span class="badge">S/PDIF</span></div>
-            <div class="hw-meta"><code>justboom-digi</code> • <span>S24LE</span> • <span class="hw-bp">Bit-Perfect</span></div>
-          </div>
-          <div class="hw-item" data-category="hat">
-            <div class="hw-item-top"><strong>Audiophonics I-Sabre ES9028/ES9038Q2M</strong><span class="badge">ESS</span></div>
-            <div class="hw-meta"><code>i-sabre-q2m</code> • <span>S32LE</span> • <span class="hw-bp">Bit-Perfect</span></div>
-          </div>
-          <div class="hw-item" data-category="usb">
-            <div class="hw-item-top"><strong>USB DAC (Külső USB-s DAC)</strong><span class="badge badge-blue">Auto</span></div>
-            <div class="hw-meta"><code>usb-dac</code> • <span>S32LE</span> • <span class="hw-bp">Bit-Perfect</span></div>
-          </div>
-          <div class="hw-item" data-category="builtin">
-            <div class="hw-item-top"><strong>Raspberry Pi 3.5 mm jack (Headphones)</strong><span class="badge">Built-in</span></div>
-            <div class="hw-meta"><code>Headphones</code> • <span>S16LE</span> • <span>dtparam=audio=on</span></div>
-          </div>
-          <div class="hw-item" data-category="builtin">
-            <div class="hw-item-top"><strong>Raspberry Pi HDMI audio</strong><span class="badge">Built-in</span></div>
-            <div class="hw-meta"><code>vc4hdmi</code> • <span>S16LE</span> • <span>dtparam=audio=on</span></div>
+          <div class="hw-grid" id="hw-grid">
+            <div class="hw-item" data-category="hat">
+              <div class="hw-col-name"><strong>Ian Canada TransportPi Digi / Allo DigiOne</strong></div>
+              <div class="hw-col-overlay"><code>allo-digione</code></div>
+              <div class="hw-col-fmt">S24LE</div>
+              <div class="hw-col-path hw-bp">Bit-Perfect</div>
+              <div><span class="badge badge-gold">Default</span></div>
+            </div>
+            <div class="hw-item" data-category="hat">
+              <div class="hw-col-name"><strong>Allo Boss DAC</strong></div>
+              <div class="hw-col-overlay"><code>allo-boss-dac-pcm512x-audio</code></div>
+              <div class="hw-col-fmt">S32LE</div>
+              <div class="hw-col-path hw-bp">Bit-Perfect</div>
+              <div><span class="badge">I2S DAC</span></div>
+            </div>
+            <div class="hw-item" data-category="hat">
+              <div class="hw-col-name"><strong>Allo Boss2 DAC</strong></div>
+              <div class="hw-col-overlay"><code>allo-boss2-dac-audio</code></div>
+              <div class="hw-col-fmt">S32LE</div>
+              <div class="hw-col-path hw-bp">Bit-Perfect</div>
+              <div><span class="badge">I2S DAC</span></div>
+            </div>
+            <div class="hw-item" data-category="hat">
+              <div class="hw-col-name"><strong>Allo Piano DAC</strong></div>
+              <div class="hw-col-overlay"><code>allo-piano-dac-pcm512x-audio</code></div>
+              <div class="hw-col-fmt">S32LE</div>
+              <div class="hw-col-path hw-bp">Bit-Perfect</div>
+              <div><span class="badge">I2S DAC</span></div>
+            </div>
+            <div class="hw-item" data-category="hat">
+              <div class="hw-col-name"><strong>Allo Katana DAC</strong></div>
+              <div class="hw-col-overlay"><code>allo-katana-dac-audio</code></div>
+              <div class="hw-col-fmt">S32LE</div>
+              <div class="hw-col-path hw-bp">Bit-Perfect</div>
+              <div><span class="badge">I2S DAC</span></div>
+            </div>
+            <div class="hw-item" data-category="hat">
+              <div class="hw-col-name"><strong>HiFiBerry DAC / Zero / Generic I2S</strong></div>
+              <div class="hw-col-overlay"><code>hifiberry-dac</code></div>
+              <div class="hw-col-fmt">S32LE</div>
+              <div class="hw-col-path hw-bp">Bit-Perfect</div>
+              <div><span class="badge">PCM5102A</span></div>
+            </div>
+            <div class="hw-item" data-category="hat">
+              <div class="hw-col-name"><strong>HiFiBerry DAC+ / DAC+ Pro / Amp2</strong></div>
+              <div class="hw-col-overlay"><code>hifiberry-dacplus</code></div>
+              <div class="hw-col-fmt">S32LE</div>
+              <div class="hw-col-path hw-bp">Bit-Perfect</div>
+              <div><span class="badge">I2S DAC</span></div>
+            </div>
+            <div class="hw-item" data-category="hat">
+              <div class="hw-col-name"><strong>HiFiBerry DAC2 HD</strong></div>
+              <div class="hw-col-overlay"><code>hifiberry-dacplushd</code></div>
+              <div class="hw-col-fmt">S32LE</div>
+              <div class="hw-col-path hw-bp">Bit-Perfect</div>
+              <div><span class="badge">I2S DAC</span></div>
+            </div>
+            <div class="hw-item" data-category="hat">
+              <div class="hw-col-name"><strong>HiFiBerry Digi / Digi+</strong></div>
+              <div class="hw-col-overlay"><code>hifiberry-digi</code></div>
+              <div class="hw-col-fmt">S24LE</div>
+              <div class="hw-col-path hw-bp">Bit-Perfect</div>
+              <div><span class="badge">S/PDIF</span></div>
+            </div>
+            <div class="hw-item" data-category="hat">
+              <div class="hw-col-name"><strong>HiFiBerry Digi+ Pro / Digi2 Pro</strong></div>
+              <div class="hw-col-overlay"><code>hifiberry-digi-pro</code></div>
+              <div class="hw-col-fmt">S24LE</div>
+              <div class="hw-col-path hw-bp">Bit-Perfect</div>
+              <div><span class="badge">S/PDIF</span></div>
+            </div>
+            <div class="hw-item" data-category="hat">
+              <div class="hw-col-name"><strong>IQaudio DAC+ / DAC Pro / DigiAMP+</strong></div>
+              <div class="hw-col-overlay"><code>iqaudio-dacplus</code></div>
+              <div class="hw-col-fmt">S32LE</div>
+              <div class="hw-col-path hw-bp">Bit-Perfect</div>
+              <div><span class="badge">I2S DAC</span></div>
+            </div>
+            <div class="hw-item" data-category="hat">
+              <div class="hw-col-name"><strong>JustBoom DAC / Amp HAT</strong></div>
+              <div class="hw-col-overlay"><code>justboom-dac</code></div>
+              <div class="hw-col-fmt">S32LE</div>
+              <div class="hw-col-path hw-bp">Bit-Perfect</div>
+              <div><span class="badge">I2S DAC</span></div>
+            </div>
+            <div class="hw-item" data-category="hat">
+              <div class="hw-col-name"><strong>JustBoom Digi HAT</strong></div>
+              <div class="hw-col-overlay"><code>justboom-digi</code></div>
+              <div class="hw-col-fmt">S24LE</div>
+              <div class="hw-col-path hw-bp">Bit-Perfect</div>
+              <div><span class="badge">S/PDIF</span></div>
+            </div>
+            <div class="hw-item" data-category="hat">
+              <div class="hw-col-name"><strong>Audiophonics I-Sabre ES9028/ES9038Q2M</strong></div>
+              <div class="hw-col-overlay"><code>i-sabre-q2m</code></div>
+              <div class="hw-col-fmt">S32LE</div>
+              <div class="hw-col-path hw-bp">Bit-Perfect</div>
+              <div><span class="badge">ESS</span></div>
+            </div>
+            <div class="hw-item" data-category="usb">
+              <div class="hw-col-name"><strong>USB DAC (Külső USB-s DAC)</strong></div>
+              <div class="hw-col-overlay"><code>usb-dac</code></div>
+              <div class="hw-col-fmt">S32LE</div>
+              <div class="hw-col-path hw-bp">Bit-Perfect</div>
+              <div><span class="badge badge-blue">Auto</span></div>
+            </div>
+            <div class="hw-item" data-category="builtin">
+              <div class="hw-col-name"><strong>Raspberry Pi 3.5 mm jack (Headphones)</strong></div>
+              <div class="hw-col-overlay"><code>Headphones</code></div>
+              <div class="hw-col-fmt">S16LE</div>
+              <div class="hw-col-path hw-resample">Resample</div>
+              <div><span class="badge">Built-in</span></div>
+            </div>
+            <div class="hw-item" data-category="builtin">
+              <div class="hw-col-name"><strong>Raspberry Pi HDMI audio</strong></div>
+              <div class="hw-col-overlay"><code>vc4hdmi</code></div>
+              <div class="hw-col-fmt">S16LE</div>
+              <div class="hw-col-path hw-resample">Resample</div>
+              <div><span class="badge">Built-in</span></div>
+            </div>
           </div>
         </div>
 
@@ -671,71 +731,71 @@
       </div>
     </section>
 
-    <!-- Install -->
-    <section class="section" id="install">
+    <!-- 05 Install & Dual PDF Manuals -->
+    <section class="section section-alt" id="install">
       <div class="container">
-        <div class="section-head">
-          <p class="section-kicker" data-i18n="inst_kicker">GYORS INDÍTÁS</p>
-          <h2 data-i18n="inst_title">Telepítés percek alatt</h2>
-          <p class="section-desc" data-i18n="inst_desc">Próbáld ki helyben Mac-en vagy Linuxon demo módban, vagy telepítsd headless UTP-only Raspberry Pi OS Lite rendszerre.</p>
-        </div>
+        <div class="editorial-split">
+          <div class="sticky-head">
+            <p class="sec-meta"><span class="sec-index">05</span><span data-i18n="inst_kicker">GYORS INDÍTÁS</span></p>
+            <h2 data-i18n="inst_title">Telepítés percek alatt</h2>
+            <p class="section-desc" data-i18n="inst_desc">Próbáld ki helyben Mac-en vagy Linuxon demo módban, vagy telepítsd headless UTP-only Raspberry Pi OS Lite rendszerre.</p>
+          </div>
 
-        <div class="install-grid">
-          <article class="cmd-card">
-            <div class="cmd-head">
-              <div>
-                <span class="cmd-step">01</span>
-                <h3 data-i18n="inst_1_title">Mac / Linux Demo</h3>
+          <div class="install-stack">
+            <article class="cmd-card">
+              <div class="cmd-head">
+                <div class="cmd-head-left">
+                  <span class="cmd-step">01</span>
+                  <h3 data-i18n="inst_1_title">Mac / Linux Demo</h3>
+                </div>
+                <button type="button" class="copy-btn" data-copy-target="cmd-demo" data-i18n="copy_btn">Másolás</button>
               </div>
-              <button type="button" class="copy-btn" data-copy-target="cmd-demo" data-i18n="copy_btn">Másolás</button>
-            </div>
-            <pre><code id="cmd-demo">chmod +x start-demo.sh
+              <pre><code id="cmd-demo">chmod +x start-demo.sh
 ./start-demo.sh</code></pre>
-            <p class="cmd-note" data-i18n="inst_1_note">Elérés: http://localhost:8080 (saját mappával: --music-dir).</p>
-          </article>
+              <p class="cmd-note" data-i18n="inst_1_note">Elérés: http://localhost:8080 (saját mappával: --music-dir).</p>
+            </article>
 
-          <article class="cmd-card">
-            <div class="cmd-head">
-              <div>
-                <span class="cmd-step">02</span>
-                <h3 data-i18n="inst_2_title">Raspberry Pi teljes telepítés</h3>
+            <article class="cmd-card">
+              <div class="cmd-head">
+                <div class="cmd-head-left">
+                  <span class="cmd-step">02</span>
+                  <h3 data-i18n="inst_2_title">Raspberry Pi teljes telepítés</h3>
+                </div>
+                <button type="button" class="copy-btn" data-copy-target="cmd-pi" data-i18n="copy_btn">Másolás</button>
               </div>
-              <button type="button" class="copy-btn" data-copy-target="cmd-pi" data-i18n="copy_btn">Másolás</button>
-            </div>
-            <pre><code id="cmd-pi">rsync -avz --exclude '.venv' --exclude 'data' \
+              <pre><code id="cmd-pi">rsync -avz --exclude '.venv' --exclude 'data' \
   --exclude 'config.json' --exclude '__pycache__' \
   --exclude '.DS_Store' ./ pi@purestream.local:~/purestream/
 ssh pi@purestream.local "cd ~/purestream && sudo bash pi-setup/install.sh && sudo reboot"</code></pre>
-            <p class="cmd-note" data-i18n="inst_2_note">64-bit Raspberry Pi OS Lite (hostname: purestream, UTP Ethernet).</p>
-          </article>
+              <p class="cmd-note" data-i18n="inst_2_note">64-bit Raspberry Pi OS Lite (hostname: purestream, UTP Ethernet).</p>
+            </article>
 
-          <article class="cmd-card">
-            <div class="cmd-head">
-              <div>
-                <span class="cmd-step">03</span>
-                <h3 data-i18n="inst_3_title">Opcionális CamillaDSP 64-bit</h3>
+            <article class="cmd-card">
+              <div class="cmd-head">
+                <div class="cmd-head-left">
+                  <span class="cmd-step">03</span>
+                  <h3 data-i18n="inst_3_title">Opcionális CamillaDSP 64-bit</h3>
+                </div>
+                <button type="button" class="copy-btn" data-copy-target="cmd-dsp" data-i18n="copy_btn">Másolás</button>
               </div>
-              <button type="button" class="copy-btn" data-copy-target="cmd-dsp" data-i18n="copy_btn">Másolás</button>
-            </div>
-            <pre><code id="cmd-dsp">ssh -t pi@purestream.local \
+              <pre><code id="cmd-dsp">ssh -t pi@purestream.local \
   "sudo bash /opt/purestream/pi-setup/install-camilladsp.sh"</code></pre>
-            <p class="cmd-note" data-i18n="inst_3_note">Alapértelmezésben készenlétben marad — Pure Direct módban 100% érintetlen ALSA útvonal.</p>
-          </article>
+              <p class="cmd-note" data-i18n="inst_3_note">Alapértelmezésben készenlétben marad — Pure Direct módban 100% érintetlen ALSA útvonal.</p>
+            </article>
+          </div>
         </div>
 
         <div class="manual-banner">
           <div>
-            <p class="section-kicker" data-i18n="manual_kicker">DOKUMENTÁCIÓ</p>
+            <p class="sec-meta" data-i18n="manual_kicker">DOKUMENTÁCIÓ</p>
             <h3 data-i18n="manual_title">Illusztrált használati utasítás &amp; technikai leírás (HU / EN)</h3>
             <p data-i18n="manual_desc">8 oldalas A4-es PDF kézikönyv magyarul és angolul: élő képernyőképekkel, referencia Ian Canada hardverleírással, Art Deco 3D házzal, DSP és DAC HAT profilokkal, valamint hibaelhárítási útmutatóval.</p>
           </div>
           <div class="manual-actions">
             <a class="btn btn-primary" href="./PureStream-Manual-HU.pdf" target="_blank" rel="noopener">
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="14 2 14 8 20 8"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 18v-6m-3 3 3 3 3-3"/></svg>
               <span data-i18n="manual_btn_hu">PDF — Magyar (5.3 MB)</span>
             </a>
             <a class="btn btn-outline" href="./PureStream-Manual-EN.pdf" target="_blank" rel="noopener">
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="14 2 14 8 20 8"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 18v-6m-3 3 3 3 3-3"/></svg>
               <span data-i18n="manual_btn_en">PDF — English (5.2 MB)</span>
             </a>
           </div>
@@ -750,7 +810,7 @@ ssh pi@purestream.local "cd ~/purestream && sudo bash pi-setup/install.sh && sud
         <img src="./images/icon.svg" alt="" width="28" height="28">
         <div>
           <strong>PureStream</strong>
-          <p data-i18n="footer_tagline">Előfizetés-mentes, nyílt forrású szemléletű bit-perfect Hi-Fi streamer Raspberry Pi-re.</p>
+          <p data-i18n="footer_tagline">Előfizetés-mentes, bit-perfect Hi-Fi streamer Raspberry Pi-re.</p>
         </div>
       </div>
       <div class="footer-links">
