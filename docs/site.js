@@ -139,6 +139,9 @@
       ref_clk49_desc:
         'Ultra alacsony fáziszajú CMOS oszcillátor a 48 / 96 / 192 kHz mintavételi családhoz (< −100 dBc/Hz @ 10 Hz, 88 fs RMS 10 Hz–1 MHz).',
       ref_view_product: 'Audiophonics adatlap',
+      ref_spikes_title: '4× Hi-Fi izolációs tüske + alátét (UcPi-hez)',
+      ref_spikes_desc:
+        'Négy darab aranyozott rezgéscsillapító tüske alátétekkel az UcPi / Art Deco készülékház mechanikai elcsatolásához.',
       enc_banner_kicker: '3D NYOMTATOTT KÉSZÜLÉKHÁZ',
       enc_banner_title: 'Saját tervezésű Art Deco stílusú ház & 3MF fájlok',
       enc_banner_desc:
@@ -207,12 +210,15 @@
       stl_rins_name: 'Right Insert — Jobb oldali gravírozott betét',
       stl_rins_desc: 'Függőleges geometrikus Art Deco dombormintás betét a jobb előlapi oszlopba.',
       enc_acc_kicker: 'KIEGÉSZÍTŐ ALKATRÉSZEK (BOM)',
-      enc_acc_title: 'Szükséges óra, kapcsoló és hosszabbító kábelek',
+      enc_acc_title: 'Szükséges óra, tüskék, kapcsoló és kábelek',
       enc_acc_desc:
-        'A 3D nyomtatott elemek és az Ian Canada panelek mellé az alábbi öt kiegészítő kell a teljes elő- és hátlapi szereléshez.',
+        'A 3D nyomtatott elemek és az Ian Canada panelek mellé az alábbi hat kiegészítő kell a teljes elő-, alsó és hátlapi szereléshez.',
       acc_clock_name: 'Beépíthető mini analóg kvarcóra (foszforeszkáló számlap)',
       acc_clock_desc:
         'Kompakt, szögletes autós kvarcóra világító mutatókkal és számjegyekkel, amely pontosan a Front.3mf süllyesztett előlapi kivágásába illeszkedik.',
+      acc_spikes_name: '4× Hi-Fi izolációs tüske + alátét (UcPi-hez)',
+      acc_spikes_desc:
+        'Négy darab aranyozott rezgéscsillapító tüske és alátét az UcPi panel / készülékház mechanikai elcsatolásához és stabil felfekvéséhez.',
       acc_sd_name: 'MicroSD / TF rugalmas hosszabbító kábel',
       acc_sd_desc:
         'Kivezeti a Raspberry Pi belső microSD kártyahelyét a hátlapi nyílásba, így a kártya a ház szétszerelése nélkül elérhető.',
@@ -279,7 +285,7 @@
       manual_title: 'Illusztrált magyar használati utasítás & technikai leírás',
       manual_desc:
         '8 oldalas A4-es PDF kézikönyv képernyőképekkel, referencia Ian Canada hardverleírással, Art Deco 3D házzal, DSP és DAC HAT profilokkal, valamint hibaelhárítási útmutatóval.',
-      manual_btn: 'PDF letöltése (4.7 MB)',
+      manual_btn: 'PDF letöltése (5.3 MB)',
       footer_tagline: 'Előfizetés-mentes, nyílt forrású szemléletű bit-perfect Hi-Fi streamer Raspberry Pi-re.',
       footer_pdf: 'PDF Kézikönyv',
       footer_top: 'Vissza a tetejére',
@@ -428,6 +434,9 @@
       ref_clk49_desc:
         'Ultra-low phase noise CMOS oscillator for the 48 / 96 / 192 kHz family (< −100 dBc/Hz @ 10 Hz, 88 fs RMS 10 Hz–1 MHz).',
       ref_view_product: 'Audiophonics page',
+      ref_spikes_title: '4× Hi-Fi Isolation Spikes & Pads (for UcPi)',
+      ref_spikes_desc:
+        'Four gold-plated isolation spikes with base pads to mechanically decouple the UcPi / Art Deco chassis from shelf vibrations.',
       enc_banner_kicker: '3D-PRINTED ENCLOSURE',
       enc_banner_title: 'Custom Art Deco 3D-printed chassis & 3MF files',
       enc_banner_desc:
@@ -496,12 +505,15 @@
       stl_rins_name: 'Right Insert — Right Decorative Inlay',
       stl_rins_desc: 'Vertical geometric Art Deco relief inlay panel for the right front pillar.',
       enc_acc_kicker: 'ADDITIONAL HARDWARE (BOM)',
-      enc_acc_title: 'Required clock, switch & extension cables',
+      enc_acc_title: 'Required clock, spikes, switch & cables',
       enc_acc_desc:
-        'Alongside the 3D-printed parts and Ian Canada boards, these five small components complete the full front and rear panel assembly.',
+        'Alongside the 3D-printed parts and Ian Canada boards, these six small components complete the full front, base, and rear assembly.',
       acc_clock_name: 'Recessed Mini Analog Quartz Clock (Luminous Dial)',
       acc_clock_desc:
         'Compact rectangular quartz clock with luminous hands and markers sized to fit precisely inside the Front.3mf recessed front bezel.',
+      acc_spikes_name: '4× Hi-Fi Isolation Spikes & Pads (for UcPi)',
+      acc_spikes_desc:
+        'Four gold-plated anti-vibration spikes with matching pads for decoupling the UcPi mount and enclosure base.',
       acc_sd_name: 'Flexible MicroSD / TF Extension Cable',
       acc_sd_desc:
         'Routes the Raspberry Pi’s internal microSD slot out to the rear cutout so you can access the card without opening the case.',
@@ -568,7 +580,7 @@
       manual_title: 'Illustrated Hungarian manual & technical guide',
       manual_desc:
         '8-page A4 PDF documentation with live screenshots, Ian Canada reference hardware guide, Art Deco 3D enclosure, DSP & DAC HAT profiles, and troubleshooting tips.',
-      manual_btn: 'Download PDF (4.7 MB)',
+      manual_btn: 'Download PDF (5.3 MB)',
       footer_tagline: 'Subscription-free, bit-perfect Hi-Fi streamer built for Raspberry Pi.',
       footer_pdf: 'PDF Manual (HU)',
       footer_top: 'Back to top',
