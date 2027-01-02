@@ -149,6 +149,7 @@
       enc_nav_gallery: 'Galéria',
       enc_nav_stack: 'Felépítés',
       enc_nav_stl: '3MF fájlok',
+      enc_nav_acc: 'Alkatrészek',
       enc_nav_print: 'Nyomtatás',
       enc_nav_hw: 'Referencia hardver',
       enc_eyebrow: 'Saját tervezés • 3D nyomtatott Art Deco Hi-Fi ház',
@@ -205,6 +206,23 @@
       stl_lins_desc: 'Függőleges geometrikus Art Deco dombormintás betét a bal előlapi oszlopba.',
       stl_rins_name: 'Right Insert — Jobb oldali gravírozott betét',
       stl_rins_desc: 'Függőleges geometrikus Art Deco dombormintás betét a jobb előlapi oszlopba.',
+      enc_acc_kicker: 'KIEGÉSZÍTŐ ALKATRÉSZEK (BOM)',
+      enc_acc_title: 'Szükséges kapcsoló és hosszabbító kábelek',
+      enc_acc_desc:
+        'A 3D nyomtatott elemek és az Ian Canada panelek mellé az alábbi négy apróság kell a tiszta elő- és hátlapi szereléshez.',
+      acc_sd_name: 'MicroSD / TF rugalmas hosszabbító kábel',
+      acc_sd_desc:
+        'Kivezeti a Raspberry Pi belső microSD kártyahelyét a hátlapi nyílásba, így a kártya a ház szétszerelése nélkül elérhető.',
+      acc_rj45_name: 'Panelbe csavarozható RJ45 Ethernet hosszabbító',
+      acc_rj45_desc:
+        'Két csavarral közvetlenül a hátlapi Ethernet kivágásba rögzíthető, masszív apa–anya LAN hosszabbító.',
+      acc_btn_name: '12 mm fekete alumínium nyomógomb (zöld LED gyűrű)',
+      acc_btn_desc:
+        'Süllyesztett, lapos fejű, reteszelős (self-locking) fém kapcsoló, amely pontosan a Control plate előlapi 12 mm-es furatába illeszkedik.',
+      acc_wire_name: '4-eres bekötőkábel-készlet a 12 mm-es gombhoz',
+      acc_wire_desc:
+        'Előkrimpelhető csatlakozós vezetékek zsugorcsővel a 12 mm-es kapcsoló forrasztás nélküli, tiszta bekötéséhez.',
+      acc_view_ali: 'AliExpress adatlap ↗',
       enc_print_kicker: 'AJÁNLOTT BEÁLLÍTÁSOK',
       enc_print_title: '3D nyomtatási és szerelési tippek',
       enc_print_params: 'Nyomtatási paraméterek',
@@ -258,7 +276,7 @@
       manual_title: 'Illusztrált magyar használati utasítás & technikai leírás',
       manual_desc:
         '8 oldalas A4-es PDF kézikönyv képernyőképekkel, referencia Ian Canada hardverleírással, Art Deco 3D házzal, DSP és DAC HAT profilokkal, valamint hibaelhárítási útmutatóval.',
-      manual_btn: 'PDF letöltése (4.6 MB)',
+      manual_btn: 'PDF letöltése (4.7 MB)',
       footer_tagline: 'Előfizetés-mentes, nyílt forrású szemléletű bit-perfect Hi-Fi streamer Raspberry Pi-re.',
       footer_pdf: 'PDF Kézikönyv',
       footer_top: 'Vissza a tetejére',
@@ -417,6 +435,7 @@
       enc_nav_gallery: 'Gallery',
       enc_nav_stack: 'Stack',
       enc_nav_stl: '3MF files',
+      enc_nav_acc: 'Parts',
       enc_nav_print: 'Printing',
       enc_nav_hw: 'Reference build',
       enc_eyebrow: 'Custom design • 3D-printed Art Deco Hi-Fi chassis',
@@ -473,6 +492,23 @@
       stl_lins_desc: 'Vertical geometric Art Deco relief inlay panel for the left front pillar.',
       stl_rins_name: 'Right Insert — Right Decorative Inlay',
       stl_rins_desc: 'Vertical geometric Art Deco relief inlay panel for the right front pillar.',
+      enc_acc_kicker: 'ADDITIONAL HARDWARE (BOM)',
+      enc_acc_title: 'Required switch & extension cables',
+      enc_acc_desc:
+        'Alongside the 3D-printed parts and Ian Canada boards, these four small components complete the clean front and rear panel assembly.',
+      acc_sd_name: 'Flexible MicroSD / TF Extension Cable',
+      acc_sd_desc:
+        'Routes the Raspberry Pi’s internal microSD slot out to the rear cutout so you can access the card without opening the case.',
+      acc_rj45_name: 'Panel-Mount RJ45 Ethernet Extension Cable',
+      acc_rj45_desc:
+        'Rugged male-to-female LAN extension that bolts directly into the rear panel Ethernet cutout with two screws.',
+      acc_btn_name: '12 mm Black Aluminum Push Button (Green Ring LED)',
+      acc_btn_desc:
+        'Flat-head, self-locking metal switch sized precisely for the 12 mm opening on the front Control plate.',
+      acc_wire_name: '4-Wire Harness Set for the 12 mm Switch',
+      acc_wire_desc:
+        'Pre-crimped terminal leads with heat-shrink sleeves for clean, solderless wiring of the 12 mm switch.',
+      acc_view_ali: 'AliExpress page ↗',
       enc_print_kicker: 'RECOMMENDED SETTINGS',
       enc_print_title: '3D printing & assembly tips',
       enc_print_params: 'Print parameters',
@@ -526,7 +562,7 @@
       manual_title: 'Illustrated Hungarian manual & technical guide',
       manual_desc:
         '8-page A4 PDF documentation with live screenshots, Ian Canada reference hardware guide, Art Deco 3D enclosure, DSP & DAC HAT profiles, and troubleshooting tips.',
-      manual_btn: 'Download PDF (4.6 MB)',
+      manual_btn: 'Download PDF (4.7 MB)',
       footer_tagline: 'Subscription-free, bit-perfect Hi-Fi streamer built for Raspberry Pi.',
       footer_pdf: 'PDF Manual (HU)',
       footer_top: 'Back to top',
