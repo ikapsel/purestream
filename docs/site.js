@@ -9,6 +9,7 @@
       nav_showcase: 'Témák',
       nav_signal: 'Jelút',
       nav_hardware: 'Hardver',
+      nav_compare: 'Összehasonlítás',
       nav_enclosure: '3D Ház',
       nav_install: 'Telepítés',
       nav_pdf: 'PDF Kézikönyv',
@@ -149,10 +150,10 @@
       ref_spikes_desc:
         'Négy darab aranyozott rezgéscsillapító tüske alátétekkel az UcPi / Art Deco készülékház mechanikai elcsatolásához.',
       enc_banner_kicker: '3D NYOMTATOTT KÉSZÜLÉKHÁZ',
-      enc_banner_title: 'Saját tervezésű Art Deco stílusú ház & 3MF fájlok',
+      enc_banner_title: 'Saját tervezésű Art Deco stílusú 3D ház',
       enc_banner_desc:
         'A teljes UcPi + Raspberry Pi 3B + TransportPi Digi torony egyedi, süllyesztett analóg órával, bordázott pezsgőszínű vízesés-lamellákkal és passzív hűtéssel tervezett 3D nyomtatott Art Deco házban kap helyet.',
-      enc_banner_btn: '3D Ház & 3MF letöltés →',
+      enc_banner_btn: '3D Ház & Alkatrészek →',
       hw_profiles_subhead: 'Összes támogatott audio profil (17)',
       enc_nav_home: '← Főoldal',
       enc_nav_gallery: 'Galéria',
@@ -179,7 +180,7 @@
       lb_enc_front: 'PureStream Art Deco 3D készülékház — elölnézet süllyesztett analóg órával',
       lb_enc_iso: 'PureStream Art Deco 3D készülékház — izometrikus felülnézet',
       lb_enc_rear: 'PureStream Art Deco 3D készülékház — hátlapi I/O kivágások',
-      enc_cta_stl: '3MF fájlok letöltése',
+      enc_cta_stl: '3D alkatrészek & MakerWorld',
       enc_cta_hw: 'Referencia komponensek',
       enc_stack_kicker: 'BELSŐ ELRENDEZÉS',
       enc_stack_title: 'Háromszintes Ian Canada torony felépítése',
@@ -189,15 +190,17 @@
         'Izolált Coax S/PDIF RCA • Toslink optikai • I²S HDMI & GPIO • 45.1584 MHz & 49.1520 MHz órajelek',
       enc_layer_mid: 'UTP Ethernet • Wi-Fi / BT letiltva • Alacsony zajú digitális mag (PureStream MPD 0.24)',
       enc_layer_bot: 'Alulról csatlakozó rugós GPIO tápérintkezők • 5 V ultrakondenzátoros pufferelés • Alacsony ESR',
-      enc_stl_kicker: '3MF LETÖLTÉSEK',
+      enc_stl_kicker: '3D ALKATRÉSZEK • MAKERWORLD',
       enc_stl_title: 'Mind a 8 nyomtatható 3MF alkatrész',
       enc_stl_desc:
-        'Töltsd le az összes fájlt egyetlen .zip csomagban, vagy szedd le külön az egyes modulokat — közvetlenül megnyithatók Bambu Studio, PrusaSlicer és OrcaSlicer szeletelőben.',
-      enc_bundle_kicker: 'TELJES CSOMAG',
-      enc_bundle_title: 'ArtDecoStreamer-3MF.zip (8 alkatrész)',
-      enc_bundle_desc: 'Minden előlapi, hátlapi, vezérlő-, borda- és betétfájl egyetlen letöltéssel.',
-      enc_bundle_btn: 'Összes 3MF letöltése (2.2 MB)',
+        'Nézd meg mind a 8 nyomtatható alkatrész 3D előnézetét — a kész .3mf fájlok és nyomtatási profilok a MakerWorldön lesznek letölthetők.',
+      enc_bundle_kicker: 'MAKERWORLD',
+      enc_bundle_title: 'ArtDecoStreamer — 8 db .3mf alkatrész MakerWorldön',
+      enc_bundle_desc: 'A nyomtatható .3mf fájlokat és a szeletelő-profilokat közvetlenül MakerWorldön publikáljuk.',
+      enc_bundle_btn: 'Hamarosan MakerWorldön',
       stl_soon: 'Hamarosan',
+      stl_makerworld_soon: 'MakerWorld — Hamarosan',
+      stl_makerworld_link: 'MakerWorld ↗',
       stl_download: '3MF letöltése',
       stl_front_name: 'Front — Art Deco fő előlap',
       stl_front_desc: 'Lépcsőzött fő előlapi háztest a süllyesztett analóg óra kivágásával és oldalsó szellőzőrésekkel.',
@@ -279,6 +282,52 @@
       dt_nas: 'Hálózati tároló',
       dt_i18n: 'Nyelvek',
       inst_kicker: 'GYORS INDÍTÁS',
+      cmp_kicker: 'ÖSSZEHASONLÍTÁS',
+      cmp_title: 'PureStream vs. Volumio, moOde és Roon',
+      cmp_desc: 'Tárgyilagos áttekintés helyi FLAC / Hi-Res Raspberry Pi rendszerekre fókuszálva.',
+      cmp_col_feat: 'Szempont',
+      cmp_r1_label: 'Ár / Előfizetés',
+      cmp_r1_ps: 'Ingyenes, nincs előfizetés',
+      cmp_r1_vol: 'Ingyenes / €6.49 hó',
+      cmp_r1_moode: 'Ingyenes',
+      cmp_r1_roon: '$14.99 hó / $829',
+      cmp_r2_label: 'Bit-Perfect MPD → ALSA',
+      cmp_r2_ps: 'Igen (alapértelmezett)',
+      cmp_r2_vol: 'Igen',
+      cmp_r2_moode: 'Igen',
+      cmp_r2_roon: 'RAAT (nem MPD)',
+      cmp_r3_label: '64-bit CamillaDSP & .wav FIR',
+      cmp_r3_ps: 'Beépített feltöltés + rollback',
+      cmp_r3_vol: 'Plugin (FusionDSP)',
+      cmp_r3_moode: 'Igen (haladó UI)',
+      cmp_r3_roon: 'Igen (MUSE)',
+      cmp_r4_label: '1-gombos Pure & ISO 226 Loudness',
+      cmp_r4_ps: 'Igen (-4.5 dB headroom)',
+      cmp_r4_vol: 'Részleges',
+      cmp_r4_moode: 'Külön menüpont',
+      cmp_r4_roon: 'Nincs gyári preset',
+      cmp_r5_label: 'Fotórealisztikus Hi-Fi témák & EM84',
+      cmp_r5_ps: '4 deck + csöves webrádió',
+      cmp_r5_vol: 'PeppyMeter (kézi)',
+      cmp_r5_moode: 'Standard UI',
+      cmp_r5_roon: 'Modern magazinos UI',
+      cmp_r6_label: 'Időzített dalszöveg + magyar fordítás',
+      cmp_r6_ps: 'Igen (1-gomb, cache-elt)',
+      cmp_r6_vol: 'Nincs',
+      cmp_r6_moode: 'Nincs',
+      cmp_r6_roon: 'Csak eredeti nyelv',
+      cmp_r7_label: 'FLAC+CUE daraboló & flac -t',
+      cmp_r7_ps: 'Beépített webes eszköz',
+      cmp_r7_vol: 'Nincs',
+      cmp_r7_moode: 'Nincs',
+      cmp_r7_roon: 'Nincs',
+      cmp_r8_label: 'Hardverigény (Pi 3B+)',
+      cmp_r8_ps: 'Könnyű, UTP-only mód',
+      cmp_r8_vol: 'Közepes / nehezebb',
+      cmp_r8_moode: 'Könnyű',
+      cmp_r8_roon: 'Külön Core szerver kell',
+      cmp_note:
+        'Megjegyzés: ha natív Tidal/Qobuz integrációra vagy sokszobás (multi-room) ökoszisztémára van szükséged, a Volumio Premium és a Roon erősebb választás. A PureStream kifejezetten saját NAS FLAC/Hi-Res gyűjteményre, AirPlay-re és webrádióra optimalizált.',
       inst_title: 'Telepítés percek alatt',
       inst_desc:
         'Próbáld ki helyben Mac-en vagy Linuxon demo módban, vagy telepítsd headless UTP-only Raspberry Pi OS Lite rendszerre.',
@@ -314,6 +363,7 @@
       nav_showcase: 'Themes',
       nav_signal: 'Signal Path',
       nav_hardware: 'Hardware',
+      nav_compare: 'Compare',
       nav_enclosure: '3D Case',
       nav_install: 'Install',
       nav_pdf: 'PDF Manual (EN)',
@@ -454,10 +504,10 @@
       ref_spikes_desc:
         'Four gold-plated isolation spikes with base pads to mechanically decouple the UcPi / Art Deco chassis from shelf vibrations.',
       enc_banner_kicker: '3D-PRINTED ENCLOSURE',
-      enc_banner_title: 'Custom Art Deco 3D-printed chassis & 3MF files',
+      enc_banner_title: 'Custom Art Deco 3D-printed chassis',
       enc_banner_desc:
         'The entire UcPi + Raspberry Pi 3B + TransportPi Digi stack sits inside a bespoke Art Deco 3D-printed chassis with a recessed analog clock, ribbed champagne waterfall flutes, and passive cooling.',
-      enc_banner_btn: '3D Case & 3MF downloads →',
+      enc_banner_btn: '3D Case & Parts →',
       hw_profiles_subhead: 'All supported audio profiles (17)',
       enc_nav_home: '← Home',
       enc_nav_gallery: 'Gallery',
@@ -484,7 +534,7 @@
       lb_enc_front: 'PureStream Art Deco 3D enclosure — front view with recessed analog clock',
       lb_enc_iso: 'PureStream Art Deco 3D enclosure — isometric top view',
       lb_enc_rear: 'PureStream Art Deco 3D enclosure — rear I/O panel cutouts',
-      enc_cta_stl: 'Download 3MF files',
+      enc_cta_stl: '3D Parts & MakerWorld',
       enc_cta_hw: 'Reference components',
       enc_stack_kicker: 'INTERNAL LAYOUT',
       enc_stack_title: 'Three-tier Ian Canada stack architecture',
@@ -494,15 +544,17 @@
         'Isolated Coax S/PDIF RCA • Toslink optical • I²S HDMI & GPIO • 45.1584 MHz & 49.1520 MHz clocks',
       enc_layer_mid: 'UTP Ethernet • Wi-Fi / BT disabled • Low-noise digital core (PureStream MPD 0.24)',
       enc_layer_bot: 'Bottom-contact spring GPIO power pins • 5 V ultracapacitor buffering • Low ESR',
-      enc_stl_kicker: '3MF DOWNLOADS',
+      enc_stl_kicker: '3D PARTS • MAKERWORLD',
       enc_stl_title: 'All 8 printable 3MF parts',
       enc_stl_desc:
-        'Grab everything in one .zip archive or download individual modules — ready to slice directly in Bambu Studio, PrusaSlicer, or OrcaSlicer.',
-      enc_bundle_kicker: 'COMPLETE BUNDLE',
-      enc_bundle_title: 'ArtDecoStreamer-3MF.zip (8 parts)',
-      enc_bundle_desc: 'Front, rear, control plate, top/side ribs, and decorative inserts in a single download.',
-      enc_bundle_btn: 'Download all 3MF (2.2 MB)',
+        'Inspect 3D previews of all 8 printable modules — the .3mf files and ready-to-print profiles will be hosted on MakerWorld.',
+      enc_bundle_kicker: 'MAKERWORLD',
+      enc_bundle_title: 'ArtDecoStreamer — All 8 .3mf parts on MakerWorld',
+      enc_bundle_desc: 'Printable .3mf models and tuned Bambu Studio / OrcaSlicer profiles will be published on MakerWorld.',
+      enc_bundle_btn: 'Coming soon on MakerWorld',
       stl_soon: 'Coming soon',
+      stl_makerworld_soon: 'MakerWorld — Soon',
+      stl_makerworld_link: 'MakerWorld ↗',
       stl_download: 'Download 3MF',
       stl_front_name: 'Front — Art Deco Main Body',
       stl_front_desc: 'Stepped Art Deco main front shell with the recessed analog clock cutout and side cooling louvers.',
@@ -584,6 +636,52 @@
       dt_nas: 'Network storage',
       dt_i18n: 'Languages',
       inst_kicker: 'QUICK START',
+      cmp_kicker: 'COMPARISON',
+      cmp_title: 'PureStream vs. Volumio, moOde & Roon',
+      cmp_desc: 'An objective look focused on local FLAC / Hi-Res Raspberry Pi listening setups.',
+      cmp_col_feat: 'Criterion',
+      cmp_r1_label: 'Price / Subscription',
+      cmp_r1_ps: 'Free, zero subscriptions',
+      cmp_r1_vol: 'Free / €6.49 mo',
+      cmp_r1_moode: 'Free',
+      cmp_r1_roon: '$14.99 mo / $829',
+      cmp_r2_label: 'Bit-Perfect MPD → ALSA',
+      cmp_r2_ps: 'Yes (default)',
+      cmp_r2_vol: 'Yes',
+      cmp_r2_moode: 'Yes',
+      cmp_r2_roon: 'RAAT (not MPD)',
+      cmp_r3_label: '64-bit CamillaDSP & .wav FIR',
+      cmp_r3_ps: 'Built-in upload + rollback',
+      cmp_r3_vol: 'Plugin (FusionDSP)',
+      cmp_r3_moode: 'Yes (advanced UI)',
+      cmp_r3_roon: 'Yes (MUSE)',
+      cmp_r4_label: '1-tap Pure & ISO 226 Loudness',
+      cmp_r4_ps: 'Yes (-4.5 dB headroom)',
+      cmp_r4_vol: 'Partial',
+      cmp_r4_moode: 'Separate menu',
+      cmp_r4_roon: 'No built-in preset',
+      cmp_r5_label: 'Photorealistic Hi-Fi decks & EM84',
+      cmp_r5_ps: '4 decks + tube web radio',
+      cmp_r5_vol: 'PeppyMeter (manual)',
+      cmp_r5_moode: 'Standard UI',
+      cmp_r5_roon: 'Editorial magazine UI',
+      cmp_r6_label: 'Synced lyrics + Hungarian translation',
+      cmp_r6_ps: 'Yes (1-click, cached)',
+      cmp_r6_vol: 'No',
+      cmp_r6_moode: 'No',
+      cmp_r6_roon: 'Original language only',
+      cmp_r7_label: 'FLAC+CUE splitter & flac -t',
+      cmp_r7_ps: 'Built-in web tool',
+      cmp_r7_vol: 'No',
+      cmp_r7_moode: 'No',
+      cmp_r7_roon: 'No',
+      cmp_r8_label: 'Hardware footprint (Pi 3B+)',
+      cmp_r8_ps: 'Light, UTP-only mode',
+      cmp_r8_vol: 'Moderate / heavier',
+      cmp_r8_moode: 'Light',
+      cmp_r8_roon: 'Requires separate Core server',
+      cmp_note:
+        'Note: if you need native Tidal/Qobuz integration or a multi-room ecosystem, Volumio Premium and Roon are stronger choices. PureStream is built specifically for local NAS FLAC/Hi-Res collections, AirPlay, and web radio.',
       inst_title: 'Up and running in minutes',
       inst_desc:
         'Try it locally on Mac or Linux in demo mode, or deploy headless on UTP-only Raspberry Pi OS Lite.',
@@ -848,6 +946,20 @@
   function renderStlManifest() {
     if (!stlGrid || !stlManifest || !Array.isArray(stlManifest.parts)) return;
     const dict = TRANSLATIONS[currentLang];
+    const mwUrl = (stlManifest.makerworld_url || '').trim();
+    const mwCta = document.getElementById('makerworld-cta');
+
+    if (mwCta && mwUrl) {
+      const liveBtn = document.createElement('a');
+      liveBtn.id = 'makerworld-cta';
+      liveBtn.className = 'btn btn-primary';
+      liveBtn.href = mwUrl;
+      liveBtn.target = '_blank';
+      liveBtn.rel = 'noopener';
+      liveBtn.textContent = dict.stl_makerworld_link;
+      mwCta.replaceWith(liveBtn);
+    }
+
     stlGrid.replaceChildren(
       ...stlManifest.parts.map((part) => {
         const card = document.createElement('article');
@@ -881,16 +993,11 @@
         title.textContent = titleText;
         head.appendChild(title);
 
-        if (part.ready && part.file) {
-          const badge = document.createElement('span');
-          badge.className = 'badge badge-gold';
-          badge.textContent = part.size || 'STL';
-          head.appendChild(badge);
-        } else {
-          const badge = document.createElement('span');
-          badge.className = 'badge badge-amber';
-          badge.textContent = dict.stl_soon;
-          head.appendChild(badge);
+        if (part.size) {
+          const sizeBadge = document.createElement('span');
+          sizeBadge.className = 'badge badge-gold';
+          sizeBadge.textContent = part.size;
+          head.appendChild(sizeBadge);
         }
 
         const desc = document.createElement('p');
@@ -902,13 +1009,26 @@
         mat.textContent = part.material || 'PETG / PLA+';
         meta.appendChild(mat);
 
-        if (part.ready && part.file) {
+        if (mwUrl) {
+          const link = document.createElement('a');
+          link.className = 'btn btn-primary btn-sm';
+          link.href = mwUrl;
+          link.target = '_blank';
+          link.rel = 'noopener';
+          link.textContent = dict.stl_makerworld_link;
+          meta.appendChild(link);
+        } else if (part.ready && part.file) {
           const link = document.createElement('a');
           link.className = 'btn btn-primary btn-sm';
           link.href = `./stl/${part.file}`;
           link.setAttribute('download', part.file);
           link.textContent = dict.stl_download;
           meta.appendChild(link);
+        } else {
+          const soon = document.createElement('span');
+          soon.className = 'badge badge-amber';
+          soon.textContent = dict.stl_makerworld_soon;
+          meta.appendChild(soon);
         }
 
         body.append(head, desc, meta);

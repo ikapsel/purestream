@@ -420,6 +420,13 @@
     background: var(--paper-alt);
   }
 
+  .btn-disabled {
+    opacity: 0.72;
+    cursor: default;
+    border-style: dashed;
+    pointer-events: none;
+  }
+
   .band-dark .btn-primary,
   .enclosure-banner .btn-primary {
     background: var(--obsidian-accent);
@@ -1489,6 +1496,84 @@
     font-weight: 500;
   }
 
+  /* Comparison Table (PureStream vs. Volumio / moOde / Roon) */
+  .compare-wrap {
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-top: 2px solid var(--ink);
+  }
+
+  .compare-table {
+    width: 100%;
+    min-width: 720px;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+
+  .compare-table th,
+  .compare-table td {
+    padding: 0.9rem 1.05rem;
+    border-bottom: 1px solid var(--rule);
+    text-align: left;
+    vertical-align: top;
+    line-height: 1.42;
+  }
+
+  .compare-table thead th {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule-strong);
+    white-space: nowrap;
+  }
+
+  .compare-table tbody th {
+    font-weight: 600;
+    color: var(--ink);
+    width: 28%;
+  }
+
+  .compare-table tbody td {
+    color: var(--ink-muted);
+    width: 18%;
+  }
+
+  .compare-table tbody tr:last-child th,
+  .compare-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .compare-table .compare-col-ps {
+    background: #fbf7ef;
+    color: var(--ink);
+    border-inline: 1px solid #e2d4b8;
+  }
+
+  .compare-table thead .compare-col-ps {
+    background: #f3ead8;
+    color: var(--accent-hover);
+    border-bottom-color: var(--accent);
+  }
+
+  .compare-table .compare-col-ps strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .compare-note {
+    margin-top: 1rem;
+    font-size: 0.86rem;
+    color: var(--ink-muted);
+    max-width: 72ch;
+    padding-left: 0.9rem;
+    border-left: 2px solid var(--rule-strong);
+  }
+
   /* Install Commands — Anodized Terminal Blocks */
   .install-stack {
     display: flex;
@@ -2079,7 +2164,7 @@
 }
 
 /* Responsive Breakpoints */
-@media (max-width: 1040px) {
+@media (max-width: 1120px) {
   .site-nav,
   .nav-pdf,
   .nav-gh {

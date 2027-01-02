@@ -76,7 +76,7 @@
             <span class="led led-amber" aria-hidden="true"></span>
             <span data-i18n="enc_eyebrow">Saját tervezés • 3D nyomtatott Art Deco Hi-Fi ház</span>
           </span>
-          <span class="hero-meta-right">8 × .3MF • 2.2 MB ZIP</span>
+          <span class="hero-meta-right">8 × .3MF • MakerWorld</span>
         </div>
 
         <div class="enc-hero-grid">
@@ -86,7 +86,7 @@
               A Raspberry Pi 3B + Ian Canada UcPi ultrakondenzátoros tápegység + TransportPi Digi (kettős Accusilicon AS318-B órajellel) pontos méreteire tervezett, passzív hűtésű, klasszikus geometrikus arányokkal megálmodott 3D nyomtatott készülékház.
             </p>
             <div class="hero-ctas">
-              <a class="btn btn-primary" href="#stl-downloads" data-i18n="enc_cta_stl">3MF fájlok letöltése</a>
+              <a class="btn btn-primary" href="#stl-downloads" data-i18n="enc_cta_stl">3D alkatrészek &amp; MakerWorld</a>
               <a class="btn btn-outline" href="./index.html#reference-build" data-i18n="enc_cta_hw">Referencia komponensek</a>
               <a class="btn btn-ghost" data-pdf-link="1" href="./PureStream-Manual-HU.pdf" target="_blank" rel="noopener" data-i18n="nav_pdf">PDF Kézikönyv</a>
             </div>
@@ -194,21 +194,19 @@
       <div class="container">
         <div class="section-head-split">
           <div class="section-head-main">
-            <p class="sec-meta"><span class="sec-index">03</span><span data-i18n="enc_stl_kicker">3MF LETÖLTÉSEK</span></p>
+            <p class="sec-meta"><span class="sec-index">03</span><span data-i18n="enc_stl_kicker">3D ALKATRÉSZEK • MAKERWORLD</span></p>
             <h2 data-i18n="enc_stl_title">Mind a 8 nyomtatható 3MF alkatrész</h2>
           </div>
-          <p class="section-desc" data-i18n="enc_stl_desc">Töltsd le az összes fájlt egyetlen .zip csomagban, vagy szedd le külön az egyes modulokat — közvetlenül megnyithatók Bambu Studio, PrusaSlicer és OrcaSlicer szeletelőben.</p>
+          <p class="section-desc" data-i18n="enc_stl_desc">Nézd meg mind a 8 nyomtatható alkatrész 3D előnézetét — a kész .3mf fájlok és nyomtatási profilok a MakerWorldön lesznek letölthetők.</p>
         </div>
 
         <div class="manual-banner" style="margin-bottom:1.5rem">
           <div>
-            <p class="sec-meta" data-i18n="enc_bundle_kicker">TELJES CSOMAG</p>
-            <h3 data-i18n="enc_bundle_title">ArtDecoStreamer-3MF.zip (8 alkatrész)</h3>
-            <p data-i18n="enc_bundle_desc">Minden előlapi, hátlapi, vezérlő-, borda- és betétfájl egyetlen letöltéssel.</p>
+            <p class="sec-meta" data-i18n="enc_bundle_kicker">MAKERWORLD</p>
+            <h3 data-i18n="enc_bundle_title">ArtDecoStreamer — 8 db .3mf alkatrész MakerWorldön</h3>
+            <p data-i18n="enc_bundle_desc">A nyomtatható .3mf fájlokat és a szeletelő-profilokat közvetlenül MakerWorldön publikáljuk.</p>
           </div>
-          <a class="btn btn-primary" href="./stl/ArtDecoStreamer-3MF.zip" download="ArtDecoStreamer-3MF.zip">
-            <span data-i18n="enc_bundle_btn">Összes 3MF letöltése (2.2 MB)</span>
-          </a>
+          <span class="btn btn-ghost btn-disabled" id="makerworld-cta" aria-disabled="true" data-i18n="enc_bundle_btn">Hamarosan MakerWorldön</span>
         </div>
 
         <div class="stl-grid" id="stl-grid">
@@ -222,7 +220,7 @@
                 <span class="badge badge-gold">158 KB</span>
               </div>
               <p data-i18n="stl_front_desc">Lépcsőzött fő előlapi háztest a süllyesztett analóg óra kivágásával és oldalsó szellőzőrésekkel.</p>
-              <div class="stl-meta"><code>Matte Black PLA+ / PETG</code><a class="btn btn-primary btn-sm" href="./stl/Front.3mf" download="Front.3mf" data-i18n="stl_download">3MF letöltése</a></div>
+              <div class="stl-meta"><code>Matte Black PLA+ / PETG</code><span class="badge badge-amber" data-i18n="stl_makerworld_soon">MakerWorld — Hamarosan</span></div>
             </div>
           </article>
 
@@ -236,7 +234,7 @@
                 <span class="badge badge-gold">275 KB</span>
               </div>
               <p data-i18n="stl_rear_desc">Hátlapi burkolat pontos kivágásokkal az UTP Ethernet, digitális kimenetek és 5 V DC tápcsatlakozó számára.</p>
-              <div class="stl-meta"><code>Matte Black PLA+ / PETG</code><a class="btn btn-primary btn-sm" href="./stl/Rear.3mf" download="Rear.3mf" data-i18n="stl_download">3MF letöltése</a></div>
+              <div class="stl-meta"><code>Matte Black PLA+ / PETG</code><span class="badge badge-amber" data-i18n="stl_makerworld_soon">MakerWorld — Hamarosan</span></div>
             </div>
           </article>
 
@@ -250,7 +248,7 @@
                 <span class="badge badge-gold">156 KB</span>
               </div>
               <p data-i18n="stl_ctrl_desc">Alsó középső bordázott Art Deco vezérlőbetét a kerek bekapcsoló/állapotjelző nyílással.</p>
-              <div class="stl-meta"><code>Silk Silver / Champagne PLA</code><a class="btn btn-primary btn-sm" href="./stl/Control-plate.3mf" download="Control-plate.3mf" data-i18n="stl_download">3MF letöltése</a></div>
+              <div class="stl-meta"><code>Silk Silver / Champagne PLA</code><span class="badge badge-amber" data-i18n="stl_makerworld_soon">MakerWorld — Hamarosan</span></div>
             </div>
           </article>
 
@@ -264,7 +262,7 @@
                 <span class="badge badge-gold">250 KB</span>
               </div>
               <p data-i18n="stl_top_desc">A készülékház tetején és homlokzatán átívelő 7-tagú bordázott Art Deco dísz- és szellőzőlamella.</p>
-              <div class="stl-meta"><code>Silk Silver / Champagne PLA</code><a class="btn btn-primary btn-sm" href="./stl/Top-Ribs.3mf" download="Top-Ribs.3mf" data-i18n="stl_download">3MF letöltése</a></div>
+              <div class="stl-meta"><code>Silk Silver / Champagne PLA</code><span class="badge badge-amber" data-i18n="stl_makerworld_soon">MakerWorld — Hamarosan</span></div>
             </div>
           </article>
 
@@ -278,7 +276,7 @@
                 <span class="badge badge-gold">605 KB</span>
               </div>
               <p data-i18n="stl_lribs_desc">Háromszoros ívelt sávos Art Deco lábazati díszítőelem a bal alsó élre.</p>
-              <div class="stl-meta"><code>Silk Silver / Champagne PLA</code><a class="btn btn-primary btn-sm" href="./stl/Left-Ribs.3mf" download="Left-Ribs.3mf" data-i18n="stl_download">3MF letöltése</a></div>
+              <div class="stl-meta"><code>Silk Silver / Champagne PLA</code><span class="badge badge-amber" data-i18n="stl_makerworld_soon">MakerWorld — Hamarosan</span></div>
             </div>
           </article>
 
@@ -292,7 +290,7 @@
                 <span class="badge badge-gold">604 KB</span>
               </div>
               <p data-i18n="stl_rribs_desc">Háromszoros ívelt sávos Art Deco lábazati díszítőelem a jobb alsó élre.</p>
-              <div class="stl-meta"><code>Silk Silver / Champagne PLA</code><a class="btn btn-primary btn-sm" href="./stl/Right-Ribs.3mf" download="Right-Ribs.3mf" data-i18n="stl_download">3MF letöltése</a></div>
+              <div class="stl-meta"><code>Silk Silver / Champagne PLA</code><span class="badge badge-amber" data-i18n="stl_makerworld_soon">MakerWorld — Hamarosan</span></div>
             </div>
           </article>
 
@@ -306,7 +304,7 @@
                 <span class="badge badge-gold">113 KB</span>
               </div>
               <p data-i18n="stl_lins_desc">Függőleges geometrikus Art Deco dombormintás betét a bal előlapi oszlopba.</p>
-              <div class="stl-meta"><code>Silk Silver / Champagne PLA</code><a class="btn btn-primary btn-sm" href="./stl/Left-Insert.3mf" download="Left-Insert.3mf" data-i18n="stl_download">3MF letöltése</a></div>
+              <div class="stl-meta"><code>Silk Silver / Champagne PLA</code><span class="badge badge-amber" data-i18n="stl_makerworld_soon">MakerWorld — Hamarosan</span></div>
             </div>
           </article>
 
@@ -320,7 +318,7 @@
                 <span class="badge badge-gold">113 KB</span>
               </div>
               <p data-i18n="stl_rins_desc">Függőleges geometrikus Art Deco dombormintás betét a jobb előlapi oszlopba.</p>
-              <div class="stl-meta"><code>Silk Silver / Champagne PLA</code><a class="btn btn-primary btn-sm" href="./stl/Right-Insert.3mf" download="Right-Insert.3mf" data-i18n="stl_download">3MF letöltése</a></div>
+              <div class="stl-meta"><code>Silk Silver / Champagne PLA</code><span class="badge badge-amber" data-i18n="stl_makerworld_soon">MakerWorld — Hamarosan</span></div>
             </div>
           </article>
         </div>

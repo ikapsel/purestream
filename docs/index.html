@@ -30,6 +30,7 @@
         <a href="#features" data-i18n="nav_features">Funkciók</a>
         <a href="#signal-path" data-i18n="nav_signal">Jelút</a>
         <a href="#hardware" data-i18n="nav_hardware">Hardver</a>
+        <a href="#compare" data-i18n="nav_compare">Összehasonlítás</a>
         <a href="./enclosure.html" data-i18n="nav_enclosure">3D Ház</a>
         <a href="#install" data-i18n="nav_install">Telepítés</a>
       </nav>
@@ -55,6 +56,7 @@
         <a href="#features" data-i18n="nav_features">Funkciók</a>
         <a href="#signal-path" data-i18n="nav_signal">Jelút</a>
         <a href="#hardware" data-i18n="nav_hardware">Hardver</a>
+        <a href="#compare" data-i18n="nav_compare">Összehasonlítás</a>
         <a href="./enclosure.html" data-i18n="nav_enclosure">3D Ház</a>
         <a href="#install" data-i18n="nav_install">Telepítés</a>
         <div class="mobile-menu-actions">
@@ -558,10 +560,10 @@
             </a>
             <div class="enclosure-banner-copy">
               <p class="sec-meta" data-i18n="enc_banner_kicker">3D NYOMTATOTT KÉSZÜLÉKHÁZ</p>
-              <h3 data-i18n="enc_banner_title">Saját tervezésű Art Deco stílusú ház &amp; 3MF fájlok</h3>
+              <h3 data-i18n="enc_banner_title">Saját tervezésű Art Deco stílusú 3D ház</h3>
               <p data-i18n="enc_banner_desc">A teljes UcPi + Raspberry Pi 3B + TransportPi Digi torony egyedi, süllyesztett analóg órával, bordázott pezsgőszínű vízesés-lamellákkal és passzív hűtéssel tervezett 3D nyomtatott Art Deco házban kap helyet.</p>
             </div>
-            <a class="btn btn-primary" href="./enclosure.html" data-i18n="enc_banner_btn">3D Ház &amp; 3MF letöltés →</a>
+            <a class="btn btn-primary" href="./enclosure.html" data-i18n="enc_banner_btn">3D Ház &amp; Alkatrészek →</a>
           </div>
         </div>
 
@@ -731,12 +733,98 @@
       </div>
     </section>
 
-    <!-- 05 Install & Dual PDF Manuals -->
-    <section class="section section-alt" id="install">
+    <!-- 05 Comparison Table -->
+    <section class="section section-alt" id="compare">
+      <div class="container">
+        <div class="section-head-split">
+          <div class="section-head-main">
+            <p class="sec-meta"><span class="sec-index">05</span><span data-i18n="cmp_kicker">ÖSSZEHASONLÍTÁS</span></p>
+            <h2 data-i18n="cmp_title">PureStream vs. Volumio, moOde és Roon</h2>
+          </div>
+          <p class="section-desc" data-i18n="cmp_desc">Tárgyilagos áttekintés helyi FLAC / Hi-Res Raspberry Pi rendszerekre fókuszálva.</p>
+        </div>
+
+        <div class="compare-wrap">
+          <table class="compare-table">
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="cmp_col_feat">Szempont</th>
+                <th scope="col" class="compare-col-ps">PureStream</th>
+                <th scope="col">Volumio</th>
+                <th scope="col">moOde</th>
+                <th scope="col">Roon</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row" data-i18n="cmp_r1_label">Ár / Előfizetés</th>
+                <td class="compare-col-ps"><strong data-i18n="cmp_r1_ps">Ingyenes, nincs előfizetés</strong></td>
+                <td data-i18n="cmp_r1_vol">Ingyenes / €6.49 hó</td>
+                <td data-i18n="cmp_r1_moode">Ingyenes</td>
+                <td data-i18n="cmp_r1_roon">$14.99 hó / $829</td>
+              </tr>
+              <tr>
+                <th scope="row" data-i18n="cmp_r2_label">Bit-Perfect MPD → ALSA</th>
+                <td class="compare-col-ps"><strong data-i18n="cmp_r2_ps">Igen (alapértelmezett)</strong></td>
+                <td data-i18n="cmp_r2_vol">Igen</td>
+                <td data-i18n="cmp_r2_moode">Igen</td>
+                <td data-i18n="cmp_r2_roon">RAAT (nem MPD)</td>
+              </tr>
+              <tr>
+                <th scope="row" data-i18n="cmp_r3_label">64-bit CamillaDSP &amp; .wav FIR</th>
+                <td class="compare-col-ps"><strong data-i18n="cmp_r3_ps">Beépített feltöltés + rollback</strong></td>
+                <td data-i18n="cmp_r3_vol">Plugin (FusionDSP)</td>
+                <td data-i18n="cmp_r3_moode">Igen (haladó UI)</td>
+                <td data-i18n="cmp_r3_roon">Igen (MUSE)</td>
+              </tr>
+              <tr>
+                <th scope="row" data-i18n="cmp_r4_label">1-gombos Pure &amp; ISO 226 Loudness</th>
+                <td class="compare-col-ps"><strong data-i18n="cmp_r4_ps">Igen (-4.5 dB headroom)</strong></td>
+                <td data-i18n="cmp_r4_vol">Részleges</td>
+                <td data-i18n="cmp_r4_moode">Külön menüpont</td>
+                <td data-i18n="cmp_r4_roon">Nincs gyári preset</td>
+              </tr>
+              <tr>
+                <th scope="row" data-i18n="cmp_r5_label">Fotórealisztikus Hi-Fi témák &amp; EM84</th>
+                <td class="compare-col-ps"><strong data-i18n="cmp_r5_ps">4 deck + csöves webrádió</strong></td>
+                <td data-i18n="cmp_r5_vol">PeppyMeter (kézi)</td>
+                <td data-i18n="cmp_r5_moode">Standard UI</td>
+                <td data-i18n="cmp_r5_roon">Modern magazinos UI</td>
+              </tr>
+              <tr>
+                <th scope="row" data-i18n="cmp_r6_label">Időzített dalszöveg + magyar fordítás</th>
+                <td class="compare-col-ps"><strong data-i18n="cmp_r6_ps">Igen (1-gomb, cache-elt)</strong></td>
+                <td data-i18n="cmp_r6_vol">Nincs</td>
+                <td data-i18n="cmp_r6_moode">Nincs</td>
+                <td data-i18n="cmp_r6_roon">Csak eredeti nyelv</td>
+              </tr>
+              <tr>
+                <th scope="row" data-i18n="cmp_r7_label">FLAC+CUE daraboló &amp; flac -t</th>
+                <td class="compare-col-ps"><strong data-i18n="cmp_r7_ps">Beépített webes eszköz</strong></td>
+                <td data-i18n="cmp_r7_vol">Nincs</td>
+                <td data-i18n="cmp_r7_moode">Nincs</td>
+                <td data-i18n="cmp_r7_roon">Nincs</td>
+              </tr>
+              <tr>
+                <th scope="row" data-i18n="cmp_r8_label">Hardverigény (Pi 3B+)</th>
+                <td class="compare-col-ps"><strong data-i18n="cmp_r8_ps">Könnyű, UTP-only mód</strong></td>
+                <td data-i18n="cmp_r8_vol">Közepes / nehezebb</td>
+                <td data-i18n="cmp_r8_moode">Könnyű</td>
+                <td data-i18n="cmp_r8_roon">Külön Core szerver kell</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="compare-note" data-i18n="cmp_note">Megjegyzés: ha natív Tidal/Qobuz integrációra vagy sokszobás (multi-room) ökoszisztémára van szükséged, a Volumio Premium és a Roon erősebb választás. A PureStream kifejezetten saját NAS FLAC/Hi-Res gyűjteményre, AirPlay-re és webrádióra optimalizált.</p>
+      </div>
+    </section>
+
+    <!-- 06 Install & Dual PDF Manuals -->
+    <section class="section" id="install">
       <div class="container">
         <div class="editorial-split">
           <div class="sticky-head">
-            <p class="sec-meta"><span class="sec-index">05</span><span data-i18n="inst_kicker">GYORS INDÍTÁS</span></p>
+            <p class="sec-meta"><span class="sec-index">06</span><span data-i18n="inst_kicker">GYORS INDÍTÁS</span></p>
             <h2 data-i18n="inst_title">Telepítés percek alatt</h2>
             <p class="section-desc" data-i18n="inst_desc">Próbáld ki helyben Mac-en vagy Linuxon demo módban, vagy telepítsd headless UTP-only Raspberry Pi OS Lite rendszerre.</p>
           </div>

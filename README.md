@@ -22,7 +22,7 @@ Habár a Raspberry Pi önmagában is kiváló digitális alap, a legtöbbet egy 
 - **Tápegység:** [Ian Canada UcPi](https://www.audiophonics.fr/en/power-supply-modules/ian-canada-ucpi-universal-ultracapacitor-power-supply-board-for-raspberry-pi-p-16717.html) (ultrakondenzátoros 5 V GPIO PSU)
 - **Digitális transzport:** [Ian Canada TransportPi Digi](https://www.audiophonics.fr/en/dac-and-interface-modules/ian-canada-transportpi-digi-atu-p-16714.html) (izolált koax RCA, Toslink, I²S HDMI/GPIO, 3-fokozatú S/PDIF re-clocker)
 - **Órajelek:** [Accusilicon AS318-B 45.1584 MHz](https://www.audiophonics.fr/en/composants-electronique-horloges/accusilicon-as318-b-451584-ultra-low-jitter-clock-45mhz-p-14033.html) & [Accusilicon AS318-B 49.1520 MHz](https://www.audiophonics.fr/en/composants-electronique-horloges/accusilicon-as318-b-491520-ultra-low-jitter-clock-49mhz-p-14034.html) (`88 fs` RMS jitter)
-- **Készülékház:** Saját tervezésű, passzív hűtésű **Art Deco 3D nyomtatott ház** — [részletek és 8 letölthető 3MF fájl](https://purestream.pages.dev/enclosure.html)
+- **Készülékház:** Saját tervezésű, passzív hűtésű **Art Deco 3D nyomtatott ház** — [részletek, 3D nézetek és alkatrészlista](https://purestream.pages.dev/enclosure.html)
 
 ---
 

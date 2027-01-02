@@ -2,11 +2,12 @@
   "title_hu": "PureStream Art Deco 3D készülékház",
   "title_en": "PureStream Art Deco 3D Enclosure",
   "revision": "v1.0",
+  "distribution": "makerworld",
+  "makerworld_url": "",
   "stack": "Ian Canada UcPi + Raspberry Pi 3B + TransportPi Digi (2× Accusilicon AS318-B)",
   "bundle": {
-    "file": "ArtDecoStreamer-3MF.zip",
-    "size": "2.2 MB",
-    "count": 8
+    "count": 8,
+    "format": "3MF"
   },
   "parts": [
     {
@@ -16,10 +17,9 @@
       "desc_hu": "Lépcsőzött fő előlapi háztest a süllyesztett analóg óra kivágásával és oldalsó szellőzőrésekkel.",
       "desc_en": "Stepped Art Deco main front shell with the recessed analog clock cutout and side cooling louvers.",
       "material": "Matte Black PLA+ / PETG",
-      "file": "Front.3mf",
       "thumb": "stl-front.jpg",
       "size": "158 KB",
-      "ready": true
+      "ready": false
     },
     {
       "id": "rear",
@@ -28,10 +28,9 @@
       "desc_hu": "Hátlapi burkolat pontos kivágásokkal az UTP Ethernet, digitális kimenetek és 5 V DC tápcsatlakozó számára.",
       "desc_en": "Rear enclosure shell with precision cutouts for UTP Ethernet, digital outputs, and 5 V DC power input.",
       "material": "Matte Black PLA+ / PETG",
-      "file": "Rear.3mf",
       "thumb": "stl-rear.jpg",
       "size": "275 KB",
-      "ready": true
+      "ready": false
     },
     {
       "id": "control-plate",
@@ -40,10 +39,9 @@
       "desc_hu": "Alsó középső bordázott Art Deco vezérlőbetét a kerek bekapcsoló/állapotjelző nyílással.",
       "desc_en": "Lower center ribbed Art Deco control fascia with the circular power/indicator opening.",
       "material": "Silk Silver / Champagne PLA",
-      "file": "Control-plate.3mf",
       "thumb": "stl-control-plate.jpg",
       "size": "156 KB",
-      "ready": true
+      "ready": false
     },
     {
       "id": "top-ribs",
@@ -52,10 +50,9 @@
       "desc_hu": "A készülékház tetején és homlokzatán átívelő 7-tagú bordázott Art Deco dísz- és szellőzőlamella.",
       "desc_en": "Seven-ribbed Art Deco waterfall trim spanning across the top crown and upper front grille.",
       "material": "Silk Silver / Champagne PLA",
-      "file": "Top-Ribs.3mf",
       "thumb": "stl-top-ribs.jpg",
       "size": "250 KB",
-      "ready": true
+      "ready": false
     },
     {
       "id": "left-ribs",
@@ -64,10 +61,9 @@
       "desc_hu": "Háromszoros ívelt sávos Art Deco lábazati díszítőelem a bal alsó élre.",
       "desc_en": "Triple-band stepped Art Deco plinth fluting for the lower-left edge and corner.",
       "material": "Silk Silver / Champagne PLA",
-      "file": "Left-Ribs.3mf",
       "thumb": "stl-left-ribs.jpg",
       "size": "605 KB",
-      "ready": true
+      "ready": false
     },
     {
       "id": "right-ribs",
@@ -76,10 +72,9 @@
       "desc_hu": "Háromszoros ívelt sávos Art Deco lábazati díszítőelem a jobb alsó élre.",
       "desc_en": "Triple-band stepped Art Deco plinth fluting for the lower-right edge and corner.",
       "material": "Silk Silver / Champagne PLA",
-      "file": "Right-Ribs.3mf",
       "thumb": "stl-right-ribs.jpg",
       "size": "604 KB",
-      "ready": true
+      "ready": false
     },
     {
       "id": "left-insert",
@@ -88,10 +83,9 @@
       "desc_hu": "Függőleges geometrikus Art Deco dombormintás betét a bal előlapi oszlopba.",
       "desc_en": "Vertical geometric Art Deco relief inlay panel for the left front pillar.",
       "material": "Silk Silver / Champagne PLA",
-      "file": "Left-Insert.3mf",
       "thumb": "stl-left-insert.jpg",
       "size": "113 KB",
-      "ready": true
+      "ready": false
     },
     {
       "id": "right-insert",
@@ -100,10 +94,9 @@
       "desc_hu": "Függőleges geometrikus Art Deco dombormintás betét a jobb előlapi oszlopba.",
       "desc_en": "Vertical geometric Art Deco relief inlay panel for the right front pillar.",
       "material": "Silk Silver / Champagne PLA",
-      "file": "Right-Insert.3mf",
       "thumb": "stl-right-insert.jpg",
       "size": "113 KB",
-      "ready": true
+      "ready": false
     }
   ]
 }
