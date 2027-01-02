@@ -3,50 +3,99 @@
   "title_en": "PureStream Art Deco 3D Enclosure",
   "revision": "v1.0",
   "stack": "Ian Canada UcPi + Raspberry Pi 3B + TransportPi Digi (2× Accusilicon AS318-B)",
+  "bundle": {
+    "file": "ArtDecoStreamer-3MF.zip",
+    "size": "2.2 MB",
+    "count": 8
+  },
   "parts": [
     {
-      "id": "bottom-chassis",
-      "name_hu": "Alsó alaplap / UcPi + Pi 3B keret",
-      "name_en": "Bottom Chassis / UcPi + Pi 3B Base",
-      "desc_hu": "M2.5 távtartó pontokkal, alsó szellőzőnyílásokkal és gumitalp-mélyedésekkel a teljes UcPi + Raspberry Pi 3B stabil rögzítéséhez.",
-      "desc_en": "Base tray with M2.5 standoff bosses, bottom ventilation slots, and recessed isolation feet seats for the UcPi + Raspberry Pi 3B stack.",
-      "material": "PETG / PLA+ • 0.20 mm • 25% gyroid",
-      "file": "",
-      "size": "",
-      "ready": false
+      "id": "front",
+      "name_hu": "Front — Art Deco fő előlap",
+      "name_en": "Front — Art Deco Main Body",
+      "desc_hu": "Lépcsőzött fő előlapi háztest a süllyesztett analóg óra kivágásával és oldalsó szellőzőrésekkel.",
+      "desc_en": "Stepped Art Deco main front shell with the recessed analog clock cutout and side cooling louvers.",
+      "material": "Matte Black PLA+ / PETG",
+      "file": "Front.3mf",
+      "size": "158 KB",
+      "ready": true
     },
     {
-      "id": "art-deco-shell",
-      "name_hu": "Art Deco fő burkolat (geometrikus lamellás előlap)",
-      "name_en": "Art Deco Main Shell (Geometric Louvered Front)",
-      "desc_hu": "Lépcsőzött Art Deco előlap passzív hűtőlamellákkal és diszkrét süllyesztett arany/sárgaréz díszítőbetéttel.",
-      "desc_en": "Stepped Art Deco front fascia with passive cooling louvers and recessed brass/gold geometric accent channels.",
-      "material": "Matte Black PLA+ / PETG • 0.16 mm • 3 fal",
-      "file": "",
-      "size": "",
-      "ready": false
+      "id": "rear",
+      "name_hu": "Rear — Hátlapi I/O panel",
+      "name_en": "Rear — I/O Backplate",
+      "desc_hu": "Hátlapi burkolat pontos kivágásokkal az UTP Ethernet, digitális kimenetek és 5 V DC tápcsatlakozó számára.",
+      "desc_en": "Rear enclosure shell with precision cutouts for UTP Ethernet, digital outputs, and 5 V DC power input.",
+      "material": "Matte Black PLA+ / PETG",
+      "file": "Rear.3mf",
+      "size": "275 KB",
+      "ready": true
     },
     {
-      "id": "rear-io-panel",
-      "name_hu": "Hátlapi I/O panel",
-      "name_en": "Rear I/O Faceplate",
-      "desc_hu": "Pontos kivágások UTP Ethernet, koax S/PDIF RCA, Toslink optikai, I²S HDMI és 5 V DC tápcsatlakozókhoz.",
-      "desc_en": "Precision cutouts for UTP Ethernet, coax S/PDIF RCA, Toslink optical, I²S HDMI, and 5 V DC power input.",
-      "material": "PETG / PLA+ • 0.16 mm • 4 fal",
-      "file": "",
-      "size": "",
-      "ready": false
+      "id": "control-plate",
+      "name_hu": "Control plate — Alsó vezérlő-/gombpanel",
+      "name_en": "Control plate — Lower Accent Panel",
+      "desc_hu": "Alsó középső bordázott Art Deco vezérlőbetét a kerek bekapcsoló/állapotjelző nyílással.",
+      "desc_en": "Lower center ribbed Art Deco control fascia with the circular power/indicator opening.",
+      "material": "Silk Silver / Champagne PLA",
+      "file": "Control-plate.3mf",
+      "size": "156 KB",
+      "ready": true
     },
     {
-      "id": "trim-feet",
-      "name_hu": "Art Deco díszítőkeret & izolációs talpak",
-      "name_en": "Art Deco Accent Trim & Isolation Feet",
-      "desc_hu": "Külön nyomtatható selyemfényű réz/arany díszítőcsíkok és 4 db csillapító készülékláb.",
-      "desc_en": "Separately printable silk brass/gold Art Deco trim inlays and a set of 4 anti-vibration enclosure feet.",
-      "material": "Silk Gold PLA • 0.12–0.16 mm • 20%",
-      "file": "",
-      "size": "",
-      "ready": false
+      "id": "top-ribs",
+      "name_hu": "Top Ribs — Felső vízesés-lamellák",
+      "name_en": "Top Ribs — Waterfall Top Louvers",
+      "desc_hu": "A készülékház tetején és homlokzatán átívelő 7-tagú bordázott Art Deco dísz- és szellőzőlamella.",
+      "desc_en": "Seven-ribbed Art Deco waterfall trim spanning across the top crown and upper front grille.",
+      "material": "Silk Silver / Champagne PLA",
+      "file": "Top-Ribs.3mf",
+      "size": "250 KB",
+      "ready": true
+    },
+    {
+      "id": "left-ribs",
+      "name_hu": "Left Ribs — Bal oldali alsó bordázat",
+      "name_en": "Left Ribs — Left Lower Flutes",
+      "desc_hu": "Háromszoros ívelt sávos Art Deco lábazati díszítőelem a bal alsó élre.",
+      "desc_en": "Triple-band stepped Art Deco plinth fluting for the lower-left edge and corner.",
+      "material": "Silk Silver / Champagne PLA",
+      "file": "Left-Ribs.3mf",
+      "size": "605 KB",
+      "ready": true
+    },
+    {
+      "id": "right-ribs",
+      "name_hu": "Right Ribs — Jobb oldali alsó bordázat",
+      "name_en": "Right Ribs — Right Lower Flutes",
+      "desc_hu": "Háromszoros ívelt sávos Art Deco lábazati díszítőelem a jobb alsó élre.",
+      "desc_en": "Triple-band stepped Art Deco plinth fluting for the lower-right edge and corner.",
+      "material": "Silk Silver / Champagne PLA",
+      "file": "Right-Ribs.3mf",
+      "size": "604 KB",
+      "ready": true
+    },
+    {
+      "id": "left-insert",
+      "name_hu": "Left Insert — Bal oldali gravírozott betét",
+      "name_en": "Left Insert — Left Decorative Inlay",
+      "desc_hu": "Függőleges geometrikus Art Deco dombormintás betét a bal előlapi oszlopba.",
+      "desc_en": "Vertical geometric Art Deco relief inlay panel for the left front pillar.",
+      "material": "Silk Silver / Champagne PLA",
+      "file": "Left-Insert.3mf",
+      "size": "113 KB",
+      "ready": true
+    },
+    {
+      "id": "right-insert",
+      "name_hu": "Right Insert — Jobb oldali gravírozott betét",
+      "name_en": "Right Insert — Right Decorative Inlay",
+      "desc_hu": "Függőleges geometrikus Art Deco dombormintás betét a jobb előlapi oszlopba.",
+      "desc_en": "Vertical geometric Art Deco relief inlay panel for the right front pillar.",
+      "material": "Silk Silver / Champagne PLA",
+      "file": "Right-Insert.3mf",
+      "size": "113 KB",
+      "ready": true
     }
   ]
 }
