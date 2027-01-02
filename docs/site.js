@@ -163,6 +163,8 @@
       enc_cap_front: 'Elölnézet órával',
       enc_cap_iso: 'Izometrikus felülnézet',
       enc_cap_rear: 'Hátlapi I/O panel',
+      enc_real_badge: 'Elkészült 3D nyomtatott példány',
+      lb_enc_real: 'PureStream Art Deco 3D készülékház — elkészült, kinyomtatott példány',
       lb_enc_hero: 'PureStream Art Deco 3D készülékház — 3/4 perspektíva',
       lb_enc_front: 'PureStream Art Deco 3D készülékház — elölnézet süllyesztett analóg órával',
       lb_enc_iso: 'PureStream Art Deco 3D készülékház — izometrikus felülnézet',
@@ -251,7 +253,7 @@
       manual_title: 'Illusztrált magyar használati utasítás & technikai leírás',
       manual_desc:
         '8 oldalas A4-es PDF kézikönyv képernyőképekkel, referencia Ian Canada hardverleírással, Art Deco 3D házzal, DSP és DAC HAT profilokkal, valamint hibaelhárítási útmutatóval.',
-      manual_btn: 'PDF letöltése (4.5 MB)',
+      manual_btn: 'PDF letöltése (4.6 MB)',
       footer_tagline: 'Előfizetés-mentes, nyílt forrású szemléletű bit-perfect Hi-Fi streamer Raspberry Pi-re.',
       footer_pdf: 'PDF Kézikönyv',
       footer_top: 'Vissza a tetejére',
@@ -424,6 +426,8 @@
       enc_cap_front: 'Front with clock',
       enc_cap_iso: 'Isometric top view',
       enc_cap_rear: 'Rear I/O panel',
+      enc_real_badge: 'Finished 3D-printed build',
+      lb_enc_real: 'PureStream Art Deco 3D enclosure — finished 3D-printed build',
       lb_enc_hero: 'PureStream Art Deco 3D enclosure — 3/4 perspective',
       lb_enc_front: 'PureStream Art Deco 3D enclosure — front view with recessed analog clock',
       lb_enc_iso: 'PureStream Art Deco 3D enclosure — isometric top view',
@@ -512,7 +516,7 @@
       manual_title: 'Illustrated Hungarian manual & technical guide',
       manual_desc:
         '8-page A4 PDF documentation with live screenshots, Ian Canada reference hardware guide, Art Deco 3D enclosure, DSP & DAC HAT profiles, and troubleshooting tips.',
-      manual_btn: 'Download PDF (4.5 MB)',
+      manual_btn: 'Download PDF (4.6 MB)',
       footer_tagline: 'Subscription-free, bit-perfect Hi-Fi streamer built for Raspberry Pi.',
       footer_pdf: 'PDF Manual (HU)',
       footer_top: 'Back to top',
@@ -723,6 +727,7 @@
         const caption = (captionKey && TRANSLATIONS[currentLang][captionKey]) || '';
         lightboxImg.src = src;
         lightboxImg.alt = caption;
+        lightboxImg.classList.toggle('lightbox-img-light', trigger.dataset.lightboxLight === '1');
         lightboxCaption.textContent = caption;
         lightbox.showModal();
       });

@@ -86,8 +86,12 @@
           </div>
         </div>
 
-        <button type="button" class="enc-hero-photo lightbox-trigger" data-lightbox-src="./images/enclosure-hero.jpg" data-lightbox-caption-key="lb_enc_hero" aria-label="Art Deco 3D készülékház nagyítása">
-          <img src="./images/enclosure-hero.jpg" alt="PureStream Art Deco 3D készülékház 3/4 nézet" width="1280" height="1192" fetchpriority="high">
+        <button type="button" class="enc-hero-photo enc-hero-real lightbox-trigger" data-lightbox-src="./images/enclosure-real.jpg" data-lightbox-caption-key="lb_enc_real" aria-label="Elkészült Art Deco 3D készülékház nagyítása">
+          <img src="./images/enclosure-real.jpg" alt="Elkészült, kinyomtatott PureStream Art Deco 3D készülékház" width="1050" height="1400" fetchpriority="high">
+          <span class="frame-badge">
+            <span class="led led-emerald" aria-hidden="true"></span>
+            <span data-i18n="enc_real_badge">Elkészült 3D nyomtatott példány</span>
+          </span>
           <span class="frame-zoom-hint" data-i18n="zoom_hint">Nagyítás</span>
         </button>
       </div>
@@ -103,28 +107,28 @@
         </div>
 
         <div class="enc-gallery-grid">
-          <button type="button" class="enc-gallery-card lightbox-trigger" data-lightbox-src="./images/enclosure-hero.jpg" data-lightbox-caption-key="lb_enc_hero">
+          <button type="button" class="enc-gallery-card lightbox-trigger" data-lightbox-src="./images/enclosure-hero.jpg" data-lightbox-caption-key="lb_enc_hero" data-lightbox-light="1">
             <div class="enc-gallery-matte">
               <img src="./images/enclosure-hero.jpg" alt="Art Deco 3D ház 3/4 perspektíva" width="1280" height="1192" loading="lazy">
             </div>
             <span data-i18n="enc_cap_hero">3/4 perspektíva</span>
           </button>
 
-          <button type="button" class="enc-gallery-card lightbox-trigger" data-lightbox-src="./images/enclosure-front.jpg" data-lightbox-caption-key="lb_enc_front">
+          <button type="button" class="enc-gallery-card lightbox-trigger" data-lightbox-src="./images/enclosure-front.jpg" data-lightbox-caption-key="lb_enc_front" data-lightbox-light="1">
             <div class="enc-gallery-matte">
               <img src="./images/enclosure-front.jpg" alt="Art Deco 3D ház elölnézet" width="1280" height="1142" loading="lazy">
             </div>
             <span data-i18n="enc_cap_front">Elölnézet órával</span>
           </button>
 
-          <button type="button" class="enc-gallery-card lightbox-trigger" data-lightbox-src="./images/enclosure-iso.jpg" data-lightbox-caption-key="lb_enc_iso">
+          <button type="button" class="enc-gallery-card lightbox-trigger" data-lightbox-src="./images/enclosure-iso.jpg" data-lightbox-caption-key="lb_enc_iso" data-lightbox-light="1">
             <div class="enc-gallery-matte">
               <img src="./images/enclosure-iso.jpg" alt="Art Deco 3D ház izometrikus felülnézet" width="1280" height="1400" loading="lazy">
             </div>
             <span data-i18n="enc_cap_iso">Izometrikus felülnézet</span>
           </button>
 
-          <button type="button" class="enc-gallery-card lightbox-trigger" data-lightbox-src="./images/enclosure-rear.jpg" data-lightbox-caption-key="lb_enc_rear">
+          <button type="button" class="enc-gallery-card lightbox-trigger" data-lightbox-src="./images/enclosure-rear.jpg" data-lightbox-caption-key="lb_enc_rear" data-lightbox-light="1">
             <div class="enc-gallery-matte">
               <img src="./images/enclosure-rear.jpg" alt="Art Deco 3D ház hátlapi I/O panel" width="1280" height="1180" loading="lazy">
             </div>
@@ -293,7 +297,7 @@
         <p id="lightbox-caption" class="lightbox-caption"></p>
         <button type="submit" class="lightbox-close" aria-label="Bezárás">×</button>
       </form>
-      <img id="lightbox-img" src="" alt="" class="lightbox-img lightbox-img-light">
+      <img id="lightbox-img" src="" alt="" class="lightbox-img">
     </div>
   </dialog>
 
