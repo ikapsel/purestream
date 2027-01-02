@@ -7,6 +7,19 @@
   <meta name="description" content="Előfizetés-mentes, bit-perfect otthoni zenelejátszó és webes vezérlőfelület Raspberry Pi-re — 17 DAC HAT/USB/Pi profillal, opcionális 64-bites CamillaDSP FIR szobakorrekcióval és 4 fotórealisztikus készülék-témával.">
   <meta name="theme-color" content="#F5F3EE">
   <link rel="icon" href="./images/icon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://purestream.pages.dev/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="PureStream">
+  <meta property="og:title" content="PureStream — Bit-Perfect Hi-Fi Streamer for Raspberry Pi">
+  <meta property="og:description" content="Subscription-free MPD → ALSA bit-perfect streamer with 17 DAC HAT/USB/Pi profiles, optional 64-bit CamillaDSP room correction, Night Loudness, and 4 photorealistic decks.">
+  <meta property="og:url" content="https://purestream.pages.dev/">
+  <meta property="og:image" content="https://purestream.pages.dev/images/og-home.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="PureStream — Bit-Perfect Hi-Fi Streamer for Raspberry Pi">
+  <meta name="twitter:description" content="Subscription-free MPD → ALSA bit-perfect streamer with 17 DAC HAT/USB/Pi profiles, optional 64-bit CamillaDSP, and 4 photorealistic decks.">
+  <meta name="twitter:image" content="https://purestream.pages.dev/images/og-home.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
@@ -278,12 +291,59 @@
       </div>
     </section>
 
-    <!-- 02 Features — Asymmetric Editorial Index (no icon boxes) -->
+    <!-- 02 iPhone PWA / Mobile Control Showcase -->
+    <section class="section section-alt" id="mobile-pwa">
+      <div class="container">
+        <div class="section-head-split">
+          <div class="section-head-main">
+            <p class="sec-meta"><span class="sec-index">02</span><span data-i18n="mob_kicker">IPHONE PWA • MOBIL VEZÉRLÉS</span></p>
+            <h2 data-i18n="mob_title">Teljes vezérlés a telefonodról</h2>
+          </div>
+          <p class="section-desc" data-i18n="mob_desc">Valódi mobilnézetre optimalizált felület kétsoros fejléccel, mini-lejátszóval és gyors alsó menüsávval — natív alkalmazás nélkül.</p>
+        </div>
+
+        <div class="phone-grid">
+          <figure class="phone-card">
+            <button type="button" class="phone-bezel lightbox-trigger" data-lightbox-src="./images/mobile-nowplaying.jpg" data-lightbox-caption-key="mob_c1_title">
+              <img src="./images/mobile-nowplaying.jpg" alt="PureStream mobil Most szól nézet" width="540" height="1168" loading="lazy">
+            </button>
+            <figcaption class="phone-meta">
+              <strong data-i18n="mob_c1_title">Most szól &amp; Pure mód</strong>
+              <span data-i18n="mob_c1_desc">A PURE és Esti Loudness állapotjelző mindig szem előtt van; alatta a mini-lejátszóval egyből elérhető a lejátszás.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="phone-card">
+            <button type="button" class="phone-bezel lightbox-trigger" data-lightbox-src="./images/mobile-album.jpg" data-lightbox-caption-key="mob_c2_title">
+              <img src="./images/mobile-album.jpg" alt="PureStream mobil Album nézet" width="540" height="1168" loading="lazy">
+            </button>
+            <figcaption class="phone-meta">
+              <strong data-i18n="mob_c2_title">Album nézet &amp; aktív dal</strong>
+              <span data-i18n="mob_c2_desc">Hosszú előadónevek is törés nélkül elférnek a kétsoros fejlécben; a játszott dal kiemelve látszik a listában.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="phone-card">
+            <button type="button" class="phone-bezel lightbox-trigger" data-lightbox-src="./images/mobile-settings.jpg" data-lightbox-caption-key="mob_c3_title">
+              <img src="./images/mobile-settings.jpg" alt="PureStream mobil Beállítások és DAC HAT választó" width="540" height="1168" loading="lazy">
+            </button>
+            <figcaption class="phone-meta">
+              <strong data-i18n="mob_c3_title">Beállítások &amp; DAC HAT</strong>
+              <span data-i18n="mob_c3_desc">Az alsó menüsávból közvetlenül elérhető a 17 profilos DAC HAT választó, NAS csatolás és biztonságos leállítás.</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <p class="pwa-tip-bar" data-i18n="mob_pwa_tip">iPhone telepítés: nyisd meg Safariban a http://purestream.local címet → Megosztás → Főképernyőhöz adás.</p>
+      </div>
+    </section>
+
+    <!-- 03 Features — Asymmetric Editorial Index (no icon boxes) -->
     <section class="section" id="features">
       <div class="container">
         <div class="editorial-split">
           <div class="sticky-head">
-            <p class="sec-meta"><span class="sec-index">02</span><span data-i18n="features_kicker">FUNKCIÓLISTA</span></p>
+            <p class="sec-meta"><span class="sec-index">03</span><span data-i18n="features_kicker">FUNKCIÓLISTA</span></p>
             <h2 data-i18n="features_title">Minden, amire egy otthoni streamernek szüksége van</h2>
             <p class="section-desc" data-i18n="features_desc">Közvetlen digitális jelút és gyors mindennapi kezelhetőség — külső felhőfiók és előfizetés nélkül.</p>
           </div>
@@ -329,7 +389,7 @@
       <div class="container">
         <div class="section-head-split">
           <div class="section-head-main">
-            <p class="sec-meta"><span class="sec-index">03</span><span data-i18n="signal_kicker">KETTŐS JELÚT</span></p>
+            <p class="sec-meta"><span class="sec-index">04</span><span data-i18n="signal_kicker">KETTŐS JELÚT</span></p>
             <h2 data-i18n="signal_title">Átlátható digitális jelút</h2>
           </div>
           <p class="section-desc" data-i18n="signal_desc">Válts a Pure Direct, a Pure Silent Daemon és a 64-bites CamillaDSP ág között — az állapotjelzők mindig pontosan mutatják az aktív feldolgozást.</p>
@@ -454,7 +514,7 @@
       <div class="container">
         <div class="section-head-split">
           <div class="section-head-main">
-            <p class="sec-meta"><span class="sec-index">04</span><span data-i18n="hw_kicker">HARDVERTÁMOGATÁS</span></p>
+            <p class="sec-meta"><span class="sec-index">05</span><span data-i18n="hw_kicker">HARDVERTÁMOGATÁS</span></p>
             <h2 data-i18n="hw_title">17 választható DAC HAT, USB és beépített Pi kimenet</h2>
           </div>
           <p class="section-desc" data-i18n="hw_desc">A Beállítások menüből választott profil biztonságosan frissíti a config.txt, MPD, Shairport és CamillaDSP beállításokat — dtoverlay váltásnál egykattintásos újraindítással.</p>
@@ -738,7 +798,7 @@
       <div class="container">
         <div class="section-head-split">
           <div class="section-head-main">
-            <p class="sec-meta"><span class="sec-index">05</span><span data-i18n="cmp_kicker">ÖSSZEHASONLÍTÁS</span></p>
+            <p class="sec-meta"><span class="sec-index">06</span><span data-i18n="cmp_kicker">ÖSSZEHASONLÍTÁS</span></p>
             <h2 data-i18n="cmp_title">PureStream vs. Volumio, moOde és Roon</h2>
           </div>
           <p class="section-desc" data-i18n="cmp_desc">Tárgyilagos áttekintés helyi FLAC / Hi-Res Raspberry Pi rendszerekre fókuszálva.</p>
@@ -819,12 +879,62 @@
       </div>
     </section>
 
-    <!-- 06 Install & Dual PDF Manuals -->
-    <section class="section" id="install">
+    <!-- 07 Practical FAQ Accordion -->
+    <section class="section" id="faq" aria-labelledby="faq-heading">
       <div class="container">
         <div class="editorial-split">
           <div class="sticky-head">
-            <p class="sec-meta"><span class="sec-index">06</span><span data-i18n="inst_kicker">GYORS INDÍTÁS</span></p>
+            <p class="sec-meta"><span class="sec-index">07</span><span data-i18n="faq_kicker">GYAKORI KÉRDÉSEK</span></p>
+            <h2 id="faq-heading" data-i18n="faq_title">Rövid válaszok indulás előtt</h2>
+            <p class="section-desc" data-i18n="faq_desc">A leggyakoribb kérdések a Raspberry Pi kompatibilitásról, hangkártyákról, frissítésről és az UcPi tápegységről.</p>
+          </div>
+
+          <div class="faq-list">
+            <details class="faq-item">
+              <summary data-i18n="faq_q1">Működik Raspberry Pi 4 és Pi 5 hardveren is?</summary>
+              <div class="faq-answer" data-i18n="faq_a1">Igen. A referencia rendszer Pi 3B-n fut, de a telepítőszkript 64-bites Raspberry Pi OS Lite rendszerrel Pi 3B+, Pi 4 és Pi 5 gépeken is gond nélkül működik — erősebb Pi-n a 65 536 tap feletti FIR szűrők is könnyedén elfutnak.</div>
+            </details>
+
+            <details class="faq-item">
+              <summary data-i18n="faq_q2">Feltétlenül kell külön DAC HAT?</summary>
+              <div class="faq-answer" data-i18n="faq_a2">Nem. A Beállításokban 17 kimeneti profil közül választhatsz: USB DAC-kal, sőt a Raspberry Pi saját 3.5 mm-es jack vagy HDMI kimenetével is azonnal indul. Igazi audiofil hanghoz azonban dedikált I2S DAC vagy digitális transzport HAT ajánlott.</div>
+            </details>
+
+            <details class="faq-item">
+              <summary data-i18n="faq_q3">Megy rajta Apple Music, Tidal vagy Spotify?</summary>
+              <div class="faq-answer" data-i18n="faq_a3">A beépített shairport-sync révén bármelyik iPhone-os vagy Mac-es szolgáltatás (Apple Music, Tidal, Spotify) átküldhető AirPlay 1 (veszteségmentes 16/44.1 ALAC) vagy AirPlay 2 kapcsolattal — az MPD ↔ AirPlay forrásváltás automatikus.</div>
+            </details>
+
+            <details class="faq-item">
+              <summary data-i18n="faq_q4">Mennyi hely kell a microSD kártyán és mennyi RAM ajánlott?</summary>
+              <div class="faq-answer" data-i18n="faq_a4">Minimum 16 GB-os (ajánlott 32 GB) jó minőségű microSD kártya elég a rendszernek, a metaadat- és dalszöveg-cache-nek. A zenék a NAS-ról érkeznek, ezért 1 GB RAM (Pi 3B+) is bőven elegendő a 128 MB-os MPD input_cache-hez.</div>
+            </details>
+
+            <details class="faq-item">
+              <summary data-i18n="faq_q5">Hogyan frissíthető adatvesztés nélkül?</summary>
+              <div class="faq-answer" data-i18n="faq_a5">Az rsync parancs kihagyja a data/, config.json és .venv/ mappákat, így a NAS csatolások, lejátszási listák, kedvencek, ébresztések, dalszöveg-fordítások és feltöltött FIR szűrők minden frissítéskor megmaradnak.</div>
+            </details>
+
+            <details class="faq-item">
+              <summary data-i18n="faq_q6">Biztonságos az áramtalanítás Ian Canada UcPi tápegységgel?</summary>
+              <div class="faq-answer" data-i18n="faq_a6">Igen. Az optimalizáló szkript szándékosan megtartja a Pi ACT és PWR LED-jeit: használd a Beállítások → Biztonságos leállítás gombot, és várd meg, míg a zöld ACT LED abbahagyja a villogást — ezután biztonságosan lekapcsolható az UcPi.</div>
+            </details>
+
+            <details class="faq-item">
+              <summary data-i18n="faq_q7">Mi történik, ha egy feltöltött .wav FIR szűrő hibás?</summary>
+              <div class="faq-answer" data-i18n="faq_a7">A PureStream aktiváláskor élő is-active ellenőrzést futtat a CamillaDSP-n. Hiba esetén 0,4 másodperc alatt automatikusan visszaáll direkt ALSA kimenetre, így a lejátszó sosem marad néma — a felső PURE gombbal pedig bármikor kikapcsolható minden DSP.</div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08 Install & Dual PDF Manuals -->
+    <section class="section section-alt" id="install">
+      <div class="container">
+        <div class="editorial-split">
+          <div class="sticky-head">
+            <p class="sec-meta"><span class="sec-index">08</span><span data-i18n="inst_kicker">GYORS INDÍTÁS</span></p>
             <h2 data-i18n="inst_title">Telepítés percek alatt</h2>
             <p class="section-desc" data-i18n="inst_desc">Próbáld ki helyben Mac-en vagy Linuxon demo módban, vagy telepítsd headless UTP-only Raspberry Pi OS Lite rendszerre.</p>
           </div>
@@ -887,6 +997,22 @@ ssh pi@purestream.local "cd ~/purestream && sudo bash pi-setup/install.sh && sud
               <span data-i18n="manual_btn_en">PDF — English (5.2 MB)</span>
             </a>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Community / Support Bar -->
+    <section class="section section-tight community-band">
+      <div class="container community-inner">
+        <div class="community-copy">
+          <p class="sec-meta" data-i18n="comm_kicker">KÖZÖSSÉG &amp; TÁMOGATÁS</p>
+          <h3 data-i18n="comm_title">Tetszik a PureStream vagy az Art Deco ház?</h3>
+          <p data-i18n="comm_desc">Egy GitHub csillag, visszajelzés vagy hamarosan egy MakerWorld Boost sokat segít a projekt továbbfejlesztésében.</p>
+        </div>
+        <div class="community-actions">
+          <a class="btn btn-primary btn-sm" href="https://github.com/ikapsel/purestream" target="_blank" rel="noopener" data-i18n="comm_star">GitHub Star ↗</a>
+          <span class="btn btn-outline btn-sm btn-disabled" data-makerworld-boost="1" aria-disabled="true" data-i18n="comm_mw">MakerWorld Boost (Hamarosan)</span>
+          <a class="btn btn-ghost btn-sm" href="https://github.com/ikapsel/purestream/issues" target="_blank" rel="noopener" data-i18n="comm_issues">Visszajelzés / Issues ↗</a>
         </div>
       </div>
     </section>

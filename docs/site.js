@@ -282,6 +282,70 @@
       dt_nas: 'Hálózati tároló',
       dt_i18n: 'Nyelvek',
       inst_kicker: 'GYORS INDÍTÁS',
+      mob_kicker: 'IPHONE PWA • MOBIL VEZÉRLÉS',
+      mob_title: 'Teljes vezérlés a telefonodról',
+      mob_desc:
+        'Valódi mobilnézetre optimalizált felület kétsoros fejléccel, mini-lejátszóval és gyors alsó menüsávval — natív alkalmazás nélkül.',
+      mob_c1_title: 'Most szól & Pure mód',
+      mob_c1_desc:
+        'A PURE és Esti Loudness állapotjelző mindig szem előtt van; alatta a mini-lejátszóval egyből elérhető a lejátszás.',
+      mob_c2_title: 'Album nézet & aktív dal',
+      mob_c2_desc:
+        'Hosszú előadónevek is törés nélkül elférnek a kétsoros fejlécben; a játszott dal kiemelve látszik a listában.',
+      mob_c3_title: 'Beállítások & DAC HAT',
+      mob_c3_desc:
+        'Az alsó menüsávból közvetlenül elérhető a 17 profilos DAC HAT választó, NAS csatolás és biztonságos leállítás.',
+      mob_pwa_tip:
+        'iPhone telepítés: nyisd meg Safariban a http://purestream.local címet → Megosztás → Főképernyőhöz adás.',
+      faq_kicker: 'GYAKORI KÉRDÉSEK',
+      faq_title: 'Rövid válaszok indulás előtt',
+      faq_desc:
+        'A leggyakoribb kérdések a Raspberry Pi kompatibilitásról, hangkártyákról, frissítésről és az UcPi tápegységről.',
+      faq_q1: 'Működik Raspberry Pi 4 és Pi 5 hardveren is?',
+      faq_a1:
+        'Igen. A referencia rendszer Pi 3B-n fut, de a telepítőszkript 64-bites Raspberry Pi OS Lite rendszerrel Pi 3B+, Pi 4 és Pi 5 gépeken is gond nélkül működik — erősebb Pi-n a 65 536 tap feletti FIR szűrők is könnyedén elfutnak.',
+      faq_q2: 'Feltétlenül kell külön DAC HAT?',
+      faq_a2:
+        'Nem. A Beállításokban 17 kimeneti profil közül választhatsz: USB DAC-kal, sőt a Raspberry Pi saját 3.5 mm-es jack vagy HDMI kimenetével is azonnal indul. Igazi audiofil hanghoz azonban dedikált I2S DAC vagy digitális transzport HAT ajánlott.',
+      faq_q3: 'Megy rajta Apple Music, Tidal vagy Spotify?',
+      faq_a3:
+        'A beépített shairport-sync révén bármelyik iPhone-os vagy Mac-es szolgáltatás (Apple Music, Tidal, Spotify) átküldhető AirPlay 1 (veszteségmentes 16/44.1 ALAC) vagy AirPlay 2 kapcsolattal — az MPD ↔ AirPlay forrásváltás automatikus.',
+      faq_q4: 'Mennyi hely kell a microSD kártyán és mennyi RAM ajánlott?',
+      faq_a4:
+        'Minimum 16 GB-os (ajánlott 32 GB) jó minőségű microSD kártya elég a rendszernek, a metaadat- és dalszöveg-cache-nek. A zenék a NAS-ról érkeznek, ezért 1 GB RAM (Pi 3B+) is bőven elegendő a 128 MB-os MPD input_cache-hez.',
+      faq_q5: 'Hogyan frissíthető adatvesztés nélkül?',
+      faq_a5:
+        'Az rsync parancs kihagyja a data/, config.json és .venv/ mappákat, így a NAS csatolások, lejátszási listák, kedvencek, ébresztések, dalszöveg-fordítások és feltöltött FIR szűrők minden frissítéskor megmaradnak.',
+      faq_q6: 'Biztonságos az áramtalanítás Ian Canada UcPi tápegységgel?',
+      faq_a6:
+        'Igen. Az optimalizáló szkript szándékosan megtartja a Pi ACT és PWR LED-jeit: használd a Beállítások → Biztonságos leállítás gombot, és várd meg, míg a zöld ACT LED abbahagyja a villogást — ezután biztonságosan lekapcsolható az UcPi.',
+      faq_q7: 'Mi történik, ha egy feltöltött .wav FIR szűrő hibás?',
+      faq_a7:
+        'A PureStream aktiváláskor élő is-active ellenőrzést futtat a CamillaDSP-n. Hiba esetén 0,4 másodperc alatt automatikusan visszaáll direkt ALSA kimenetre, így a lejátszó sosem marad néma — a felső PURE gombbal pedig bármikor kikapcsolható minden DSP.',
+      asm_kicker: 'BEKÖTÉS ÉS ÖSSZESZERELÉS',
+      asm_title: 'Bekötési vázlat és szerelési lépések',
+      asm_desc:
+        'A 12 mm-es LED kapcsoló 4 vezetékének bekötése, a hangszórószövet elhelyezése, az M2.5 távtartók és a 4 UcPi izolációs tüske.',
+      asm_s1_title: 'Hangszórószövet beragasztása',
+      asm_s1_desc:
+        'Vágj egy ~85 × 95 mm-es darabot a vászon szövetből, és belülről rögzítsd vékony kétoldalas szalaggal vagy B-7000 ragasztóval pontosan a Top Ribs mögötti szellőzőnyílások takarásához.',
+      asm_s2_title: '12 mm-es kapcsoló 4-eres bekötése',
+      asm_s2_desc:
+        'Csúsztasd a zöld gyűrűs gombot a Control plate furatába. A piros (+LED) és fekete (−LED) vezeték a kapcsolt 5 V/GND tüskékre megy, a két zöld (C / NO) pedig az UcPi ON/OFF kapcsolóheaderre.',
+      asm_s3_title: 'M2.5 távtartók és GPIO ellenőrzés',
+      asm_s3_desc:
+        'Az UcPi és a Pi 3B közé M2.5 × 11 mm, a Pi 3B és a TransportPi Digi közé M2.5 × 12 mm sárgaréz távtartó ajánlott — meghúzás előtt ellenőrizd a rugós 5 V / GND GPIO érintkezők felfekvését.',
+      asm_s4_title: 'Hátlapi I/O és 4× izolációs tüske',
+      asm_s4_desc:
+        'Csavarozd be hátul a panel-mount RJ45 hosszabbítót és vezesd ki a rugalmas MicroSD szalagkábelt. Végül helyezd a 4 aranyozott izolációs tüskét és alátétet az UcPi alsó sarkaiba.',
+      comm_kicker: 'KÖZÖSSÉG & TÁMOGATÁS',
+      comm_title: 'Tetszik a PureStream vagy az Art Deco ház?',
+      comm_desc:
+        'Egy GitHub csillag, visszajelzés vagy hamarosan egy MakerWorld Boost sokat segít a projekt továbbfejlesztésében.',
+      comm_star: 'GitHub Star ↗',
+      comm_mw: 'MakerWorld Boost (Hamarosan)',
+      comm_mw_live: 'MakerWorld Boost ↗',
+      comm_issues: 'Visszajelzés / Issues ↗',
       cmp_kicker: 'ÖSSZEHASONLÍTÁS',
       cmp_title: 'PureStream vs. Volumio, moOde és Roon',
       cmp_desc: 'Tárgyilagos áttekintés helyi FLAC / Hi-Res Raspberry Pi rendszerekre fókuszálva.',
@@ -636,6 +700,70 @@
       dt_nas: 'Network storage',
       dt_i18n: 'Languages',
       inst_kicker: 'QUICK START',
+      mob_kicker: 'IPHONE PWA • MOBILE CONTROL',
+      mob_title: 'Full control from your phone',
+      mob_desc:
+        'Purpose-built mobile interface with a two-row header, persistent mini-player, and bottom navigation bar — zero native app install needed.',
+      mob_c1_title: 'Now Playing & Pure Mode',
+      mob_c1_desc:
+        'PURE and Night Loudness indicators stay visible right at the top, paired with thumb-friendly transport controls.',
+      mob_c2_title: 'Album View & Active Track',
+      mob_c2_desc:
+        'Long artist names wrap cleanly across the two-row header while the playing track stays highlighted inside the list.',
+      mob_c3_title: 'Settings & DAC HAT',
+      mob_c3_desc:
+        'Jump straight from the bottom tab bar to the 17-profile DAC HAT selector, NAS mounts, and safe shutdown.',
+      mob_pwa_tip:
+        'iPhone install: open http://purestream.local in Safari → Share → Add to Home Screen.',
+      faq_kicker: 'FAQ',
+      faq_title: 'Quick answers before you build',
+      faq_desc:
+        'The most common questions covering Raspberry Pi models, DAC HATs, streaming apps, updates, and the UcPi PSU.',
+      faq_q1: 'Does PureStream work on Raspberry Pi 4 and Pi 5?',
+      faq_a1:
+        'Yes. The reference build runs on a Pi 3B, and the installer supports Pi 3B+, Pi 4, and Pi 5 running 64-bit Raspberry Pi OS Lite — newer Pi models easily handle FIR filters above 65,536 taps.',
+      faq_q2: 'Do I have to buy a dedicated DAC HAT?',
+      faq_a2:
+        'No. Settings includes 17 output profiles: USB DACs and even the built-in Raspberry Pi 3.5 mm jack or HDMI audio work out of the box. For audiophile performance, a dedicated I2S DAC or digital transport HAT is strongly recommended.',
+      faq_q3: 'Does it support Apple Music, Tidal, or Spotify?',
+      faq_a3:
+        'Yes, via shairport-sync. Any iPhone or Mac streaming service (Apple Music, Tidal, Spotify) plays seamlessly over AirPlay 1 (lossless 16/44.1 ALAC) or AirPlay 2 with automatic MPD ↔ AirPlay switching.',
+      faq_q4: 'How much microSD storage and RAM do I need?',
+      faq_a4:
+        'A reliable 16 GB microSD card (32 GB recommended) comfortably holds the OS, metadata cache, and lyrics translations. Because music streams from your NAS, even 1 GB RAM (Pi 3B+) is plenty for the 128 MB MPD input_cache.',
+      faq_q5: 'How do I update without losing my settings?',
+      faq_a5:
+        'The rsync update command excludes data/, config.json, and .venv/, preserving all NAS mounts, playlists, favorites, alarms, translated lyrics, and uploaded FIR filters across every update.',
+      faq_q6: 'Is safe shutdown supported with the Ian Canada UcPi?',
+      faq_a6:
+        'Yes. The optimizer intentionally keeps the Pi’s ACT and PWR LEDs active. Use Settings → Safe Shutdown and wait until the green ACT LED stops blinking before powering down the UcPi.',
+      faq_q7: 'What happens if an uploaded .wav FIR filter fails to load?',
+      faq_a7:
+        'PureStream checks camilladsp is-active after 0.4 s upon activation. If anything fails, it automatically rolls back to direct ALSA output so your player never stays silent — and the top PURE button disables DSP anytime.',
+      asm_kicker: 'WIRING & ASSEMBLY',
+      asm_title: 'Wiring blueprint & assembly steps',
+      asm_desc:
+        'Four-wire hookup for the 12 mm LED switch, antique linen cloth placement behind Top Ribs, M2.5 standoffs, and the 4 UcPi isolation spikes.',
+      asm_s1_title: 'Glue the speaker grille cloth',
+      asm_s1_desc:
+        'Cut a ~85 × 95 mm piece of antique linen cloth and attach it inside the front shell behind the Top Ribs cutouts using thin double-sided tape or B-7000 adhesive.',
+      asm_s2_title: 'Wire the 12 mm LED switch (4 wires)',
+      asm_s2_desc:
+        'Mount the green-ring button in the Control plate opening. Connect red (+LED) and black (−LED) to switched 5 V/GND pins, and both green leads (C / NO) to the UcPi ON/OFF switch header.',
+      asm_s3_title: 'M2.5 standoffs & GPIO alignment',
+      asm_s3_desc:
+        'Use M2.5 × 11 mm brass standoffs between UcPi and Pi 3B, and M2.5 × 12 mm between Pi 3B and TransportPi Digi — verify all spring 5 V / GND GPIO pins seat cleanly before tightening.',
+      asm_s4_title: 'Rear I/O & 4× isolation spikes',
+      asm_s4_desc:
+        'Bolt in the panel-mount RJ45 LAN extender and route the flexible MicroSD ribbon cable through the rear cutout. Finish by placing the 4 gold isolation spikes and pads beneath the UcPi base.',
+      comm_kicker: 'COMMUNITY & SUPPORT',
+      comm_title: 'Enjoying PureStream or the Art Deco enclosure?',
+      comm_desc:
+        'A GitHub star, feedback issue, or soon a MakerWorld Boost helps keep the project evolving.',
+      comm_star: 'GitHub Star ↗',
+      comm_mw: 'MakerWorld Boost (Soon)',
+      comm_mw_live: 'MakerWorld Boost ↗',
+      comm_issues: 'Feedback / Issues ↗',
       cmp_kicker: 'COMPARISON',
       cmp_title: 'PureStream vs. Volumio, moOde & Roon',
       cmp_desc: 'An objective look focused on local FLAC / Hi-Res Raspberry Pi listening setups.',
@@ -958,6 +1086,18 @@
       liveBtn.rel = 'noopener';
       liveBtn.textContent = dict.stl_makerworld_link;
       mwCta.replaceWith(liveBtn);
+    }
+
+    if (mwUrl) {
+      document.querySelectorAll('[data-makerworld-boost="1"]').forEach((el) => {
+        const a = document.createElement('a');
+        a.className = 'btn btn-outline btn-sm';
+        a.href = mwUrl;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = dict.comm_mw_live;
+        el.replaceWith(a);
+      });
     }
 
     stlGrid.replaceChildren(
