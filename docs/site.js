@@ -207,9 +207,12 @@
       stl_rins_name: 'Right Insert — Jobb oldali gravírozott betét',
       stl_rins_desc: 'Függőleges geometrikus Art Deco dombormintás betét a jobb előlapi oszlopba.',
       enc_acc_kicker: 'KIEGÉSZÍTŐ ALKATRÉSZEK (BOM)',
-      enc_acc_title: 'Szükséges kapcsoló és hosszabbító kábelek',
+      enc_acc_title: 'Szükséges óra, kapcsoló és hosszabbító kábelek',
       enc_acc_desc:
-        'A 3D nyomtatott elemek és az Ian Canada panelek mellé az alábbi négy apróság kell a tiszta elő- és hátlapi szereléshez.',
+        'A 3D nyomtatott elemek és az Ian Canada panelek mellé az alábbi öt kiegészítő kell a teljes elő- és hátlapi szereléshez.',
+      acc_clock_name: 'Beépíthető mini analóg kvarcóra (foszforeszkáló számlap)',
+      acc_clock_desc:
+        'Kompakt, szögletes autós kvarcóra világító mutatókkal és számjegyekkel, amely pontosan a Front.3mf süllyesztett előlapi kivágásába illeszkedik.',
       acc_sd_name: 'MicroSD / TF rugalmas hosszabbító kábel',
       acc_sd_desc:
         'Kivezeti a Raspberry Pi belső microSD kártyahelyét a hátlapi nyílásba, így a kártya a ház szétszerelése nélkül elérhető.',
@@ -493,9 +496,12 @@
       stl_rins_name: 'Right Insert — Right Decorative Inlay',
       stl_rins_desc: 'Vertical geometric Art Deco relief inlay panel for the right front pillar.',
       enc_acc_kicker: 'ADDITIONAL HARDWARE (BOM)',
-      enc_acc_title: 'Required switch & extension cables',
+      enc_acc_title: 'Required clock, switch & extension cables',
       enc_acc_desc:
-        'Alongside the 3D-printed parts and Ian Canada boards, these four small components complete the clean front and rear panel assembly.',
+        'Alongside the 3D-printed parts and Ian Canada boards, these five small components complete the full front and rear panel assembly.',
+      acc_clock_name: 'Recessed Mini Analog Quartz Clock (Luminous Dial)',
+      acc_clock_desc:
+        'Compact rectangular quartz clock with luminous hands and markers sized to fit precisely inside the Front.3mf recessed front bezel.',
       acc_sd_name: 'Flexible MicroSD / TF Extension Cable',
       acc_sd_desc:
         'Routes the Raspberry Pi’s internal microSD slot out to the rear cutout so you can access the card without opening the case.',
