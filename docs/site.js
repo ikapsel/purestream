@@ -216,9 +216,12 @@
       stl_rins_name: 'Right Insert — Jobb oldali gravírozott betét',
       stl_rins_desc: 'Függőleges geometrikus Art Deco dombormintás betét a jobb előlapi oszlopba.',
       enc_acc_kicker: 'KIEGÉSZÍTŐ ALKATRÉSZEK (BOM)',
-      enc_acc_title: 'Szükséges óra, tüskék, kapcsoló és kábelek',
+      enc_acc_title: 'Szükséges óra, szövet, tüskék, kapcsoló és kábelek',
       enc_acc_desc:
-        'A 3D nyomtatott elemek és az Ian Canada panelek mellé az alábbi hat kiegészítő kell a teljes elő-, alsó és hátlapi szereléshez.',
+        'A 3D nyomtatott elemek és az Ian Canada panelek mellé az alábbi hét kiegészítő kell a teljes elő-, alsó és hátlapi szereléshez.',
+      acc_cloth_name: 'Hangszóró rácsszövet (előlapi szellőzőnyílások mögé)',
+      acc_cloth_desc:
+        'Kétrétegű, áttetsző vintage vászon hangszórószövet, amelyet belülről az előlap Top Ribs alatti nyílásai mögé kell ragasztani — porvédelem és klasszikus rádiós megjelenés.',
       acc_clock_name: 'Beépíthető mini analóg kvarcóra (foszforeszkáló számlap)',
       acc_clock_desc:
         'Kompakt, szögletes autós kvarcóra világító mutatókkal és számjegyekkel, amely pontosan a Front.3mf süllyesztett előlapi kivágásába illeszkedik.',
@@ -518,9 +521,12 @@
       stl_rins_name: 'Right Insert — Right Decorative Inlay',
       stl_rins_desc: 'Vertical geometric Art Deco relief inlay panel for the right front pillar.',
       enc_acc_kicker: 'ADDITIONAL HARDWARE (BOM)',
-      enc_acc_title: 'Required clock, spikes, switch & cables',
+      enc_acc_title: 'Required clock, grille cloth, spikes, switch & cables',
       enc_acc_desc:
-        'Alongside the 3D-printed parts and Ian Canada boards, these six small components complete the full front, base, and rear assembly.',
+        'Alongside the 3D-printed parts and Ian Canada boards, these seven small components complete the full front, base, and rear assembly.',
+      acc_cloth_name: 'Antique Linen Speaker Grille Cloth (behind Top Ribs)',
+      acc_cloth_desc:
+        'Double-layer antique linen acoustic mesh glued inside the front shell behind the Top Ribs cutouts — blocks dust while giving an authentic vintage radio grille look.',
       acc_clock_name: 'Recessed Mini Analog Quartz Clock (Luminous Dial)',
       acc_clock_desc:
         'Compact rectangular quartz clock with luminous hands and markers sized to fit precisely inside the Front.3mf recessed front bezel.',
@@ -805,17 +811,20 @@
   const lightboxCaption = document.getElementById('lightbox-caption');
 
   if (lightbox && lightboxImg && lightboxCaption) {
-    document.querySelectorAll('.lightbox-trigger').forEach((trigger) => {
-      trigger.addEventListener('click', () => {
-        const src = trigger.dataset.lightboxSrc;
-        const captionKey = trigger.dataset.lightboxCaptionKey;
-        const caption = (captionKey && TRANSLATIONS[currentLang][captionKey]) || '';
-        lightboxImg.src = src;
-        lightboxImg.alt = caption;
-        lightboxImg.classList.toggle('lightbox-img-light', trigger.dataset.lightboxLight === '1');
-        lightboxCaption.textContent = caption;
-        lightbox.showModal();
-      });
+    document.addEventListener('click', (event) => {
+      const trigger = event.target.closest('.lightbox-trigger');
+      if (!trigger) return;
+      const src = trigger.dataset.lightboxSrc;
+      const captionKey = trigger.dataset.lightboxCaptionKey;
+      const caption =
+        (captionKey && TRANSLATIONS[currentLang][captionKey]) ||
+        trigger.dataset.lightboxCaption ||
+        '';
+      lightboxImg.src = src;
+      lightboxImg.alt = caption;
+      lightboxImg.classList.toggle('lightbox-img-light', trigger.dataset.lightboxLight === '1');
+      lightboxCaption.textContent = caption;
+      lightbox.showModal();
     });
 
     if (!('closedBy' in HTMLDialogElement.prototype)) {
@@ -842,12 +851,34 @@
     stlGrid.replaceChildren(
       ...stlManifest.parts.map((part) => {
         const card = document.createElement('article');
-        card.className = 'stl-card';
+        card.className = part.thumb ? 'stl-card stl-card-has-thumb' : 'stl-card';
+
+        const titleText = currentLang === 'en' ? part.name_en : part.name_hu;
+
+        if (part.thumb) {
+          const thumbBtn = document.createElement('button');
+          thumbBtn.type = 'button';
+          thumbBtn.className = 'stl-thumb lightbox-trigger';
+          thumbBtn.dataset.lightboxSrc = `./images/${part.thumb}`;
+          thumbBtn.dataset.lightboxCaption = titleText;
+          thumbBtn.dataset.lightboxLight = '1';
+          const img = document.createElement('img');
+          img.src = `./images/${part.thumb}`;
+          img.alt = titleText;
+          img.width = 640;
+          img.height = 480;
+          img.loading = 'lazy';
+          thumbBtn.appendChild(img);
+          card.appendChild(thumbBtn);
+        }
+
+        const body = document.createElement('div');
+        body.className = 'stl-card-body';
 
         const head = document.createElement('div');
         head.className = 'stl-card-head';
         const title = document.createElement('strong');
-        title.textContent = currentLang === 'en' ? part.name_en : part.name_hu;
+        title.textContent = titleText;
         head.appendChild(title);
 
         if (part.ready && part.file) {
@@ -880,7 +911,8 @@
           meta.appendChild(link);
         }
 
-        card.append(head, desc, meta);
+        body.append(head, desc, meta);
+        card.appendChild(body);
         return card;
       })
     );

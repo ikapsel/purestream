@@ -17,6 +17,7 @@
       "desc_en": "Stepped Art Deco main front shell with the recessed analog clock cutout and side cooling louvers.",
       "material": "Matte Black PLA+ / PETG",
       "file": "Front.3mf",
+      "thumb": "stl-front.jpg",
       "size": "158 KB",
       "ready": true
     },
@@ -28,6 +29,7 @@
       "desc_en": "Rear enclosure shell with precision cutouts for UTP Ethernet, digital outputs, and 5 V DC power input.",
       "material": "Matte Black PLA+ / PETG",
       "file": "Rear.3mf",
+      "thumb": "stl-rear.jpg",
       "size": "275 KB",
       "ready": true
     },
@@ -39,6 +41,7 @@
       "desc_en": "Lower center ribbed Art Deco control fascia with the circular power/indicator opening.",
       "material": "Silk Silver / Champagne PLA",
       "file": "Control-plate.3mf",
+      "thumb": "stl-control-plate.jpg",
       "size": "156 KB",
       "ready": true
     },
@@ -50,6 +53,7 @@
       "desc_en": "Seven-ribbed Art Deco waterfall trim spanning across the top crown and upper front grille.",
       "material": "Silk Silver / Champagne PLA",
       "file": "Top-Ribs.3mf",
+      "thumb": "stl-top-ribs.jpg",
       "size": "250 KB",
       "ready": true
     },
@@ -61,6 +65,7 @@
       "desc_en": "Triple-band stepped Art Deco plinth fluting for the lower-left edge and corner.",
       "material": "Silk Silver / Champagne PLA",
       "file": "Left-Ribs.3mf",
+      "thumb": "stl-left-ribs.jpg",
       "size": "605 KB",
       "ready": true
     },
@@ -72,6 +77,7 @@
       "desc_en": "Triple-band stepped Art Deco plinth fluting for the lower-right edge and corner.",
       "material": "Silk Silver / Champagne PLA",
       "file": "Right-Ribs.3mf",
+      "thumb": "stl-right-ribs.jpg",
       "size": "604 KB",
       "ready": true
     },
@@ -83,6 +89,7 @@
       "desc_en": "Vertical geometric Art Deco relief inlay panel for the left front pillar.",
       "material": "Silk Silver / Champagne PLA",
       "file": "Left-Insert.3mf",
+      "thumb": "stl-left-insert.jpg",
       "size": "113 KB",
       "ready": true
     },
@@ -94,6 +101,7 @@
       "desc_en": "Vertical geometric Art Deco relief inlay panel for the right front pillar.",
       "material": "Silk Silver / Champagne PLA",
       "file": "Right-Insert.3mf",
+      "thumb": "stl-right-insert.jpg",
       "size": "113 KB",
       "ready": true
     }
