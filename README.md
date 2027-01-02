@@ -9,7 +9,20 @@
 Saját, teljesen testreszabható, nulla előfizetéses, **bit-perfect** otthoni zenelejátszó és audiofil webes vezérlőfelület **Raspberry Pi** hardverre — **17 választható I2S DAC / Digi HAT**, **USB DAC** és **beépített Pi 3.5 mm / HDMI** hangkimenettel, alapértelmezettként **Ian Canada TransportPi Digi** + **UcPi** ultrakondenzátoros tápegységhez hangolva.
 
 > 📘 **Teljes kézikönyv & technikai dokumentáció (képekkel):**  
-> **[PureStream — Használati utasítás és Technikai leírás (PDF)](docs/PureStream-Manual-HU.pdf)**
+> **[PureStream — Használati utasítás és Technikai leírás (PDF)](docs/PureStream-Manual-HU.pdf)**  
+> **Projektweboldal:** [https://purestream.pages.dev](https://purestream.pages.dev) • **Art Deco 3D ház & STL:** [https://purestream.pages.dev/enclosure.html](https://purestream.pages.dev/enclosure.html)
+
+---
+
+## Referencia hardver (Ian Canada + Art Deco 3D ház)
+
+Habár a Raspberry Pi önmagában is kiváló digitális alap, a legtöbbet egy dedikált DAC / digitális transzport HAT-tel lehet kihozni belőle — audiofil szinten az **Ian Canada** moduláris megoldásai az egyik legjobbak:
+
+- **Alap:** Raspberry Pi 3B (UTP Ethernet, Wi-Fi/BT kikapcsolva)
+- **Tápegység:** [Ian Canada UcPi](https://www.audiophonics.fr/en/power-supply-modules/ian-canada-ucpi-universal-ultracapacitor-power-supply-board-for-raspberry-pi-p-16717.html) (ultrakondenzátoros 5 V GPIO PSU)
+- **Digitális transzport:** [Ian Canada TransportPi Digi](https://www.audiophonics.fr/en/dac-and-interface-modules/ian-canada-transportpi-digi-atu-p-16714.html) (izolált koax RCA, Toslink, I²S HDMI/GPIO, 3-fokozatú S/PDIF re-clocker)
+- **Órajelek:** [Accusilicon AS318-B 45.1584 MHz](https://www.audiophonics.fr/en/composants-electronique-horloges/accusilicon-as318-b-451584-ultra-low-jitter-clock-45mhz-p-14033.html) & [Accusilicon AS318-B 49.1520 MHz](https://www.audiophonics.fr/en/composants-electronique-horloges/accusilicon-as318-b-491520-ultra-low-jitter-clock-49mhz-p-14034.html) (`88 fs` RMS jitter)
+- **Készülékház:** Saját tervezésű, passzív hűtésű **Art Deco 3D nyomtatott ház** — [részletek és STL aloldal](https://purestream.pages.dev/enclosure.html)
 
 ---
 

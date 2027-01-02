@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PureStream — Art Deco 3D Készülékház &amp; STL</title>
+  <meta name="description" content="Saját tervezésű Art Deco stílusú 3D nyomtatott készülékház a Raspberry Pi 3B + Ian Canada UcPi + TransportPi Digi referencia streamerhez — összeállítási terv, nyomtatási ajánlás és STL letöltések.">
+  <meta name="theme-color" content="#0b0d11">
+  <link rel="icon" href="./images/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skip_to_content">Ugrás a tartalomhoz</a>
+
+  <header class="site-header" id="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html" aria-label="PureStream">
+        <img src="./images/icon.svg" alt="" width="34" height="34" class="brand-icon">
+        <span class="brand-text">
+          <span class="brand-name">PureStream</span>
+          <span class="brand-sub" data-i18n="brand_sub">BIT-PERFECT HI-FI</span>
+        </span>
+      </a>
+
+      <nav class="site-nav" id="site-nav" aria-label="Fő navigáció">
+        <a href="./index.html" data-i18n="enc_nav_home">← Főoldal</a>
+        <a href="#stack" data-i18n="enc_nav_stack">Felépítés</a>
+        <a href="#stl-downloads" data-i18n="enc_nav_stl">STL fájlok</a>
+        <a href="#print-guide" data-i18n="enc_nav_print">Nyomtatás</a>
+        <a href="./index.html#reference-build" data-i18n="enc_nav_hw">Referencia hardver</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="lang-switch" role="group" aria-label="Nyelv / Language">
+          <button type="button" class="lang-btn" data-lang="hu" aria-pressed="true">Magyar</button>
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+        <a class="btn btn-outline btn-sm nav-pdf" href="./PureStream-Manual-HU.pdf" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="14 2 14 8 20 8"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 18v-6m-3 3 3 3 3-3"/></svg>
+          <span data-i18n="nav_pdf">PDF Kézikönyv</span>
+        </a>
+        <a class="btn btn-ghost btn-sm nav-gh" href="https://github.com/ikapsel/purestream" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 .5a12 12 0 0 0-3.79 23.39c.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.75.08-.73.08-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.66-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.4 11.4 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.25 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.69.83.58A12 12 0 0 0 12 .5Z"/></svg>
+          <span>GitHub</span>
+        </a>
+        <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="mobile-menu" aria-label="Menü">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-menu" id="mobile-menu" hidden>
+      <div class="container mobile-menu-inner">
+        <a href="./index.html" data-i18n="enc_nav_home">← Főoldal</a>
+        <a href="#stack" data-i18n="enc_nav_stack">Felépítés</a>
+        <a href="#stl-downloads" data-i18n="enc_nav_stl">STL fájlok</a>
+        <a href="#print-guide" data-i18n="enc_nav_print">Nyomtatás</a>
+        <a href="./index.html#reference-build" data-i18n="enc_nav_hw">Referencia hardver</a>
+        <div class="mobile-menu-actions">
+          <a class="btn btn-outline btn-sm" href="./PureStream-Manual-HU.pdf" target="_blank" rel="noopener" data-i18n="nav_pdf">PDF Kézikönyv</a>
+          <a class="btn btn-ghost btn-sm" href="https://github.com/ikapsel/purestream" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero enc-hero" id="top">
+      <div class="container enc-hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow eyebrow-gold">
+            <span class="led led-amber" aria-hidden="true"></span>
+            <span data-i18n="enc_eyebrow">Saját tervezés • 3D nyomtatott Art Deco Hi-Fi ház</span>
+          </div>
+          <h1 data-i18n="enc_hero_title">Art Deco készülékház a PureStream referencia toronyhoz</h1>
+          <p class="hero-lead" data-i18n="enc_hero_lead">
+            A Raspberry Pi 3B + Ian Canada UcPi ultrakondenzátoros tápegység + TransportPi Digi (kettős Accusilicon AS318-B órajellel) pontos méreteire tervezett, passzív hűtésű, klasszikus geometrikus arányokkal megálmodott 3D nyomtatott készülékház.
+          </p>
+          <div class="hero-ctas">
+            <a class="btn btn-primary" href="#stl-downloads" data-i18n="enc_cta_stl">STL fájlok megtekintése</a>
+            <a class="btn btn-outline" href="./index.html#reference-build" data-i18n="enc_cta_hw">Referencia komponensek</a>
+            <a class="btn btn-ghost" href="./PureStream-Manual-HU.pdf" target="_blank" rel="noopener" data-i18n="nav_pdf">PDF Kézikönyv</a>
+          </div>
+        </div>
+
+        <div class="art-deco-emblem-card" aria-hidden="true">
+          <svg viewBox="0 0 360 230" width="100%" xmlns="http://www.w3.org/2000/svg" class="art-deco-svg">
+            <defs>
+              <linearGradient id="decoGold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f2cb72"/>
+                <stop offset="100%" stop-color="#b87e22"/>
+              </linearGradient>
+              <linearGradient id="decoBody" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#1d222e"/>
+                <stop offset="100%" stop-color="#0d1016"/>
+              </linearGradient>
+            </defs>
+            <!-- Outer stepped frame -->
+            <rect x="20" y="28" width="320" height="162" rx="10" fill="url(#decoBody)" stroke="url(#decoGold)" stroke-width="2.5"/>
+            <rect x="30" y="38" width="300" height="142" rx="6" fill="none" stroke="rgba(226,173,75,0.45)" stroke-width="1.2"/>
+            <!-- Geometric Art Deco vertical louvers -->
+            <g stroke="rgba(226,173,75,0.35)" stroke-width="2">
+              <line x1="60" y1="54" x2="60" y2="164"/>
+              <line x1="74" y1="54" x2="74" y2="164"/>
+              <line x1="88" y1="54" x2="88" y2="164"/>
+              <line x1="102" y1="54" x2="102" y2="164"/>
+              <line x1="258" y1="54" x2="258" y2="164"/>
+              <line x1="272" y1="54" x2="272" y2="164"/>
+              <line x1="286" y1="54" x2="286" y2="164"/>
+              <line x1="300" y1="54" x2="300" y2="164"/>
+            </g>
+            <!-- Center stepped Art Deco medallion -->
+            <polygon points="180,46 218,74 218,144 180,172 142,144 142,74" fill="#11151e" stroke="url(#decoGold)" stroke-width="2"/>
+            <polygon points="180,62 204,80 204,138 180,156 156,138 156,80" fill="none" stroke="rgba(242,203,114,0.55)" stroke-width="1.2"/>
+            <!-- Sunburst lines -->
+            <g stroke="url(#decoGold)" stroke-width="1.4" opacity="0.8">
+              <line x1="180" y1="109" x2="180" y2="70"/>
+              <line x1="180" y1="109" x2="198" y2="85"/>
+              <line x1="180" y1="109" x2="162" y2="85"/>
+              <line x1="180" y1="109" x2="200" y2="132"/>
+              <line x1="180" y1="109" x2="160" y2="132"/>
+            </g>
+            <circle cx="180" cy="109" r="9" fill="#0d1016" stroke="url(#decoGold)" stroke-width="2.5"/>
+            <circle cx="180" cy="109" r="3" fill="#2ecc71"/>
+            <!-- Feet -->
+            <rect x="46" y="190" width="40" height="12" rx="3" fill="#191d28" stroke="url(#decoGold)" stroke-width="1.5"/>
+            <rect x="274" y="190" width="40" height="12" rx="3" fill="#191d28" stroke="url(#decoGold)" stroke-width="1.5"/>
+            <text x="180" y="218" text-anchor="middle" font-size="11" letter-spacing="3" fill="#e2ad4b" font-family="-apple-system, sans-serif" font-weight="600">ART DECO CHASSIS • 3-BOARD STACK</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vertical Stack Blueprint -->
+    <section class="section section-alt" id="stack">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker" data-i18n="enc_stack_kicker">BELSŐ ELRENDEZÉS</p>
+          <h2 data-i18n="enc_stack_title">Háromszintes Ian Canada torony felépítése</h2>
+          <p class="section-desc" data-i18n="enc_stack_desc">A készülékház pontosan illeszkedik a három egymásra épített panelhez, biztosítva a légáramlást és a hátlapi digitális kimenetek kényelmes elérését.</p>
+        </div>
+
+        <div class="stack-blueprint">
+          <div class="stack-layer stack-top">
+            <span class="layer-idx">TOP</span>
+            <div class="layer-body">
+              <strong>Ian Canada TransportPi Digi + 2× Accusilicon AS318-B</strong>
+              <span data-i18n="enc_layer_top">Izolált Coax S/PDIF RCA • Toslink optikai • I²S HDMI &amp; GPIO • 45.1584 MHz &amp; 49.1520 MHz órajelek</span>
+            </div>
+            <span class="badge badge-blue">Re-clocked</span>
+          </div>
+          <div class="stack-layer stack-mid">
+            <span class="layer-idx">MID</span>
+            <div class="layer-body">
+              <strong>Raspberry Pi 3B</strong>
+              <span data-i18n="enc_layer_mid">UTP Ethernet • Wi-Fi / BT letiltva • Alacsony zajú digitális mag (PureStream MPD 0.24)</span>
+            </div>
+            <span class="badge">Core</span>
+          </div>
+          <div class="stack-layer stack-bot">
+            <span class="layer-idx">BASE</span>
+            <div class="layer-body">
+              <strong>Ian Canada UcPi (Ultracapacitor PSU)</strong>
+              <span data-i18n="enc_layer_bot">Alulról csatlakozó rugós GPIO tápérintkezők • 5 V ultrakondenzátoros pufferelés • Alacsony ESR</span>
+            </div>
+            <span class="badge badge-gold">5 V Supercap</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STL Downloads -->
+    <section class="section" id="stl-downloads">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker" data-i18n="enc_stl_kicker">LETÖLTÉSEK</p>
+          <h2 data-i18n="enc_stl_title">STL alkatrészek és nyomtatható modulok</h2>
+          <p class="section-desc" data-i18n="enc_stl_desc">Az alábbi alkatrészek alkotják a teljes Art Deco házat. A végleges, ellenőrzött STL fájlok feltöltés után közvetlenül erről az oldalról tölthetők le.</p>
+        </div>
+
+        <div class="stl-grid" id="stl-grid">
+          <article class="stl-card">
+            <div class="stl-card-head">
+              <strong data-i18n="stl_part1_name">Alsó alaplap / UcPi + Pi 3B keret</strong>
+              <span class="badge badge-amber" data-i18n="stl_soon">Hamarosan</span>
+            </div>
+            <p data-i18n="stl_part1_desc">M2.5 távtartó pontokkal, alsó szellőzőnyílásokkal és gumitalp-mélyedésekkel a teljes UcPi + Raspberry Pi 3B stabil rögzítéséhez.</p>
+            <div class="stl-meta"><code>PETG / PLA+ • 0.20 mm • 25% gyroid</code></div>
+          </article>
+
+          <article class="stl-card">
+            <div class="stl-card-head">
+              <strong data-i18n="stl_part2_name">Art Deco fő burkolat (lamellás előlap)</strong>
+              <span class="badge badge-amber" data-i18n="stl_soon">Hamarosan</span>
+            </div>
+            <p data-i18n="stl_part2_desc">Lépcsőzött Art Deco előlap passzív hűtőlamellákkal és diszkrét süllyesztett arany/sárgaréz díszítőbetéttel.</p>
+            <div class="stl-meta"><code>Matte Black PLA+ / PETG • 0.16 mm • 3 fal</code></div>
+          </article>
+
+          <article class="stl-card">
+            <div class="stl-card-head">
+              <strong data-i18n="stl_part3_name">Hátlapi I/O panel</strong>
+              <span class="badge badge-amber" data-i18n="stl_soon">Hamarosan</span>
+            </div>
+            <p data-i18n="stl_part3_desc">Pontos kivágások UTP Ethernet, koax S/PDIF RCA, Toslink optikai, I²S HDMI és 5 V DC tápcsatlakozókhoz.</p>
+            <div class="stl-meta"><code>PETG / PLA+ • 0.16 mm • 4 fal</code></div>
+          </article>
+
+          <article class="stl-card">
+            <div class="stl-card-head">
+              <strong data-i18n="stl_part4_name">Art Deco díszítőkeret &amp; izolációs talpak</strong>
+              <span class="badge badge-amber" data-i18n="stl_soon">Hamarosan</span>
+            </div>
+            <p data-i18n="stl_part4_desc">Külön nyomtatható selyemfényű réz/arany díszítőcsíkok és 4 db csillapító készülékláb.</p>
+            <div class="stl-meta"><code>Silk Gold PLA • 0.12–0.16 mm • 20%</code></div>
+          </article>
+        </div>
+
+        <div class="stl-notice">
+          <strong data-i18n="enc_notice_title">STL fájlok feltöltés alatt</strong>
+          <p data-i18n="enc_notice_desc">Amint a végleges, tesztelt STL modellek és az elkészült készülékház fotói bekerülnek a docs/stl/ mappába, a fenti kártyákon automatikusan aktiválódnak a közvetlen letöltési gombok.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Printing & Assembly Guide -->
+    <section class="section section-alt" id="print-guide">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker" data-i18n="enc_print_kicker">AJÁNLOTT BEÁLLÍTÁSOK</p>
+          <h2 data-i18n="enc_print_title">3D nyomtatási és szerelési tippek</h2>
+        </div>
+
+        <div class="specs-duo">
+          <div class="spec-panel">
+            <h3 data-i18n="enc_print_params">Nyomtatási paraméterek</h3>
+            <dl class="spec-list">
+              <div><dt data-i18n="enc_dt_mat">Ajánlott anyag</dt><dd data-i18n="enc_dd_mat">Matt fekete PLA+ vagy PETG + selyemfényű arany/réz díszítőbetét</dd></div>
+              <div><dt data-i18n="enc_dt_layer">Rétegmagasság</dt><dd>0.16 – 0.20 mm (díszítőkeret: 0.12 – 0.16 mm)</dd></div>
+              <div><dt data-i18n="enc_dt_walls">Falvastagság</dt><dd data-i18n="enc_dd_walls">3–4 kontúr (perimeters) a merev rezonanciamentes vázhoz</dd></div>
+              <div><dt data-i18n="enc_dt_infill">Kitöltés</dt><dd>20–25% Gyroid</dd></div>
+            </dl>
+          </div>
+
+          <div class="spec-panel">
+            <h3 data-i18n="enc_asm_title">Összeszerelés</h3>
+            <dl class="spec-list">
+              <div><dt data-i18n="enc_dt_screws">Rögzítés</dt><dd data-i18n="enc_dd_screws">M2.5 sárgaréz távtartók és csavarok (panelrétegenként)</dd></div>
+              <div><dt data-i18n="enc_dt_ucpi">UcPi illesztés</dt><dd data-i18n="enc_dd_ucpi">Ellenőrizd a rugós 5 V / GND GPIO érintkezők pontos felfekvését</dd></div>
+              <div><dt data-i18n="enc_dt_cool">Hűtés</dt><dd data-i18n="enc_dd_cool">100% passzív (lamellás előlap + alsó szellőzőrések — nulla ventilátorzaj)</dd></div>
+              <div><dt data-i18n="enc_dt_power">Kikapcsolás</dt><dd data-i18n="enc_dd_power">Áramtalanítás előtt mindig: Beállítások → Biztonságos leállítás</dd></div>
+            </dl>
+          </div>
+        </div>
+
+        <div class="manual-banner" style="margin-top:1.7rem">
+          <div>
+            <p class="section-kicker" data-i18n="ref_kicker">REFERENCIA RENDSZER • IAN CANADA</p>
+            <h3 data-i18n="enc_back_title">További részletek és az összes kompatibilis DAC HAT</h3>
+            <p data-i18n="enc_back_desc">Nézd meg a főoldalon az Audiophonics komponens-linkeket és a 17 támogatott audio profilt, vagy töltsd le a teljes PDF kézikönyvet.</p>
+          </div>
+          <a class="btn btn-primary" href="./index.html#reference-build" data-i18n="enc_back_btn">← Vissza a főoldalra</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="./images/icon.svg" alt="" width="28" height="28">
+        <div>
+          <strong>PureStream</strong>
+          <p data-i18n="footer_tagline">Előfizetés-mentes, nyílt forrású szemléletű bit-perfect Hi-Fi streamer Raspberry Pi-re.</p>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="./index.html" data-i18n="enc_nav_home">← Főoldal</a>
+        <a href="./PureStream-Manual-HU.pdf" target="_blank" rel="noopener" data-i18n="footer_pdf">PDF Kézikönyv</a>
+        <a href="https://github.com/ikapsel/purestream" target="_blank" rel="noopener">GitHub</a>
+        <a href="#top" data-i18n="footer_top">Vissza a tetejére</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./site.js" defer></script>
+</body>
+</html>

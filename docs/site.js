@@ -9,6 +9,7 @@
       nav_showcase: 'Témák',
       nav_signal: 'Jelút',
       nav_hardware: 'Hardver',
+      nav_enclosure: '3D Ház',
       nav_install: 'Telepítés',
       nav_pdf: 'PDF Kézikönyv',
       hero_eyebrow: 'Raspberry Pi 3B+ / 4 / 5 • Bit-Perfect Hi-Fi Streamer',
@@ -121,6 +122,91 @@
       hw_desc:
         'A Beállítások menüből kiválasztható profil biztonságosan frissíti a config.txt, MPD, Shairport és CamillaDSP beállításokat — dtoverlay váltásnál egykattintásos újraindítással.',
       hw_all: 'Összes (17)',
+      ref_kicker: 'REFERENCIA RENDSZER • IAN CANADA',
+      ref_title: 'Miért érdemes DAC / Digi HAT-tel kiépíteni a Raspberry Pi-t?',
+      ref_intro:
+        'Habár a Raspberry Pi önmagában is remek, zajmentes és alacsony fogyasztású digitális alap, a beépített 3.5 mm-es hangkimenet nem audiofil célra készült. A legtöbbet egy dedikált I2S DAC vagy re-clockolt digitális transzport HAT-tel lehet kihozni belőle — csúcskategóriás megoldásként pedig az Ian Canada moduláris rendszere az egyik legjobb választás.',
+      ref_pill_sub: 'Kettős Accusilicon AS318-B órajellel',
+      ref_pi_desc:
+        'Alacsony fogyasztású, ventilátormentes digitális streamer alap. Wi-Fi és Bluetooth letiltva, UTP Ethernetről üzemeltetve a minimális RF-zajért.',
+      ref_pi_foot: 'Központi platform',
+      ref_ucpi_desc:
+        'Univerzális ultrakondenzátoros 5 V-os tápegység modul, amely alulról, rugós GPIO-érintkezőkön át táplálja a Pi-t rendkívül alacsony zajjal és kimeneti impedanciával.',
+      ref_tpi_desc:
+        'Master-mode digitális transzport HAT izolált koax RCA, Toslink optikai és I²S HDMI/GPIO kimenetekkel, 3-fokozatú 1-bit diszkrét S/PDIF re-clockerrel és 4 rétegű árnyékolt PCB-vel.',
+      ref_clk45_desc:
+        'Ultra alacsony fáziszajú CMOS oszcillátor a 44.1 / 88.2 / 176.4 kHz mintavételi családhoz (< −100 dBc/Hz @ 10 Hz, 88 fs RMS 10 Hz–1 MHz).',
+      ref_clk49_desc:
+        'Ultra alacsony fáziszajú CMOS oszcillátor a 48 / 96 / 192 kHz mintavételi családhoz (< −100 dBc/Hz @ 10 Hz, 88 fs RMS 10 Hz–1 MHz).',
+      ref_view_product: 'Audiophonics adatlap',
+      enc_banner_kicker: '3D NYOMTATOTT KÉSZÜLÉKHÁZ',
+      enc_banner_title: 'Saját tervezésű Art Deco stílusú ház & STL fájlok',
+      enc_banner_desc:
+        'A teljes UcPi + Raspberry Pi 3B + TransportPi Digi torony egyedi, geometrikus Art Deco lamellákkal tervezett, passzív hűtésű 3D nyomtatott készülékházban kap helyet.',
+      enc_banner_btn: '3D Ház & STL aloldal →',
+      hw_profiles_subhead: 'Összes támogatott audio profil (17)',
+      enc_nav_home: '← Főoldal',
+      enc_nav_stack: 'Felépítés',
+      enc_nav_stl: 'STL fájlok',
+      enc_nav_print: 'Nyomtatás',
+      enc_nav_hw: 'Referencia hardver',
+      enc_eyebrow: 'Saját tervezés • 3D nyomtatott Art Deco Hi-Fi ház',
+      enc_hero_title: 'Art Deco készülékház a PureStream referencia toronyhoz',
+      enc_hero_lead:
+        'A Raspberry Pi 3B + Ian Canada UcPi ultrakondenzátoros tápegység + TransportPi Digi (kettős Accusilicon AS318-B órajellel) pontos méreteire tervezett, passzív hűtésű, klasszikus geometrikus arányokkal megálmodott 3D nyomtatott készülékház.',
+      enc_cta_stl: 'STL fájlok megtekintése',
+      enc_cta_hw: 'Referencia komponensek',
+      enc_stack_kicker: 'BELSŐ ELRENDEZÉS',
+      enc_stack_title: 'Háromszintes Ian Canada torony felépítése',
+      enc_stack_desc:
+        'A készülékház pontosan illeszkedik a három egymásra épített panelhez, biztosítva a légáramlást és a hátlapi digitális kimenetek kényelmes elérését.',
+      enc_layer_top:
+        'Izolált Coax S/PDIF RCA • Toslink optikai • I²S HDMI & GPIO • 45.1584 MHz & 49.1520 MHz órajelek',
+      enc_layer_mid: 'UTP Ethernet • Wi-Fi / BT letiltva • Alacsony zajú digitális mag (PureStream MPD 0.24)',
+      enc_layer_bot: 'Alulról csatlakozó rugós GPIO tápérintkezők • 5 V ultrakondenzátoros pufferelés • Alacsony ESR',
+      enc_stl_kicker: 'LETÖLTÉSEK',
+      enc_stl_title: 'STL alkatrészek és nyomtatható modulok',
+      enc_stl_desc:
+        'Az alábbi alkatrészek alkotják a teljes Art Deco házat. A végleges, ellenőrzött STL fájlok feltöltés után közvetlenül erről az oldalról tölthetők le.',
+      stl_soon: 'Hamarosan',
+      stl_download: 'STL letöltése',
+      stl_part1_name: 'Alsó alaplap / UcPi + Pi 3B keret',
+      stl_part1_desc:
+        'M2.5 távtartó pontokkal, alsó szellőzőnyílásokkal és gumitalp-mélyedésekkel a teljes UcPi + Raspberry Pi 3B stabil rögzítéséhez.',
+      stl_part2_name: 'Art Deco fő burkolat (lamellás előlap)',
+      stl_part2_desc:
+        'Lépcsőzött Art Deco előlap passzív hűtőlamellákkal és diszkrét süllyesztett arany/sárgaréz díszítőbetéttel.',
+      stl_part3_name: 'Hátlapi I/O panel',
+      stl_part3_desc:
+        'Pontos kivágások UTP Ethernet, koax S/PDIF RCA, Toslink optikai, I²S HDMI és 5 V DC tápcsatlakozókhoz.',
+      stl_part4_name: 'Art Deco díszítőkeret & izolációs talpak',
+      stl_part4_desc:
+        'Külön nyomtatható selyemfényű réz/arany díszítőcsíkok és 4 db csillapító készülékláb.',
+      enc_notice_title: 'STL fájlok feltöltés alatt',
+      enc_notice_desc:
+        'Amint a végleges, tesztelt STL modellek és az elkészült készülékház fotói bekerülnek a docs/stl/ mappába, a fenti kártyákon automatikusan aktiválódnak a közvetlen letöltési gombok.',
+      enc_print_kicker: 'AJÁNLOTT BEÁLLÍTÁSOK',
+      enc_print_title: '3D nyomtatási és szerelési tippek',
+      enc_print_params: 'Nyomtatási paraméterek',
+      enc_dt_mat: 'Ajánlott anyag',
+      enc_dd_mat: 'Matt fekete PLA+ vagy PETG + selyemfényű arany/réz díszítőbetét',
+      enc_dt_layer: 'Rétegmagasság',
+      enc_dt_walls: 'Falvastagság',
+      enc_dd_walls: '3–4 kontúr (perimeters) a merev rezonanciamentes vázhoz',
+      enc_dt_infill: 'Kitöltés',
+      enc_asm_title: 'Összeszerelés',
+      enc_dt_screws: 'Rögzítés',
+      enc_dd_screws: 'M2.5 sárgaréz távtartók és csavarok (panelrétegenként)',
+      enc_dt_ucpi: 'UcPi illesztés',
+      enc_dd_ucpi: 'Ellenőrizd a rugós 5 V / GND GPIO érintkezők pontos felfekvését',
+      enc_dt_cool: 'Hűtés',
+      enc_dd_cool: '100% passzív (lamellás előlap + alsó szellőzőrések — nulla ventilátorzaj)',
+      enc_dt_power: 'Kikapcsolás',
+      enc_dd_power: 'Áramtalanítás előtt mindig: Beállítások → Biztonságos leállítás',
+      enc_back_title: 'További részletek és az összes kompatibilis DAC HAT',
+      enc_back_desc:
+        'Nézd meg a főoldalon az Audiophonics komponens-linkeket és a 17 támogatott audio profilt, vagy töltsd le a teljes PDF kézikönyvet.',
+      enc_back_btn: '← Vissza a főoldalra',
       hw_hat: 'I2S DAC / Digi HAT (14)',
       hw_usb: 'USB DAC (1)',
       hw_builtin: 'Beépített Pi (2)',
@@ -151,8 +237,8 @@
       manual_kicker: 'DOKUMENTÁCIÓ',
       manual_title: 'Illusztrált magyar használati utasítás & technikai leírás',
       manual_desc:
-        '7 oldalas A4-es PDF kézikönyv képernyőképekkel, minden audiofil beállítással, DSP és DAC HAT profillal, valamint hibaelhárítási útmutatóval.',
-      manual_btn: 'PDF letöltése (3.6 MB)',
+        '8 oldalas A4-es PDF kézikönyv képernyőképekkel, referencia Ian Canada hardverleírással, Art Deco 3D házzal, DSP és DAC HAT profilokkal, valamint hibaelhárítási útmutatóval.',
+      manual_btn: 'PDF letöltése (3.7 MB)',
       footer_tagline: 'Előfizetés-mentes, nyílt forrású szemléletű bit-perfect Hi-Fi streamer Raspberry Pi-re.',
       footer_pdf: 'PDF Kézikönyv',
       footer_top: 'Vissza a tetejére',
@@ -171,6 +257,7 @@
       nav_showcase: 'Themes',
       nav_signal: 'Signal Path',
       nav_hardware: 'Hardware',
+      nav_enclosure: '3D Case',
       nav_install: 'Install',
       nav_pdf: 'PDF Manual (HU)',
       hero_eyebrow: 'Raspberry Pi 3B+ / 4 / 5 • Bit-Perfect Hi-Fi Streamer',
@@ -283,6 +370,91 @@
       hw_desc:
         'Selecting a profile in Settings safely updates config.txt, MPD, Shairport, and CamillaDSP — with a one-click reboot button whenever dtoverlay changes.',
       hw_all: 'All (17)',
+      ref_kicker: 'REFERENCE BUILD • IAN CANADA',
+      ref_title: 'Why pair Raspberry Pi with a dedicated DAC / Digi HAT?',
+      ref_intro:
+        'While Raspberry Pi is a fantastic, quiet, low-power digital foundation, its built-in 3.5 mm jack is not designed for audiophile playback. Unlocking its full potential calls for a dedicated I2S DAC or re-clocked digital transport HAT — and for flagship builds, Ian Canada’s modular ecosystem is among the very best.',
+      ref_pill_sub: 'With dual Accusilicon AS318-B clocks',
+      ref_pi_desc:
+        'Low-power, fanless digital streamer base. Wi-Fi and Bluetooth disabled, running over UTP Ethernet for minimal RF noise.',
+      ref_pi_foot: 'Core platform',
+      ref_ucpi_desc:
+        'Universal ultracapacitor 5 V power supply board powering the Pi from underneath via spring GPIO pins for ultra-low noise and output impedance.',
+      ref_tpi_desc:
+        'Master-mode digital transport HAT with isolated coax RCA, Toslink optical, and I²S HDMI/GPIO outputs, 3-stage 1-bit discrete S/PDIF re-clocker, and 4-layer shielded PCB.',
+      ref_clk45_desc:
+        'Ultra-low phase noise CMOS oscillator for the 44.1 / 88.2 / 176.4 kHz family (< −100 dBc/Hz @ 10 Hz, 88 fs RMS 10 Hz–1 MHz).',
+      ref_clk49_desc:
+        'Ultra-low phase noise CMOS oscillator for the 48 / 96 / 192 kHz family (< −100 dBc/Hz @ 10 Hz, 88 fs RMS 10 Hz–1 MHz).',
+      ref_view_product: 'Audiophonics page',
+      enc_banner_kicker: '3D-PRINTED ENCLOSURE',
+      enc_banner_title: 'Custom Art Deco 3D-printed chassis & STL files',
+      enc_banner_desc:
+        'The entire UcPi + Raspberry Pi 3B + TransportPi Digi stack sits inside a bespoke, passively cooled Art Deco enclosure with geometric louvers.',
+      enc_banner_btn: '3D Case & STL page →',
+      hw_profiles_subhead: 'All supported audio profiles (17)',
+      enc_nav_home: '← Home',
+      enc_nav_stack: 'Stack',
+      enc_nav_stl: 'STL files',
+      enc_nav_print: 'Printing',
+      enc_nav_hw: 'Reference build',
+      enc_eyebrow: 'Custom design • 3D-printed Art Deco Hi-Fi chassis',
+      enc_hero_title: 'Art Deco enclosure for the PureStream reference stack',
+      enc_hero_lead:
+        'A passively cooled, classically proportioned Art Deco 3D-printed enclosure tailored to the exact footprint of Raspberry Pi 3B + Ian Canada UcPi ultracapacitor PSU + TransportPi Digi (dual Accusilicon AS318-B clocks).',
+      enc_cta_stl: 'View STL files',
+      enc_cta_hw: 'Reference components',
+      enc_stack_kicker: 'INTERNAL LAYOUT',
+      enc_stack_title: 'Three-tier Ian Canada stack architecture',
+      enc_stack_desc:
+        'Precision-fitted around all three stacked boards to ensure natural passive airflow and clean rear access to every digital output.',
+      enc_layer_top:
+        'Isolated Coax S/PDIF RCA • Toslink optical • I²S HDMI & GPIO • 45.1584 MHz & 49.1520 MHz clocks',
+      enc_layer_mid: 'UTP Ethernet • Wi-Fi / BT disabled • Low-noise digital core (PureStream MPD 0.24)',
+      enc_layer_bot: 'Bottom-contact spring GPIO power pins • 5 V ultracapacitor buffering • Low ESR',
+      enc_stl_kicker: 'DOWNLOADS',
+      enc_stl_title: 'STL parts & printable modules',
+      enc_stl_desc:
+        'These four parts form the complete Art Deco chassis. Once finalized and uploaded, direct STL download links will appear automatically on this page.',
+      stl_soon: 'Coming soon',
+      stl_download: 'Download STL',
+      stl_part1_name: 'Bottom Chassis / UcPi + Pi 3B Base',
+      stl_part1_desc:
+        'Base tray with M2.5 standoff bosses, bottom ventilation slots, and recessed isolation feet seats for the UcPi + Raspberry Pi 3B stack.',
+      stl_part2_name: 'Art Deco Main Shell (Geometric Louvered Front)',
+      stl_part2_desc:
+        'Stepped Art Deco front fascia with passive cooling louvers and recessed brass/gold geometric accent channels.',
+      stl_part3_name: 'Rear I/O Faceplate',
+      stl_part3_desc:
+        'Precision cutouts for UTP Ethernet, coax S/PDIF RCA, Toslink optical, I²S HDMI, and 5 V DC power input.',
+      stl_part4_name: 'Art Deco Accent Trim & Isolation Feet',
+      stl_part4_desc:
+        'Separately printable silk brass/gold Art Deco trim inlays and a set of 4 anti-vibration enclosure feet.',
+      enc_notice_title: 'STL files awaiting upload',
+      enc_notice_desc:
+        'As soon as the verified STL models and finished enclosure photos are placed in docs/stl/, direct download buttons activate automatically on the cards above.',
+      enc_print_kicker: 'RECOMMENDED SETTINGS',
+      enc_print_title: '3D printing & assembly tips',
+      enc_print_params: 'Print parameters',
+      enc_dt_mat: 'Material',
+      enc_dd_mat: 'Matte black PLA+ or PETG + silk gold/brass accent inlay',
+      enc_dt_layer: 'Layer height',
+      enc_dt_walls: 'Perimeters',
+      enc_dd_walls: '3–4 perimeters for a rigid, resonance-free shell',
+      enc_dt_infill: 'Infill',
+      enc_asm_title: 'Assembly',
+      enc_dt_screws: 'Fasteners',
+      enc_dd_screws: 'M2.5 brass standoffs and screws (per board tier)',
+      enc_dt_ucpi: 'UcPi alignment',
+      enc_dd_ucpi: 'Verify clean seating of the spring 5 V / GND GPIO pins',
+      enc_dt_cool: 'Cooling',
+      enc_dd_cool: '100% passive (louvered front + bottom vents — zero fan noise)',
+      enc_dt_power: 'Shutdown',
+      enc_dd_power: 'Always use Settings → Safe shutdown before cutting power',
+      enc_back_title: 'More details & all 17 compatible DAC HATs',
+      enc_back_desc:
+        'See the Audiophonics component links and all 17 supported audio profiles on the main page, or download the full PDF manual.',
+      enc_back_btn: '← Back to home',
       hw_hat: 'I2S DAC / Digi HAT (14)',
       hw_usb: 'USB DAC (1)',
       hw_builtin: 'Built-in Pi (2)',
@@ -313,8 +485,8 @@
       manual_kicker: 'DOCUMENTATION',
       manual_title: 'Illustrated Hungarian manual & technical guide',
       manual_desc:
-        '7-page A4 PDF documentation with live screenshots, audiophile tuning details, DSP & DAC HAT profiles, and troubleshooting tips.',
-      manual_btn: 'Download PDF (3.6 MB)',
+        '8-page A4 PDF documentation with live screenshots, Ian Canada reference hardware guide, Art Deco 3D enclosure, DSP & DAC HAT profiles, and troubleshooting tips.',
+      manual_btn: 'Download PDF (3.7 MB)',
       footer_tagline: 'Subscription-free, bit-perfect Hi-Fi streamer built for Raspberry Pi.',
       footer_pdf: 'PDF Manual (HU)',
       footer_top: 'Back to top',
@@ -542,5 +714,76 @@
         if (!inside) lightbox.close();
       });
     }
+  }
+
+  // Dynamic STL download cards on enclosure.html (falls back cleanly on file://)
+  const stlGrid = document.getElementById('stl-grid');
+  let stlManifest = null;
+
+  function renderStlManifest() {
+    if (!stlGrid || !stlManifest || !Array.isArray(stlManifest.parts)) return;
+    const dict = TRANSLATIONS[currentLang];
+    stlGrid.replaceChildren(
+      ...stlManifest.parts.map((part) => {
+        const card = document.createElement('article');
+        card.className = 'stl-card';
+
+        const head = document.createElement('div');
+        head.className = 'stl-card-head';
+        const title = document.createElement('strong');
+        title.textContent = currentLang === 'en' ? part.name_en : part.name_hu;
+        head.appendChild(title);
+
+        if (part.ready && part.file) {
+          const badge = document.createElement('span');
+          badge.className = 'badge badge-gold';
+          badge.textContent = part.size || 'STL';
+          head.appendChild(badge);
+        } else {
+          const badge = document.createElement('span');
+          badge.className = 'badge badge-amber';
+          badge.textContent = dict.stl_soon;
+          head.appendChild(badge);
+        }
+
+        const desc = document.createElement('p');
+        desc.textContent = currentLang === 'en' ? part.desc_en : part.desc_hu;
+
+        const meta = document.createElement('div');
+        meta.className = 'stl-meta';
+        const mat = document.createElement('code');
+        mat.textContent = part.material || 'PETG / PLA+';
+        meta.appendChild(mat);
+
+        if (part.ready && part.file) {
+          const link = document.createElement('a');
+          link.className = 'btn btn-primary btn-sm';
+          link.href = `./stl/${part.file}`;
+          link.setAttribute('download', part.file);
+          link.textContent = dict.stl_download;
+          meta.appendChild(link);
+        }
+
+        card.append(head, desc, meta);
+        return card;
+      })
+    );
+  }
+
+  if (stlGrid && location.protocol.startsWith('http')) {
+    fetch('./stl/manifest.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data) {
+          stlManifest = data;
+          renderStlManifest();
+        }
+      })
+      .catch(() => {
+        /* keep static HTML fallback */
+      });
+    document.querySelectorAll('.lang-btn').forEach((btn) => {
+      btn.addEventListener('click', () => renderStlManifest());
+    });
   }
 })();

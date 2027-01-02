@@ -1,0 +1,52 @@
+{
+  "title_hu": "PureStream Art Deco 3D készülékház",
+  "title_en": "PureStream Art Deco 3D Enclosure",
+  "revision": "v1.0",
+  "stack": "Ian Canada UcPi + Raspberry Pi 3B + TransportPi Digi (2× Accusilicon AS318-B)",
+  "parts": [
+    {
+      "id": "bottom-chassis",
+      "name_hu": "Alsó alaplap / UcPi + Pi 3B keret",
+      "name_en": "Bottom Chassis / UcPi + Pi 3B Base",
+      "desc_hu": "M2.5 távtartó pontokkal, alsó szellőzőnyílásokkal és gumitalp-mélyedésekkel a teljes UcPi + Raspberry Pi 3B stabil rögzítéséhez.",
+      "desc_en": "Base tray with M2.5 standoff bosses, bottom ventilation slots, and recessed isolation feet seats for the UcPi + Raspberry Pi 3B stack.",
+      "material": "PETG / PLA+ • 0.20 mm • 25% gyroid",
+      "file": "",
+      "size": "",
+      "ready": false
+    },
+    {
+      "id": "art-deco-shell",
+      "name_hu": "Art Deco fő burkolat (geometrikus lamellás előlap)",
+      "name_en": "Art Deco Main Shell (Geometric Louvered Front)",
+      "desc_hu": "Lépcsőzött Art Deco előlap passzív hűtőlamellákkal és diszkrét süllyesztett arany/sárgaréz díszítőbetéttel.",
+      "desc_en": "Stepped Art Deco front fascia with passive cooling louvers and recessed brass/gold geometric accent channels.",
+      "material": "Matte Black PLA+ / PETG • 0.16 mm • 3 fal",
+      "file": "",
+      "size": "",
+      "ready": false
+    },
+    {
+      "id": "rear-io-panel",
+      "name_hu": "Hátlapi I/O panel",
+      "name_en": "Rear I/O Faceplate",
+      "desc_hu": "Pontos kivágások UTP Ethernet, koax S/PDIF RCA, Toslink optikai, I²S HDMI és 5 V DC tápcsatlakozókhoz.",
+      "desc_en": "Precision cutouts for UTP Ethernet, coax S/PDIF RCA, Toslink optical, I²S HDMI, and 5 V DC power input.",
+      "material": "PETG / PLA+ • 0.16 mm • 4 fal",
+      "file": "",
+      "size": "",
+      "ready": false
+    },
+    {
+      "id": "trim-feet",
+      "name_hu": "Art Deco díszítőkeret & izolációs talpak",
+      "name_en": "Art Deco Accent Trim & Isolation Feet",
+      "desc_hu": "Külön nyomtatható selyemfényű réz/arany díszítőcsíkok és 4 db csillapító készülékláb.",
+      "desc_en": "Separately printable silk brass/gold Art Deco trim inlays and a set of 4 anti-vibration enclosure feet.",
+      "material": "Silk Gold PLA • 0.12–0.16 mm • 20%",
+      "file": "",
+      "size": "",
+      "ready": false
+    }
+  ]
+}

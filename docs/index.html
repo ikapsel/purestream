@@ -27,6 +27,7 @@
         <a href="#showcase" data-i18n="nav_showcase">Témák</a>
         <a href="#signal-path" data-i18n="nav_signal">Jelút</a>
         <a href="#hardware" data-i18n="nav_hardware">Hardver</a>
+        <a href="./enclosure.html" data-i18n="nav_enclosure">3D Ház</a>
         <a href="#install" data-i18n="nav_install">Telepítés</a>
       </nav>
 
@@ -55,6 +56,7 @@
         <a href="#showcase" data-i18n="nav_showcase">Témák</a>
         <a href="#signal-path" data-i18n="nav_signal">Jelút</a>
         <a href="#hardware" data-i18n="nav_hardware">Hardver</a>
+        <a href="./enclosure.html" data-i18n="nav_enclosure">3D Ház</a>
         <a href="#install" data-i18n="nav_install">Telepítés</a>
         <div class="mobile-menu-actions">
           <a class="btn btn-outline btn-sm" href="./PureStream-Manual-HU.pdf" target="_blank" rel="noopener" data-i18n="nav_pdf">PDF Kézikönyv</a>
@@ -456,6 +458,92 @@
           <p class="section-desc" data-i18n="hw_desc">A Beállítások menüből kiválasztható profil biztonságosan frissíti a config.txt, MPD, Shairport és CamillaDSP beállításokat — dtoverlay váltásnál egykattintásos újraindítással.</p>
         </div>
 
+        <!-- Reference Audiophile Build -->
+        <div class="ref-build" id="reference-build">
+          <div class="ref-intro">
+            <div class="ref-intro-copy">
+              <p class="section-kicker" data-i18n="ref_kicker">REFERENCIA RENDSZER • IAN CANADA</p>
+              <h3 data-i18n="ref_title">Miért érdemes DAC / Digi HAT-tel kiépíteni a Raspberry Pi-t?</h3>
+              <p data-i18n="ref_intro">Habár a Raspberry Pi önmagában is remek, zajmentes és alacsony fogyasztású digitális alap, a beépített 3.5 mm-es hangkimenet nem audiofil célra készült. A legtöbbet egy dedikált I2S DAC vagy re-clockolt digitális transzport HAT-tel lehet kihozni belőle — csúcskategóriás megoldásként pedig az Ian Canada moduláris rendszere az egyik legjobb választás.</p>
+            </div>
+            <div class="ref-intro-pill">
+              <strong>Pi 3B + UcPi + TransportPi Digi</strong>
+              <span data-i18n="ref_pill_sub">Kettős Accusilicon AS318-B órajellel</span>
+            </div>
+          </div>
+
+          <div class="ref-grid">
+            <article class="ref-card">
+              <div class="ref-card-head">
+                <span class="badge">Base</span>
+                <span class="ref-spec-tag">ARM • UTP</span>
+              </div>
+              <h4>Raspberry Pi 3B</h4>
+              <p data-i18n="ref_pi_desc">Alacsony fogyasztású, ventilátormentes digitális streamer alap. Wi-Fi és Bluetooth letiltva, UTP Ethernetről üzemeltetve a minimális RF-zajért.</p>
+              <span class="ref-card-foot" data-i18n="ref_pi_foot">Központi platform</span>
+            </article>
+
+            <a class="ref-card ref-card-link" href="https://www.audiophonics.fr/en/power-supply-modules/ian-canada-ucpi-universal-ultracapacitor-power-supply-board-for-raspberry-pi-p-16717.html" target="_blank" rel="noopener">
+              <div class="ref-card-head">
+                <span class="badge badge-gold">PSU</span>
+                <span class="ref-spec-tag">5 V Supercap</span>
+              </div>
+              <h4>Ian Canada UcPi</h4>
+              <p data-i18n="ref_ucpi_desc">Univerzális ultrakondenzátoros 5 V-os tápegység modul, amely alulról, rugós GPIO-érintkezőkön át táplálja a Pi-t rendkívül alacsony zajjal és kimeneti impedanciával.</p>
+              <span class="ref-card-foot"><span data-i18n="ref_view_product">Audiophonics adatlap</span> <span aria-hidden="true">↗</span></span>
+            </a>
+
+            <a class="ref-card ref-card-link" href="https://www.audiophonics.fr/en/dac-and-interface-modules/ian-canada-transportpi-digi-atu-p-16714.html" target="_blank" rel="noopener">
+              <div class="ref-card-head">
+                <span class="badge badge-blue">Transport</span>
+                <span class="ref-spec-tag">S/PDIF • I²S</span>
+              </div>
+              <h4>Ian Canada TransportPi Digi</h4>
+              <p data-i18n="ref_tpi_desc">Master-mode digitális transzport HAT izolált koax RCA, Toslink optikai és I²S HDMI/GPIO kimenetekkel, 3-fokozatú 1-bit diszkrét S/PDIF re-clockerrel és 4 rétegű árnyékolt PCB-vel.</p>
+              <span class="ref-card-foot"><span data-i18n="ref_view_product">Audiophonics adatlap</span> <span aria-hidden="true">↗</span></span>
+            </a>
+
+            <a class="ref-card ref-card-link" href="https://www.audiophonics.fr/en/composants-electronique-horloges/accusilicon-as318-b-451584-ultra-low-jitter-clock-45mhz-p-14033.html" target="_blank" rel="noopener">
+              <div class="ref-card-head">
+                <span class="badge">Clock 44.1×</span>
+                <span class="ref-spec-tag">88 fs jitter</span>
+              </div>
+              <h4>Accusilicon AS318-B 45.1584 MHz</h4>
+              <p data-i18n="ref_clk45_desc">Ultra alacsony fáziszajú CMOS oszcillátor a 44.1 / 88.2 / 176.4 kHz mintavételi családhoz (&lt; −100 dBc/Hz @ 10 Hz, 88 fs RMS 10 Hz–1 MHz).</p>
+              <span class="ref-card-foot"><span data-i18n="ref_view_product">Audiophonics adatlap</span> <span aria-hidden="true">↗</span></span>
+            </a>
+
+            <a class="ref-card ref-card-link" href="https://www.audiophonics.fr/en/composants-electronique-horloges/accusilicon-as318-b-491520-ultra-low-jitter-clock-49mhz-p-14034.html" target="_blank" rel="noopener">
+              <div class="ref-card-head">
+                <span class="badge">Clock 48×</span>
+                <span class="ref-spec-tag">88 fs jitter</span>
+              </div>
+              <h4>Accusilicon AS318-B 49.1520 MHz</h4>
+              <p data-i18n="ref_clk49_desc">Ultra alacsony fáziszajú CMOS oszcillátor a 48 / 96 / 192 kHz mintavételi családhoz (&lt; −100 dBc/Hz @ 10 Hz, 88 fs RMS 10 Hz–1 MHz).</p>
+              <span class="ref-card-foot"><span data-i18n="ref_view_product">Audiophonics adatlap</span> <span aria-hidden="true">↗</span></span>
+            </a>
+          </div>
+
+          <div class="enclosure-banner">
+            <div class="enclosure-banner-icon" aria-hidden="true">
+              <svg viewBox="0 0 64 64" width="52" height="52" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="6" y="14" width="52" height="36" rx="4"/>
+                <path d="M14 24h36M14 32h36M14 40h36" opacity="0.55"/>
+                <path d="M22 14l10 10 10-10M22 50l10-10 10 10" stroke="#f2cb72"/>
+                <circle cx="32" cy="32" r="4" fill="#f2cb72" stroke="none"/>
+              </svg>
+            </div>
+            <div class="enclosure-banner-copy">
+              <p class="section-kicker" data-i18n="enc_banner_kicker">3D NYOMTATOTT KÉSZÜLÉKHÁZ</p>
+              <h3 data-i18n="enc_banner_title">Saját tervezésű Art Deco stílusú ház &amp; STL fájlok</h3>
+              <p data-i18n="enc_banner_desc">A teljes UcPi + Raspberry Pi 3B + TransportPi Digi torony egyedi, geometrikus Art Deco lamellákkal tervezett, passzív hűtésű 3D nyomtatott készülékházban kap helyet.</p>
+            </div>
+            <a class="btn btn-primary" href="./enclosure.html" data-i18n="enc_banner_btn">3D Ház &amp; STL aloldal →</a>
+          </div>
+        </div>
+
+        <h3 class="hw-subhead" data-i18n="hw_profiles_subhead">Összes támogatott audio profil (17)</h3>
+
         <div class="hw-filters" role="tablist" aria-label="Audio kimeneti kategóriák">
           <button type="button" class="tab-btn hw-filter-btn" role="tab" aria-selected="true" data-hw-filter="all" data-i18n="hw_all">Összes (17)</button>
           <button type="button" class="tab-btn hw-filter-btn" role="tab" aria-selected="false" data-hw-filter="hat" tabindex="-1" data-i18n="hw_hat">I2S DAC / Digi HAT (14)</button>
@@ -616,11 +704,11 @@ ssh pi@purestream.local "cd ~/purestream && sudo bash pi-setup/install.sh && sud
           <div>
             <p class="section-kicker" data-i18n="manual_kicker">DOKUMENTÁCIÓ</p>
             <h3 data-i18n="manual_title">Illusztrált magyar használati utasítás &amp; technikai leírás</h3>
-            <p data-i18n="manual_desc">7 oldalas A4-es PDF kézikönyv képernyőképekkel, minden audiofil beállítással, DSP és DAC HAT profillal, valamint hibaelhárítási útmutatóval.</p>
+            <p data-i18n="manual_desc">8 oldalas A4-es PDF kézikönyv képernyőképekkel, referencia Ian Canada hardverleírással, Art Deco 3D házzal, DSP és DAC HAT profilokkal, valamint hibaelhárítási útmutatóval.</p>
           </div>
           <a class="btn btn-primary" href="./PureStream-Manual-HU.pdf" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="14 2 14 8 20 8"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 18v-6m-3 3 3 3 3-3"/></svg>
-            <span data-i18n="manual_btn">PDF letöltése (3.6 MB)</span>
+            <span data-i18n="manual_btn">PDF letöltése (3.7 MB)</span>
           </a>
         </div>
       </div>
@@ -637,6 +725,7 @@ ssh pi@purestream.local "cd ~/purestream && sudo bash pi-setup/install.sh && sud
         </div>
       </div>
       <div class="footer-links">
+        <a href="./enclosure.html" data-i18n="nav_enclosure">3D Ház</a>
         <a href="./PureStream-Manual-HU.pdf" target="_blank" rel="noopener" data-i18n="footer_pdf">PDF Kézikönyv</a>
         <a href="https://github.com/ikapsel/purestream" target="_blank" rel="noopener">GitHub</a>
         <a href="#top" data-i18n="footer_top">Vissza a tetejére</a>
