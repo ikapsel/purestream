@@ -24,6 +24,7 @@
 
       <nav class="site-nav" id="site-nav" aria-label="Fő navigáció">
         <a href="./index.html" data-i18n="enc_nav_home">← Főoldal</a>
+        <a href="#gallery" data-i18n="enc_nav_gallery">Galéria</a>
         <a href="#stack" data-i18n="enc_nav_stack">Felépítés</a>
         <a href="#stl-downloads" data-i18n="enc_nav_stl">STL fájlok</a>
         <a href="#print-guide" data-i18n="enc_nav_print">Nyomtatás</a>
@@ -52,6 +53,7 @@
     <div class="mobile-menu" id="mobile-menu" hidden>
       <div class="container mobile-menu-inner">
         <a href="./index.html" data-i18n="enc_nav_home">← Főoldal</a>
+        <a href="#gallery" data-i18n="enc_nav_gallery">Galéria</a>
         <a href="#stack" data-i18n="enc_nav_stack">Felépítés</a>
         <a href="#stl-downloads" data-i18n="enc_nav_stl">STL fájlok</a>
         <a href="#print-guide" data-i18n="enc_nav_print">Nyomtatás</a>
@@ -84,50 +86,50 @@
           </div>
         </div>
 
-        <div class="art-deco-emblem-card" aria-hidden="true">
-          <svg viewBox="0 0 360 230" width="100%" xmlns="http://www.w3.org/2000/svg" class="art-deco-svg">
-            <defs>
-              <linearGradient id="decoGold" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#f2cb72"/>
-                <stop offset="100%" stop-color="#b87e22"/>
-              </linearGradient>
-              <linearGradient id="decoBody" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#1d222e"/>
-                <stop offset="100%" stop-color="#0d1016"/>
-              </linearGradient>
-            </defs>
-            <!-- Outer stepped frame -->
-            <rect x="20" y="28" width="320" height="162" rx="10" fill="url(#decoBody)" stroke="url(#decoGold)" stroke-width="2.5"/>
-            <rect x="30" y="38" width="300" height="142" rx="6" fill="none" stroke="rgba(226,173,75,0.45)" stroke-width="1.2"/>
-            <!-- Geometric Art Deco vertical louvers -->
-            <g stroke="rgba(226,173,75,0.35)" stroke-width="2">
-              <line x1="60" y1="54" x2="60" y2="164"/>
-              <line x1="74" y1="54" x2="74" y2="164"/>
-              <line x1="88" y1="54" x2="88" y2="164"/>
-              <line x1="102" y1="54" x2="102" y2="164"/>
-              <line x1="258" y1="54" x2="258" y2="164"/>
-              <line x1="272" y1="54" x2="272" y2="164"/>
-              <line x1="286" y1="54" x2="286" y2="164"/>
-              <line x1="300" y1="54" x2="300" y2="164"/>
-            </g>
-            <!-- Center stepped Art Deco medallion -->
-            <polygon points="180,46 218,74 218,144 180,172 142,144 142,74" fill="#11151e" stroke="url(#decoGold)" stroke-width="2"/>
-            <polygon points="180,62 204,80 204,138 180,156 156,138 156,80" fill="none" stroke="rgba(242,203,114,0.55)" stroke-width="1.2"/>
-            <!-- Sunburst lines -->
-            <g stroke="url(#decoGold)" stroke-width="1.4" opacity="0.8">
-              <line x1="180" y1="109" x2="180" y2="70"/>
-              <line x1="180" y1="109" x2="198" y2="85"/>
-              <line x1="180" y1="109" x2="162" y2="85"/>
-              <line x1="180" y1="109" x2="200" y2="132"/>
-              <line x1="180" y1="109" x2="160" y2="132"/>
-            </g>
-            <circle cx="180" cy="109" r="9" fill="#0d1016" stroke="url(#decoGold)" stroke-width="2.5"/>
-            <circle cx="180" cy="109" r="3" fill="#2ecc71"/>
-            <!-- Feet -->
-            <rect x="46" y="190" width="40" height="12" rx="3" fill="#191d28" stroke="url(#decoGold)" stroke-width="1.5"/>
-            <rect x="274" y="190" width="40" height="12" rx="3" fill="#191d28" stroke="url(#decoGold)" stroke-width="1.5"/>
-            <text x="180" y="218" text-anchor="middle" font-size="11" letter-spacing="3" fill="#e2ad4b" font-family="-apple-system, sans-serif" font-weight="600">ART DECO CHASSIS • 3-BOARD STACK</text>
-          </svg>
+        <button type="button" class="enc-hero-photo lightbox-trigger" data-lightbox-src="./images/enclosure-hero.jpg" data-lightbox-caption-key="lb_enc_hero" aria-label="Art Deco 3D készülékház nagyítása">
+          <img src="./images/enclosure-hero.jpg" alt="PureStream Art Deco 3D készülékház 3/4 nézet" width="1280" height="1192" fetchpriority="high">
+          <span class="frame-zoom-hint" data-i18n="zoom_hint">Nagyítás</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- CAD Gallery -->
+    <section class="section" id="gallery">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-kicker" data-i18n="enc_gal_kicker">3D CAD NÉZETEK</p>
+          <h2 data-i18n="enc_gal_title">A készülékház minden nézetből</h2>
+          <p class="section-desc" data-i18n="enc_gal_desc">Lépcsőzött Art Deco vállrész, bordázott pezsgőszínű vízesés-lamellák, gravírozott oldalsó betétek, süllyesztett analóg óra és oldalsó szellőzőrések — kattints bármelyik képre a teljes mérethez.</p>
+        </div>
+
+        <div class="enc-gallery-grid">
+          <button type="button" class="enc-gallery-card lightbox-trigger" data-lightbox-src="./images/enclosure-hero.jpg" data-lightbox-caption-key="lb_enc_hero">
+            <div class="enc-gallery-matte">
+              <img src="./images/enclosure-hero.jpg" alt="Art Deco 3D ház 3/4 perspektíva" width="1280" height="1192" loading="lazy">
+            </div>
+            <span data-i18n="enc_cap_hero">3/4 perspektíva</span>
+          </button>
+
+          <button type="button" class="enc-gallery-card lightbox-trigger" data-lightbox-src="./images/enclosure-front.jpg" data-lightbox-caption-key="lb_enc_front">
+            <div class="enc-gallery-matte">
+              <img src="./images/enclosure-front.jpg" alt="Art Deco 3D ház elölnézet" width="1280" height="1142" loading="lazy">
+            </div>
+            <span data-i18n="enc_cap_front">Elölnézet órával</span>
+          </button>
+
+          <button type="button" class="enc-gallery-card lightbox-trigger" data-lightbox-src="./images/enclosure-iso.jpg" data-lightbox-caption-key="lb_enc_iso">
+            <div class="enc-gallery-matte">
+              <img src="./images/enclosure-iso.jpg" alt="Art Deco 3D ház izometrikus felülnézet" width="1280" height="1400" loading="lazy">
+            </div>
+            <span data-i18n="enc_cap_iso">Izometrikus felülnézet</span>
+          </button>
+
+          <button type="button" class="enc-gallery-card lightbox-trigger" data-lightbox-src="./images/enclosure-rear.jpg" data-lightbox-caption-key="lb_enc_rear">
+            <div class="enc-gallery-matte">
+              <img src="./images/enclosure-rear.jpg" alt="Art Deco 3D ház hátlapi I/O panel" width="1280" height="1180" loading="lazy">
+            </div>
+            <span data-i18n="enc_cap_rear">Hátlapi I/O panel</span>
+          </button>
         </div>
       </div>
     </section>
@@ -283,6 +285,17 @@
       </div>
     </div>
   </footer>
+
+  <!-- Lightbox Modal -->
+  <dialog id="lightbox" class="lightbox" closedby="any" aria-labelledby="lightbox-caption">
+    <div class="lightbox-inner">
+      <form method="dialog" class="lightbox-bar">
+        <p id="lightbox-caption" class="lightbox-caption"></p>
+        <button type="submit" class="lightbox-close" aria-label="Bezárás">×</button>
+      </form>
+      <img id="lightbox-img" src="" alt="" class="lightbox-img lightbox-img-light">
+    </div>
+  </dialog>
 
   <script src="./site.js" defer></script>
 </body>
