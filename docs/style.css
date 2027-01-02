@@ -1101,6 +1101,13 @@ h2 {
   max-width: 62ch;
 }
 
+.manual-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  flex: none;
+}
+
 /* Footer */
 .site-footer {
   border-top: 1px solid var(--border);

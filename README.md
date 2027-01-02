@@ -8,8 +8,8 @@
 
 Saját, teljesen testreszabható, nulla előfizetéses, **bit-perfect** otthoni zenelejátszó és audiofil webes vezérlőfelület **Raspberry Pi** hardverre — **17 választható I2S DAC / Digi HAT**, **USB DAC** és **beépített Pi 3.5 mm / HDMI** hangkimenettel, alapértelmezettként **Ian Canada TransportPi Digi** + **UcPi** ultrakondenzátoros tápegységhez hangolva.
 
-> 📘 **Teljes kézikönyv & technikai dokumentáció (képekkel):**  
-> **[PureStream — Használati utasítás és Technikai leírás (PDF)](docs/PureStream-Manual-HU.pdf)**  
+> 📘 **Teljes kézikönyv & technikai dokumentáció (képekkel, HU / EN):**  
+> **[Magyar kézikönyv (PDF)](docs/PureStream-Manual-HU.pdf)** • **[English Manual (PDF)](docs/PureStream-Manual-EN.pdf)**  
 > **Projektweboldal:** [https://purestream.pages.dev](https://purestream.pages.dev) • **Art Deco 3D ház & 3MF:** [https://purestream.pages.dev/enclosure.html](https://purestream.pages.dev/enclosure.html)
 
 ---
@@ -189,7 +189,7 @@ frontend/     Vanilla ES modules SPA, 4 fotórealisztikus téma, Vintage rádió
               Canvas VU, Zen mód, 6 nyelv (614 kulcs), PWA Service Worker
 pi-setup/     install.sh, optimize-audiophile.sh, install-camilladsp.sh,
               apply-audio-output.sh, MPD/Shairport sablonok, systemd, sudoers
-docs/         PureStream-Manual-HU.pdf + képernyőképek
+docs/         PureStream-Manual-HU.pdf + PureStream-Manual-EN.pdf + képernyőképek
 run.py        Belépési pont (--demo, --port, --music-dir, --data-dir)
 start-demo.sh Gyors Mac/Linux demo indító
 ```

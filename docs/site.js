@@ -282,10 +282,11 @@
       copy_btn: 'Másolás',
       copied_btn: 'Másolva',
       manual_kicker: 'DOKUMENTÁCIÓ',
-      manual_title: 'Illusztrált magyar használati utasítás & technikai leírás',
+      manual_title: 'Illusztrált használati utasítás & technikai leírás (HU / EN)',
       manual_desc:
-        '8 oldalas A4-es PDF kézikönyv képernyőképekkel, referencia Ian Canada hardverleírással, Art Deco 3D házzal, DSP és DAC HAT profilokkal, valamint hibaelhárítási útmutatóval.',
-      manual_btn: 'PDF letöltése (5.3 MB)',
+        '8 oldalas A4-es PDF kézikönyv magyarul és angolul: élő képernyőképekkel, referencia Ian Canada hardverleírással, Art Deco 3D házzal, DSP és DAC HAT profilokkal, valamint hibaelhárítási útmutatóval.',
+      manual_btn_hu: 'PDF — Magyar (5.3 MB)',
+      manual_btn_en: 'PDF — English (5.2 MB)',
       footer_tagline: 'Előfizetés-mentes, nyílt forrású szemléletű bit-perfect Hi-Fi streamer Raspberry Pi-re.',
       footer_pdf: 'PDF Kézikönyv',
       footer_top: 'Vissza a tetejére',
@@ -306,13 +307,13 @@
       nav_hardware: 'Hardware',
       nav_enclosure: '3D Case',
       nav_install: 'Install',
-      nav_pdf: 'PDF Manual (HU)',
+      nav_pdf: 'PDF Manual (EN)',
       hero_eyebrow: 'Raspberry Pi 3B+ / 4 / 5 • Bit-Perfect Hi-Fi Streamer',
       hero_title: 'Audiophile listening. Zero subscriptions. Full control.',
       hero_lead:
         'PureStream is a direct MPD → ALSA bit-perfect home streamer and fast web UI for Raspberry Pi. Includes 17 selectable DAC HAT / USB / Pi audio profiles, optional 64-bit CamillaDSP room correction, ISO 226 night loudness, 4 photorealistic decks, and a vintage EM84 web radio.',
       hero_cta_install: 'Install on Raspberry Pi',
-      hero_cta_pdf: 'Download PDF Manual (HU)',
+      hero_cta_pdf: 'Download PDF Manual (EN)',
       spec_pcm: 'Bit-Perfect PCM & DSD DoP',
       spec_profiles_val: '17 profiles',
       spec_profiles: 'DAC HAT, USB & Pi audio',
@@ -577,12 +578,13 @@
       copy_btn: 'Copy',
       copied_btn: 'Copied',
       manual_kicker: 'DOCUMENTATION',
-      manual_title: 'Illustrated Hungarian manual & technical guide',
+      manual_title: 'Illustrated user manual & technical guide (EN / HU)',
       manual_desc:
-        '8-page A4 PDF documentation with live screenshots, Ian Canada reference hardware guide, Art Deco 3D enclosure, DSP & DAC HAT profiles, and troubleshooting tips.',
-      manual_btn: 'Download PDF (5.3 MB)',
+        '8-page A4 PDF documentation in English and Hungarian with live screenshots, Ian Canada reference hardware guide, Art Deco 3D enclosure, DSP & DAC HAT profiles, and troubleshooting tips.',
+      manual_btn_hu: 'PDF — Hungarian (5.3 MB)',
+      manual_btn_en: 'PDF — English (5.2 MB)',
       footer_tagline: 'Subscription-free, bit-perfect Hi-Fi streamer built for Raspberry Pi.',
-      footer_pdf: 'PDF Manual (HU)',
+      footer_pdf: 'PDF Manual (EN)',
       footer_top: 'Back to top',
       lb_vinyl_player: 'PureStream — Vinyl Player (vinyl-lounge) live view with lyrics',
       lb_vinyl_side_a: 'PureStream — Vinyl Player close-up with Side A/B tracking and calibrated tonearm',
@@ -613,6 +615,13 @@
         if (el.classList.contains('copy-btn') && el.classList.contains('copied')) return;
         el.textContent = dict[key];
       }
+    });
+
+    document.querySelectorAll('a[data-pdf-link="1"]').forEach((link) => {
+      link.setAttribute(
+        'href',
+        currentLang === 'en' ? './PureStream-Manual-EN.pdf' : './PureStream-Manual-HU.pdf',
+      );
     });
 
     document.querySelectorAll('.lang-btn').forEach((btn) => {
