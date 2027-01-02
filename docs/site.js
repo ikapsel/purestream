@@ -152,7 +152,7 @@
       manual_title: 'Illusztrált magyar használati utasítás & technikai leírás',
       manual_desc:
         '7 oldalas A4-es PDF kézikönyv képernyőképekkel, minden audiofil beállítással, DSP és DAC HAT profillal, valamint hibaelhárítási útmutatóval.',
-      manual_btn: 'PDF letöltése (3.3 MB)',
+      manual_btn: 'PDF letöltése (3.6 MB)',
       footer_tagline: 'Előfizetés-mentes, nyílt forrású szemléletű bit-perfect Hi-Fi streamer Raspberry Pi-re.',
       footer_pdf: 'PDF Kézikönyv',
       footer_top: 'Vissza a tetejére',
@@ -314,7 +314,7 @@
       manual_title: 'Illustrated Hungarian manual & technical guide',
       manual_desc:
         '7-page A4 PDF documentation with live screenshots, audiophile tuning details, DSP & DAC HAT profiles, and troubleshooting tips.',
-      manual_btn: 'Download PDF (3.3 MB)',
+      manual_btn: 'Download PDF (3.6 MB)',
       footer_tagline: 'Subscription-free, bit-perfect Hi-Fi streamer built for Raspberry Pi.',
       footer_pdf: 'PDF Manual (HU)',
       footer_top: 'Back to top',

@@ -21,11 +21,11 @@ Saját, teljesen testreszabható, nulla előfizetéses, **bit-perfect** otthoni 
 
 | Kazettás magnó (`Technics RS-263AU`) | Szalagos magnó (`Revox B77`) |
 | :---: | :---: |
-| ![Kazettás magnó téma](frontend/img/cassette-deck.jpg) | ![Szalagos magnó téma](frontend/img/r2r-deck.jpg) |
+| ![Kazettás magnó téma](docs/images/cassette-deck.jpg) | ![Szalagos magnó téma](docs/images/r2r-deck.jpg) |
 
 | Streamer (`scandi-editorial`) | Webrádió (`Vintage 1950s csöves rádió`) |
 | :---: | :---: |
-| ![Streamer téma](frontend/img/scandi-streamer.jpg) | ![Vintage csöves rádió](frontend/img/vintage-radio.jpg) |
+| ![Streamer téma](docs/images/scandi-streamer.jpg) | ![Vintage csöves rádió](docs/images/vintage-radio.jpg) |
 
 ---
 
